@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070c1c" />
+  <title>星海契约 · ASTRAL COVENANT</title>
+  <link rel="icon" type="image/png" href="art/icons/ico_grimoire.png" />
+  <link rel="stylesheet" href="styles/astral.css" />
+</head>
+<body>
+  <!-- ==================== 开场：星海学院序幕 ==================== -->
+  <div id="prologue-overlay" class="prologue-overlay hidden">
+    <div id="prologue-title" class="prologue-title-card">
+      <div class="prologue-crest-mark">
+        <img src="art/icons/ico_grimoire.png" alt="" />
+      </div>
+      <div class="prologue-eyebrow">ASTRAL COVENANT · W-01 AZURE SEA</div>
+      <h1 class="prologue-logo">星海契约</h1>
+      <div class="prologue-ornament"><span></span><i>✦</i><span></span></div>
+      <p class="prologue-tagline">当星海的尘埃第一次凝聚出愿望，世界便有了心跳</p>
+      <div class="prologue-actions">
+        <button id="btn-prologue-start" class="btn-astral btn-gold btn-xl">启航缔约</button>
+        <button id="btn-prologue-guide" class="btn-astral btn-glass btn-xl">游玩指南</button>
+      </div>
+    </div>
+
+    <div id="prologue-academy" class="prologue-stage-box hidden">
+      <div class="academy-canvas-wrap">
+        <canvas id="academy-canvas" width="1280" height="720"></canvas>
+        <button id="btn-skip-prologue" class="skip-chip">跳过</button>
+        <div id="academy-identity-panel" class="academy-identity hidden">
+          <div class="id-gender-row">
+            <button class="gender-btn active" data-gender="male">星海青年</button>
+            <button class="gender-btn" data-gender="female">星海少女</button>
+          </div>
+          <div class="id-name-row">
+            <input id="inp-contractor-name" class="astral-input" type="text" maxlength="12" value="星海旅人" placeholder="输入契约师名号" />
+            <button id="btn-confirm-identity" class="btn-astral btn-gold">确认</button>
+          </div>
+        </div>
+      </div>
+      <div id="academy-dialogue" class="dialogue-glass">
+        <span class="speaker-pill">学院导师 · 希薇娅</span>
+        <p id="academy-dialogue-text">欢迎来到源初星海的起点，年轻的契约师。</p>
+        <span class="dialogue-caret">▼</span>
+      </div>
+    </div>
+
+    <div id="prologue-starter" class="prologue-starter-box hidden">
+      <h2 class="gold-title">缔结你的最初共鸣</h2>
+      <div id="starter-grid" class="starter-grid"></div>
+      <div id="starter-detail" class="starter-detail"></div>
+      <label class="shiny-opt-row">
+        <input type="checkbox" id="chk-starter-shiny" />
+        <span class="gold-text">✦ 以星辉异化形态启程</span>
+      </label>
+      <button id="btn-confirm-starter" class="btn-astral btn-gold btn-xl">缔结契约：拉菲</button>
+    </div>
+  </div>
+
+  <!-- ==================== 沉浸式全屏主视口 ==================== -->
+  <div class="astral-viewport">
+    <!-- 顶部浮空星穹状态栏 -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <button id="hud-chapter-pill" class="hud-pill hud-chapter-pill" title="打开万界星图">
+          <img id="hud-crystal-ico" src="art/icons/ico_crystal_1.png" alt="" />
+          <span class="pill-main">
+            <strong id="hud-world-label">W-01 苍蓝星海</strong>
+            <small id="hud-zone-label">皇家近海 · 斯卡帕湾</small>
+          </span>
+        </button>
+        <div class="hud-pill hud-stat-pill">
+          <img src="art/icons/ico_crystal_crown.png" alt="" />
+          <span><strong id="hud-crystals">0</strong>/9 · Lv.<strong id="hud-lvcap">20</strong></span>
+        </div>
+        <div class="hud-pill hud-coin-pill">
+          <img src="art/icons/ico_starcoin.png" alt="" />
+          <span id="hud-coins">3,000</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button id="btn-speed-cycle" class="hud-chip chip-cyan" title="切换倍速">×1</button>
+        <button id="btn-auto-toggle" class="hud-chip chip-on" title="自动巡航">自动</button>
+        <button id="btn-open-types" class="hud-chip">18属性</button>
+        <button id="btn-open-guide" class="hud-chip">指南</button>
+        <button id="btn-open-settings" class="hud-chip hud-chip-ico" title="设置"><img src="art/icons/ico_settings.png" alt="设置" /></button>
+        <button id="btn-open-debug" class="hud-chip">调试</button>
+      </div>
+    </header>
+
+    <!-- 全屏 HD-2D 主舞台 -->
+    <main class="stage-hero">
+      <canvas id="stage-canvas" width="1280" height="720"></canvas>
+
+      <!-- 顶部中央流光航行进度 -->
+      <div class="voyage-ribbon">
+        <div class="ribbon-top">
+          <span id="ribbon-segment">港区外海航道</span>
+          <span id="ribbon-step">1 / 16</span>
+        </div>
+        <div class="ribbon-track">
+          <div id="ribbon-fill" class="ribbon-fill" style="width:0%"></div>
+          <div id="ribbon-nodes" class="ribbon-nodes"></div>
+        </div>
+      </div>
+
+      <!-- 角色头顶无数值极简状态栏（属性 / 血量条 / 行动条）+ 脚下静态等级名称铭牌 -->
+      <div class="stage-hud-fighters">
+        <div id="plate-player" class="fighter-plate plate-left hidden">
+          <div class="plate-types-row">
+            <div id="pp-types" class="plate-types"></div>
+            <span id="pp-status" class="status-chip hidden"></span>
+          </div>
+          <div class="hp-bar-wrap">
+            <div id="pp-hp-lag" class="hp-lag" style="width:100%"></div>
+            <div id="pp-hp-fill" class="hp-fill" style="width:100%"></div>
+          </div>
+          <div class="atb-bar-wrap">
+            <div id="pp-atb-fill" class="atb-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div id="plate-enemy" class="fighter-plate plate-right hidden">
+          <div class="plate-types-row">
+            <div id="pe-types" class="plate-types"></div>
+            <span id="pe-caught" class="caught-mark hidden">✦</span>
+            <span id="pe-status" class="status-chip hidden"></span>
+          </div>
+          <div class="hp-bar-wrap">
+            <div id="pe-hp-lag" class="hp-lag" style="width:100%"></div>
+            <div id="pe-hp-fill" class="hp-fill hp-enemy" style="width:100%"></div>
+          </div>
+          <div class="atb-bar-wrap">
+            <div id="pe-atb-fill" class="atb-fill atb-enemy" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div id="foot-player" class="fighter-foot-tag foot-left hidden">
+          <span id="fp-lv" class="plate-lv">Lv.5</span>
+          <strong id="fp-name">拉菲</strong>
+        </div>
+
+        <div id="foot-enemy" class="fighter-foot-tag foot-right hidden">
+          <span id="fe-lv" class="plate-lv">Lv.5</span>
+          <strong id="fe-name">对手</strong>
+        </div>
+      </div>
+
+      <!-- 战斗顶部行动微胶囊 -->
+      <div id="stage-banner" class="stage-banner hidden">
+        <span id="stage-banner-text">航路巡航中</span>
+      </div>
+
+      <!-- 舞台左下 4 行事件飘字（点击展开历史） -->
+      <button id="event-ticker" class="event-ticker" title="查看航行记录">
+        <div id="ticker-line-1" class="ticker-line">准备启航，探索 W-01 苍蓝星海…</div>
+        <div id="ticker-line-2" class="ticker-line ticker-dim hidden"></div>
+        <div id="ticker-line-3" class="ticker-line ticker-dim hidden"></div>
+        <div id="ticker-line-4" class="ticker-line ticker-dim hidden"></div>
+      </button>
+
+      <!-- 右上角对方契约师 / 镇灵者铭牌与剩余可战魔力少女结晶 -->
+      <div id="enemy-contractor-hud" class="enemy-contractor-hud hidden">
+        <div class="ec-top-row">
+          <span id="ec-role" class="ec-role">对方契约师</span>
+          <strong id="ec-name">星航见习 · 莱恩</strong>
+        </div>
+        <div id="ec-crystals" class="ec-crystals" aria-label="对方剩余可战魔力少女"></div>
+      </div>
+
+      <!-- 舞台右下增益微徽章 -->
+      <div id="active-buff-pills" class="active-buff-pills"></div>
+
+      <!-- 主界面快捷道具栏（可收起，悬停/长按显示效果，点击使用） -->
+      <div id="quick-items-tray" class="quick-items-tray">
+        <button id="btn-toggle-items" class="quick-items-head" title="展开/收起道具栏">
+          <img src="art/icons/ico_nav_shop.png" alt="" />
+          <span id="quick-items-count">0</span>
+        </button>
+        <div id="quick-items-list" class="quick-items-list"></div>
+      </div>
+
+      <!-- 舞台底部 6 格出战速览换人条 -->
+      <div id="quick-squad-strip" class="quick-squad-strip"></div>
+
+      <!-- 镇灵者 / 四天王 / 冠军 / 法则少女 全屏登场幕布 -->
+      <div id="boss-curtain" class="boss-curtain hidden">
+        <div class="boss-curtain-inner">
+          <div class="boss-eyebrow" id="boss-eyebrow">TRIAL GUARDIAN</div>
+          <h2 id="boss-curtain-name">镇灵者 · 伊丽莎白女王</h2>
+          <p id="boss-curtain-quote"></p>
+        </div>
+      </div>
+
+      <!-- 历史日志抽屉 -->
+      <div id="log-drawer" class="log-drawer hidden">
+        <div class="drawer-mini-head">
+          <strong>航行记录</strong>
+          <button id="btn-close-log" class="icon-close">✕</button>
+        </div>
+        <div id="log-history-list" class="log-history-list"></div>
+      </div>
+    </main>
+
+    <!-- 玻璃浮层抽屉容器（万界星图 / 契约编队 / 图鉴 / 星海后宅 / 星海工坊） -->
+    <section id="panel-overlay" class="panel-overlay hidden">
+      <div class="glass-panel">
+        <div class="panel-head">
+          <div class="panel-title-group">
+            <img id="panel-title-ico" src="art/icons/ico_stargate.png" alt="" />
+            <h2 id="panel-title">万界星图</h2>
+          </div>
+          <div id="panel-head-extra" class="panel-head-extra"></div>
+          <button id="btn-close-panel" class="icon-close">✕</button>
+        </div>
+        <div class="panel-body">
+          <!-- 万界星图 -->
+          <div id="tab-map" class="tab-pane hidden">
+            <div class="multiverse-bar">
+              <div class="section-label">源初星海 · 万界航标</div>
+              <div id="multiverse-orbits" class="multiverse-orbits"></div>
+            </div>
+            <div id="world-map-stage" class="world-map-stage"></div>
+            <div class="map-controls-bar">
+              <label class="toggle-chip"><input type="checkbox" id="chk-auto-advance" checked /><span>通关自动推进</span></label>
+              <label class="toggle-chip"><input type="checkbox" id="chk-auto-loop" /><span>多章循环挂机</span></label>
+              <span class="small-muted" id="loop-queue-text"></span>
+            </div>
+          </div>
+
+          <!-- 契约编队与档案库 -->
+          <div id="tab-squad" class="tab-pane hidden">
+            <div class="squad-section">
+              <div class="sub-head-row">
+                <h3>出战编队</h3>
+                <span class="small-muted">拖拽卡片可上下阵或调整站位</span>
+              </div>
+              <div id="squad-grid" class="squad-grid"></div>
+            </div>
+            <div class="archive-section pc-drop-zone" id="archive-drop-zone">
+              <div class="sub-head-row">
+                <button id="btn-toggle-archive" class="collapse-trigger">▾ 少女档案库</button>
+                <div class="archive-tools">
+                  <label class="toggle-chip"><input type="checkbox" id="chk-keep-dup" /><span>多留 1 位同家族</span></label>
+                  <select id="sel-archive-sort" class="astral-select">
+                    <option value="lv">按等级</option>
+                    <option value="id">按编号</option>
+                    <option value="rarity">按星级</option>
+                  </select>
+                </div>
+              </div>
+              <div id="archive-grid" class="archive-grid"></div>
+            </div>
+          </div>
+
+          <!-- 万界图鉴（标题与导航无数字角标，按世界折叠） -->
+          <div id="tab-codex" class="tab-pane hidden">
+            <div class="codex-filter-bar">
+              <input id="inp-codex-search" class="astral-input" type="text" placeholder="搜索少女名称或编号" />
+              <select id="sel-codex-type" class="astral-select">
+                <option value="all">全部属性</option>
+              </select>
+              <label class="toggle-chip"><input type="checkbox" id="chk-codex-owned" /><span>仅已收录</span></label>
+            </div>
+            <div id="codex-regions" class="codex-regions"></div>
+          </div>
+
+          <!-- 星海后宅 -->
+          <div id="tab-dorm" class="tab-pane hidden">
+            <div class="dorm-canvas-frame" id="dorm-canvas-drop">
+              <canvas id="dorm-canvas" width="1280" height="440"></canvas>
+              <div class="dorm-overlay-tip">露台漫步 · 共享同家族经验 · 每 25 步唤醒新生结晶</div>
+            </div>
+            <div id="dorm-slots-grid" class="dorm-slots-grid"></div>
+            <div class="dorm-roster-zone" id="dorm-roster-zone">
+              <div class="sub-head-row">
+                <h3>可入住少女</h3>
+                <span class="small-muted">拖拽至上方露台或空位摆放，拖回此处请离</span>
+              </div>
+              <div id="dorm-roster-grid" class="archive-grid"></div>
+            </div>
+          </div>
+
+          <!-- 星海工坊 -->
+          <div id="tab-shop" class="tab-pane hidden">
+            <div class="shop-group">
+              <h3>经验补给</h3>
+              <div id="shop-elixirs" class="shop-grid"></div>
+            </div>
+            <div class="shop-group">
+              <h3>星海茶点</h3>
+              <div id="shop-sweets" class="shop-grid"></div>
+            </div>
+          </div>
+
+          <!-- 星海活动（同级可拓展活动中心） -->
+          <div id="tab-events" class="tab-pane hidden">
+            <div class="events-hero-banner">
+              <div class="events-hero-copy">
+                <div class="events-eyebrow">ASTRAL EVENTS</div>
+                <h3>星海庆典与限时航线</h3>
+                <p>后续版本将在此持续开放福利签到、限时海域与星辉共鸣庆典活动。</p>
+              </div>
+              <img class="px events-hero-ico" src="art/icons/ico_nav_events.png" alt="" />
+            </div>
+            <div class="events-filter-row" id="events-filter-row">
+              <button class="hud-chip chip-on" data-evt-filter="all">全部</button>
+              <button class="hud-chip" data-evt-filter="checkin">福利签到</button>
+              <button class="hud-chip" data-evt-filter="limited">限时海域</button>
+              <button class="hud-chip" data-evt-filter="buff">增益庆典</button>
+            </div>
+            <div id="events-grid" class="events-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部浮空星海 Dock（桌面与移动统一） -->
+    <nav class="bottom-dock">
+      <button class="dock-btn active" data-tab="voyage">
+        <img src="art/icons/ico_nav_battle.png" alt="" /><span>星海巡航</span>
+      </button>
+      <button class="dock-btn" data-tab="map">
+        <img src="art/icons/ico_nav_map.png" alt="" /><span>万界星图</span>
+      </button>
+      <button class="dock-btn" data-tab="squad">
+        <img src="art/icons/ico_nav_squad.png" alt="" /><span>契约编队</span>
+      </button>
+      <button class="dock-btn" data-tab="codex">
+        <img src="art/icons/ico_nav_codex.png" alt="" /><span>图鉴</span>
+      </button>
+      <button class="dock-btn" data-tab="dorm">
+        <img src="art/icons/ico_nav_dorm.png" alt="" /><span>星海后宅</span>
+      </button>
+      <button class="dock-btn" data-tab="shop">
+        <img src="art/icons/ico_nav_shop.png" alt="" /><span>星海工坊</span>
+      </button>
+      <button class="dock-btn" data-tab="events">
+        <img src="art/icons/ico_nav_events.png" alt="" /><span>活动</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== 弹窗层 ==================== -->
+  <div id="modal-profile" class="modal-backdrop hidden"><div class="modal-glass modal-lg"><div id="profile-body"></div></div></div>
+  <div id="modal-chapter" class="modal-backdrop hidden"><div class="modal-glass modal-md"><div id="chapter-body"></div></div></div>
+  <div id="modal-codex-detail" class="modal-backdrop hidden"><div class="modal-glass modal-lg"><div id="codex-detail-body"></div></div></div>
+  <div id="modal-new-codex" class="modal-backdrop hidden"><div class="modal-glass modal-sm"><div id="new-codex-body"></div></div></div>
+  <div id="modal-item-target" class="modal-backdrop hidden"><div class="modal-glass modal-sm"><div id="item-target-body"></div></div></div>
+  <div id="modal-confirm" class="modal-backdrop hidden">
+    <div class="modal-glass modal-sm confirm-modal-box">
+      <div class="modal-head"><h3 id="confirm-title">确认操作</h3><button id="btn-close-confirm" class="icon-close">✕</button></div>
+      <p id="confirm-msg" class="confirm-msg"></p>
+      <div class="modal-foot">
+        <button id="btn-confirm-cancel" class="btn-astral btn-glass">取消</button>
+        <button id="btn-confirm-ok" class="btn-astral btn-danger">确认</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+  <div id="item-tooltip" class="item-tooltip hidden"></div>
+
+  <div id="modal-offline" class="modal-backdrop hidden">
+    <div class="modal-glass modal-md">
+      <div class="modal-head"><h3>离线星海巡航报告</h3><button id="btn-close-offline" class="icon-close">✕</button></div>
+      <div id="offline-body"></div>
+      <div class="modal-foot"><button id="btn-confirm-offline" class="btn-astral btn-gold">收下收获</button></div>
+    </div>
+  </div>
+
+  <div id="modal-types" class="modal-backdrop hidden">
+    <div class="modal-glass modal-lg">
+      <div class="modal-head"><h3>18 属性克制速查</h3><button id="btn-close-types" class="icon-close">✕</button></div>
+      <div id="types-matrix-body" class="types-scroll"></div>
+    </div>
+  </div>
+
+  <div id="modal-guide" class="modal-backdrop hidden">
+    <div class="modal-glass modal-md">
+      <div class="modal-head"><h3>游玩指南</h3><button id="btn-close-guide" class="icon-close">✕</button></div>
+      <div class="guide-content">
+        <div class="guide-block">
+          <h4>航行与伤害色标</h4>
+          <p>进入海域后将自动按步巡航、遇敌交战并施放契约书收服。伤害数字以颜色直接区分类型：白色为普通、橙红/赤红为属性克制（×2/×4）、金色为暴击、淡蓝灰为被抵抗、暗灰 0 为属性无效。</p>
+        </div>
+        <div class="guide-block">
+          <h4>能力公式与成长体系</h4>
+          <p>沿用 18 属性第六世代+ 克制矩阵、物理/特殊招式分家、无个体值/努力值官方能力公式与第九世代 6 种经验曲线。全队共享经验，参战 100%、替补 50%。</p>
+        </div>
+        <div class="guide-block">
+          <h4>双重成长体系</h4>
+          <p>① 形态蜕变（达到等级条件自动进阶）；② 星辉异化（全种族值 +10%）。</p>
+        </div>
+        <div class="guide-block">
+          <h4>编队、后宅与重复收服</h4>
+          <p>同队同名同态限 1 位（常规与星辉异化分别计算）。同一家族超出持有上限的个体将自动转化为同家族经验。星海后宅共 4 个空位，每推进 25 步唤醒同家族结晶，并与家族全员共享经验。</p>
+        </div>
+        <div class="guide-block">
+          <h4>离线巡航与存档安全</h4>
+          <p>离开页面后最多累计 8 小时离线巡航收益。所有进度自动保存于本地浏览器，可在设置中导入、导出或安全清空重新开始。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal-glass modal-sm">
+      <div class="modal-head"><h3>系统设置</h3><button id="btn-close-settings" class="icon-close">✕</button></div>
+      <div class="settings-list">
+        <label class="setting-row"><span>新收录弹窗提醒</span><input type="checkbox" id="chk-new-codex" checked /></label>
+        <label class="setting-row"><span>自动智能选人换阵（按克制与状态）</span><input type="checkbox" id="chk-auto-switch" checked /></label>
+        <div class="settings-actions">
+          <button id="btn-export-save" class="btn-astral btn-glass">导出存档</button>
+          <button id="btn-import-save" class="btn-astral btn-glass">导入存档</button>
+          <input type="file" id="file-import-save" accept=".json" class="hidden" />
+        </div>
+        <button id="btn-wipe-save" class="btn-astral btn-danger">清空存档并重新启航</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-debug" class="modal-backdrop hidden">
+    <div class="modal-glass modal-sm">
+      <div class="modal-head"><h3>测试工具</h3><button id="btn-close-debug" class="icon-close">✕</button></div>
+      <div class="debug-grid">
+        <button id="dbg-shiny" class="btn-astral btn-gold">✦ 下次必星辉</button>
+        <button id="dbg-coins" class="btn-astral btn-glass">+50,000 星币</button>
+        <button id="dbg-items" class="btn-astral btn-glass">补满道具</button>
+        <button id="dbg-crystals" class="btn-astral btn-glass">解锁全结晶</button>
+        <button id="dbg-dex" class="btn-astral btn-glass">点亮全图鉴</button>
+        <button id="dbg-offline" class="btn-astral btn-glass">模拟 1 小时离线</button>
+        <button id="dbg-boss" class="btn-astral btn-glass">直达当前 Boss</button>
+        <button id="dbg-contractor" class="btn-astral btn-cyan">直达对方契约师</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 经典脚本顺序加载（兼容双击 file:// 直接运行） -->
+  <script src="src/core/config.js"></script>
+  <script src="src/data/types_moves.js"></script>
+  <script src="src/data/world_azure.js"></script>
+  <script src="src/engine/store.js"></script>
+  <script src="src/engine/stage.js"></script>
+  <script src="src/engine/combat.js"></script>
+  <script src="src/ui/starchart.js"></script>
+  <script src="src/ui/app.js"></script>
+</body>
+</html>

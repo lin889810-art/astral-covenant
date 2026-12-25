@@ -1,0 +1,194 @@
+// ============================================================================
+// 《星海契约 · ASTRAL COVENANT》全局配置与跨万界常量定义
+// ============================================================================
+(function () {
+  const Astral = (window.Astral = window.Astral || {});
+
+  Astral.CONFIG = {
+    SAVE_KEY: 'astral_covenant_v2',
+    OFFLINE_MAX_SEC: 8 * 3600,
+    DORM_CRYSTAL_STEPS: 25,
+    MAX_TEAM_SIZE: 6,
+    LOG_HISTORY_MAX: 80,
+    STAGE_LW: 640,
+    STAGE_LH: 360,
+    DORM_LW: 640,
+    DORM_LH: 220
+  };
+
+  Astral.MAIN_CRYSTAL_IDS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9'];
+  Astral.CRYSTAL_LEVEL_CAPS = [20, 26, 32, 38, 45, 50, 55, 60, 75, 100];
+  Astral.DORM_SLOT_COSTS = [0, 10000, 30000, 80000];
+
+  Astral.MULTIVERSE_WORLDS = [
+    {
+      id: 'w01_azure',
+      code: 'W-01',
+      name: '苍蓝星海',
+      enName: 'Azure Sea',
+      badge: '初始世界',
+      accent: '#5ce6ff',
+      glow: 'rgba(92,230,255,0.45)',
+      icon: 'art/icons/ico_crystal_1.png',
+      idRange: 'No.001 ~ No.150',
+      unlocked: true,
+      desc: '蔚蓝覆盖七成以上的海洋世界，承载海洋记忆与钢铁炮火的少女们踏浪而行。'
+    },
+    {
+      id: 'otherworld',
+      code: 'EX',
+      name: '天外来客',
+      enName: 'Beyond Stars',
+      badge: '跨界奇遇',
+      accent: '#f5b8ff',
+      glow: 'rgba(245,184,255,0.45)',
+      icon: 'art/icons/ico_crystal_crown.png',
+      idRange: 'No.9001',
+      unlocked: true,
+      desc: '跨越源初星海洋流降临于此世的异界访客。'
+    },
+    {
+      id: 'w02_clockwork',
+      code: 'W-02',
+      name: '蒸汽齿轮界',
+      enName: 'Clockwork Spire',
+      badge: '筹备中',
+      accent: '#f4b56a',
+      glow: 'rgba(244,181,106,0.3)',
+      icon: 'art/icons/ico_stargate.png',
+      idRange: '待开放',
+      unlocked: false,
+      desc: '由巨型发条塔楼、黄铜齿轮与蒸汽飞艇构筑的幻想都城。'
+    },
+    {
+      id: 'w03_skysea',
+      code: 'W-03',
+      name: '浮空云海界',
+      enName: 'Celestia Cloudsea',
+      badge: '筹备中',
+      accent: '#8be9fd',
+      glow: 'rgba(139,233,253,0.3)',
+      icon: 'art/icons/ico_stargate.png',
+      idRange: '待开放',
+      unlocked: false,
+      desc: '悬浮于无尽云海之上的浮岛文明与翼族少女的国度。'
+    },
+    {
+      id: 'w04_cyber',
+      code: 'W-04',
+      name: '赛博灵脉界',
+      enName: 'Neon Vein',
+      badge: '筹备中',
+      accent: '#c084fc',
+      glow: 'rgba(192,132,252,0.3)',
+      icon: 'art/icons/ico_stargate.png',
+      idRange: '待开放',
+      unlocked: false,
+      desc: '霓虹数据流与古老灵脉交织的近未来不夜城。'
+    }
+  ];
+
+  // 内部阵营配色元数据（仅用于轻量化晶体徽章占位与章节boss视觉配色，不在少女卡片/详情文字展示）
+  Astral.FACTION_PALETTES = {
+    eagle:      { color: '#4dabf7', dark: '#142d57', accent: '#ffe066', mark: '★' },
+    royal:      { color: '#74a7ff', dark: '#19244d', accent: '#ffd43b', mark: '♛' },
+    sakura:     { color: '#ff85b3', dark: '#4c1833', accent: '#fff0f6', mark: '✿' },
+    ironblood:  { color: '#ff6b6b', dark: '#38151d', accent: '#ffd43b', mark: '✠' },
+    sardegna:   { color: '#69db7c', dark: '#153b25', accent: '#ffd43b', mark: '⚜' },
+    iris:       { color: '#ffd43b', dark: '#1f3059', accent: '#fff9db', mark: '✝' },
+    northern:   { color: '#66d9e8', dark: '#163547', accent: '#f8f9fa', mark: '❄' },
+    dragon:     { color: '#ffa94d', dark: '#4d1f18', accent: '#ffe066', mark: '龍' },
+    law:        { color: '#b197fc', dark: '#24184a', accent: '#5ce6ff', mark: '◈' },
+    otherworld: { color: '#f5b8ff', dark: '#321c54', accent: '#ffd43b', mark: '✦' }
+  };
+
+  Astral.RARITY_META = {
+    1: { name: '常规', color: '#aeb9d6', catchBase: 0.62 },
+    2: { name: '罕见', color: '#5ce085', catchBase: 0.50 },
+    3: { name: '稀有', color: '#56b4ff', catchBase: 0.38 },
+    4: { name: '史诗', color: '#c48aff', catchBase: 0.25 },
+    5: { name: '传说', color: '#ffd966', catchBase: 0.14 }
+  };
+
+  Astral.ELIXIR_ITEMS = {
+    elixir_s: { id: 'elixir_s', name: '星辉露珠 S',  exp: 800,   price: 1200,  crystalReq: 0, icon: 'art/icons/ico_elixir_s.png', color: '#5ce085', desc: '注入 +800 经验值' },
+    elixir_m: { id: 'elixir_m', name: '星辉结晶 L',  exp: 10000, price: 8500,  crystalReq: 2, icon: 'art/icons/ico_elixir_m.png', color: '#56b4ff', desc: '注入 +10,000 经验值' },
+    elixir_l: { id: 'elixir_l', name: '星穹圣露 XL', exp: 30000, price: 24000, crystalReq: 5, icon: 'art/icons/ico_elixir_l.png', color: '#c48aff', desc: '注入 +30,000 经验值' }
+  };
+
+  Astral.BUFF_SWEETS = {
+    nectar:   { id: 'nectar',   name: '绯红蜜露',   icon: 'art/icons/ico_sweet_1.png', dur: 1800, desc: '30分钟 · 契约收服率 ×1.3' },
+    milktea:  { id: 'milktea',  name: '星芒奶茶',   icon: 'art/icons/ico_sweet_2.png', dur: 1800, desc: '30分钟 · 全队经验 +30%' },
+    soda:     { id: 'soda',     name: '苍海苏打',   icon: 'art/icons/ico_sweet_3.png', dur: 1800, desc: '30分钟 · 航路星币 +35%' },
+    blacktea: { id: 'blacktea', name: '幻境红茶',   icon: 'art/icons/ico_sweet_4.png', dur: 1800, desc: '30分钟 · 未收录遭遇率 ×3' },
+    macaron:  { id: 'macaron',  name: '星辉气泡饮', icon: 'art/icons/ico_sweet_5.png', dur: 1800, desc: '30分钟 · ✦星辉异化遭遇率 ×2.5' }
+  };
+
+  // 常规航路漫游对手契约师池（右上角以精雕星辉结晶显示剩余可战魔力少女）
+  Astral.RIVAL_CONTRACTORS = [
+    { id: 'rival_ryan',     name: '星航见习 · 莱恩',   teamMin: 2, teamMax: 3, quote: '航道相遇也是缘分，让我见识一下你的编队吧。' },
+    { id: 'rival_lillian',  name: '海图学者 · 莉莉安', teamMin: 2, teamMax: 3, quote: '顺便记录两组新的共鸣样本。' },
+    { id: 'rival_catherine',name: '近海巡查 · 凯瑟琳', teamMin: 2, teamMax: 4, quote: '前方海域风急浪高，先通过我的例行校验。' },
+    { id: 'rival_noah',     name: '银翼契约师 · 诺亚', teamMin: 3, teamMax: 4, quote: '别大意，我的少女们正保持最佳状态。' },
+    { id: 'rival_aotsuki',  name: '绯樱游学者 · 苍月', teamMin: 2, teamMax: 4, quote: '愿这场交锋如同海上的落樱般干脆利落。' },
+    { id: 'rival_gray',     name: '铁幕观测官 · 格雷', teamMin: 3, teamMax: 4, quote: '以钢铁与纪律衡量你的航行水准。' },
+    { id: 'rival_sofia',    name: '极光旅人 · 索菲亚', teamMin: 2, teamMax: 3, quote: '北洋的寒风会筛选出真正的契约师。' },
+    { id: 'rival_eileen',   name: '星穹游侠 · 艾琳',   teamMin: 3, teamMax: 4, quote: '星轨让我们在此交汇，全力以赴吧。' }
+  ];
+
+  // 可拓展星海活动注册表（后续新增真实活动只需在此追加配置并挂载 onAction 回调）
+  Astral.EVENTS_REGISTRY = [
+    {
+      id: 'evt_voyage_checkin',
+      category: 'checkin',
+      categoryLabel: '福利签到',
+      title: '星海启航签到',
+      subtitle: '累计航行补给',
+      status: '即将开启',
+      period: '敬请期待',
+      icon: 'art/icons/ico_starcoin.png',
+      accent: '#f4d078',
+      desc: '每日启航即可领取星币、星辉露珠与限定星海茶点，累计七日可获星穹圣露 XL。',
+      rewards: ['art/icons/ico_starcoin.png', 'art/icons/ico_elixir_m.png', 'art/icons/ico_elixir_l.png']
+    },
+    {
+      id: 'evt_limited_tide',
+      category: 'limited',
+      categoryLabel: '限时海域',
+      title: '限时海域 · 异界星潮',
+      subtitle: '跨界探索航线',
+      status: '筹备中',
+      period: '待定档期',
+      icon: 'art/icons/ico_stargate.png',
+      accent: '#5ce6ff',
+      desc: '异界洋流打开期间，可进入特别海域收集活动代币并在工坊兑换稀缺星海物资。',
+      rewards: ['art/icons/ico_elixir_l.png', 'art/icons/ico_sweet_5.png', 'art/icons/ico_crystal_crown.png']
+    },
+    {
+      id: 'evt_coin_festival',
+      category: 'buff',
+      categoryLabel: '增益庆典',
+      title: '航路星币庆典',
+      subtitle: '全海域收益翻倍',
+      status: '筹备中',
+      period: '周末轮替',
+      icon: 'art/icons/ico_sweet_3.png',
+      accent: '#5ce085',
+      desc: '庆典期间所有主线与支线海域通关及战斗掉落的星币收益额外提升。',
+      rewards: ['art/icons/ico_starcoin.png', 'art/icons/ico_sweet_3.png', 'art/icons/ico_sweet_2.png']
+    },
+    {
+      id: 'evt_shiny_resonance',
+      category: 'buff',
+      categoryLabel: '增益庆典',
+      title: '星辉共鸣 UP',
+      subtitle: '异化遭遇祈愿',
+      status: '筹备中',
+      period: '星象轮替',
+      icon: 'art/icons/ico_crystal_crown.png',
+      accent: '#c48aff',
+      desc: '星海极光强盛之期，野生遭遇及后宅唤醒结晶出现星辉异化形态的概率大幅提升。',
+      rewards: ['art/icons/ico_sweet_5.png', 'art/icons/ico_crystal_crown.png', 'art/icons/ico_starcoin.png']
+    }
+  ];
+})();
