@@ -758,7 +758,7 @@
   const TAB_META = {
     map:    { title: '万界星图', icon: 'art/icons/ico_nav_map.png' },
     squad:  { title: '契约编队', icon: 'art/icons/ico_nav_squad.png' },
-    codex:  { title: '图鉴',     icon: 'art/icons/ico_nav_codex.png' },
+    codex:  { title: '拾星珍藏', icon: 'art/icons/ico_nav_codex.png' },
     dorm:   { title: '星海后宅', icon: 'art/icons/ico_nav_dorm.png' },
     shop:   { title: '星海工坊', icon: 'art/icons/ico_nav_shop.png' },
     events: { title: '星海活动', icon: 'art/icons/ico_nav_events.png' }
@@ -1095,8 +1095,94 @@
     }
   };
 
-  // ---------------- 万界图鉴（无数字角标，按世界折叠） ----------------
+  // ---------------- 拾星珍藏（子菜单：图鉴 / 称号 / 珍藏） ----------------
+  Astral.runtime.collectionSubTab = Astral.runtime.collectionSubTab || 'codex';
+
+  Astral.renderTitlesPane = function () {
+    const pane = document.getElementById('col-pane-titles');
+    if (!pane) return;
+    const curTitle = Astral.getPlayerTitle ? Astral.getPlayerTitle() : { id: 'title_contractor', name: '星海契约师' };
+    const list = Astral.TITLE_REGISTRY || [];
+    const unlockedCount = list.filter(function (t) { return Astral.isTitleUnlocked(t); }).length;
+    pane.innerHTML =
+      '<div class="col-section-intro">' +
+        '<span>当前佩戴称号：<strong>' + curTitle.name + '</strong>（同步展示于信息卡与对决亮相）</span>' +
+        '<span>已解锁 ' + unlockedCount + ' / ' + list.length + '</span>' +
+      '</div>' +
+      '<div class="titles-grid">' + list.map(function (t) {
+        const unlocked = Astral.isTitleUnlocked(t);
+        const equipped = curTitle.id === t.id;
+        const stateBadge = equipped
+          ? '<span class="title-state-pill">已佩戴</span>'
+          : (unlocked ? '<span class="title-state-pill avail">可佩戴</span>' : '<span class="title-state-pill lock">未解锁</span>');
+        return '<button type="button" class="title-card ' + (equipped ? 'equipped' : (unlocked ? '' : 'locked')) + '" data-equip-title="' + t.id + '" ' + (unlocked ? '' : 'disabled') + '>' +
+          '<div class="title-card-top"><span class="title-rarity-pill">' + t.rarity + '</span>' + stateBadge + '</div>' +
+          '<strong>' + t.name + '</strong>' +
+          '<small>' + (unlocked ? '点击即可佩戴此称号' : ('解锁条件：' + t.condText)) + '</small>' +
+        '</button>';
+      }).join('') + '</div>';
+
+    pane.querySelectorAll('[data-equip-title]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const id = btn.getAttribute('data-equip-title');
+        if (Astral.setContractorCosmetic('title', id)) {
+          const nt = Astral.getPlayerTitle();
+          Astral.toast('已佩戴称号「' + nt.name + '」', 'ok');
+          Astral.renderTitlesPane();
+        }
+      });
+    });
+  };
+
+  Astral.renderKeepsakesPane = function () {
+    const pane = document.getElementById('col-pane-keepsakes');
+    if (!pane) return;
+    const ids = Astral.MAIN_CRYSTAL_IDS || [];
+    const crystalItems = ids.map(function (cid) {
+      const ch = Astral.getChapterById(cid);
+      const owned = !!Astral.state.crystals[cid];
+      return '<div class="keepsake-card ' + (owned ? 'obtained' : 'locked') + '">' +
+        '<img src="' + ch.crystalIcon + '" alt="" />' +
+        '<strong>' + ch.badgeName + '</strong>' +
+        '<small>' + (owned ? '✦ W-01 苍蓝星海 · 已收藏' : '征服对应地域后收录') + '</small>' +
+      '</div>';
+    }).join('');
+    const placeholders =
+      '<div class="keepsake-card placeholder"><img src="art/icons/ico_chest.png" alt="" /><strong>航路纪念章</strong><small>后续版本拓展</small></div>' +
+      '<div class="keepsake-card placeholder"><img src="art/icons/ico_stargate.png" alt="" /><strong>异界星石</strong><small>后续版本拓展</small></div>' +
+      '<div class="keepsake-card placeholder"><img src="art/icons/ico_evt_yuanshen_raid.png" alt="" /><strong>神域遗物</strong><small>后续版本拓展</small></div>';
+
+    pane.innerHTML =
+      '<div class="col-section-intro">' +
+        '<span>收藏星海旅程中的地域结晶与限定纪念藏品</span>' +
+        '<span>苍蓝结晶 ' + Astral.getCrystalCount() + ' / ' + ids.length + '</span>' +
+      '</div>' +
+      '<div class="keepsakes-grid">' + crystalItems + placeholders + '</div>';
+  };
+
   Astral.renderCodexView = function () {
+    const subTab = Astral.runtime.collectionSubTab || 'codex';
+    const subBar = document.getElementById('collection-subtabs');
+    if (subBar) {
+      subBar.querySelectorAll('[data-col-tab]').forEach(function (btn) {
+        const key = btn.getAttribute('data-col-tab');
+        btn.classList.toggle('active', key === subTab);
+        btn.onclick = function () {
+          Astral.runtime.collectionSubTab = key;
+          Astral.renderCodexView();
+        };
+      });
+    }
+    const pCodex = document.getElementById('col-pane-codex');
+    const pTitles = document.getElementById('col-pane-titles');
+    const pKeep = document.getElementById('col-pane-keepsakes');
+    if (pCodex) pCodex.classList.toggle('hidden', subTab !== 'codex');
+    if (pTitles) pTitles.classList.toggle('hidden', subTab !== 'titles');
+    if (pKeep) pKeep.classList.toggle('hidden', subTab !== 'keepsakes');
+
+    if (subTab === 'titles') { Astral.renderTitlesPane(); return; }
+    if (subTab === 'keepsakes') { Astral.renderKeepsakesPane(); return; }
+
     const selType = document.getElementById('sel-codex-type');
     if (selType.options.length <= 1) {
       Astral.TYPE_ORDER.forEach(function (tid) {
@@ -1195,21 +1281,28 @@
     });
   };
 
+  let newCodexAutoCloseTimer = null;
+
   Astral.showNewCodexPopup = function (speciesId, isShiny) {
+    if (newCodexAutoCloseTimer) { clearTimeout(newCodexAutoCloseTimer); newCodexAutoCloseTimer = null; }
     const sp = Astral.getSpecies(speciesId);
     const body = document.getElementById('new-codex-body');
+    const modal = document.getElementById('modal-new-codex');
+    const closePopup = function () {
+      if (newCodexAutoCloseTimer) { clearTimeout(newCodexAutoCloseTimer); newCodexAutoCloseTimer = null; }
+      modal.classList.add('hidden');
+    };
     body.innerHTML =
       '<div style="text-align:center;padding:8px 4px;">' +
         '<div class="prologue-eyebrow" style="margin-bottom:6px;">NEW ENTRY</div>' +
         '<img class="px" src="' + Astral.getSpriteUrl(speciesId, isShiny) + '" style="width:104px;height:104px;object-fit:contain;" />' +
         '<h3 style="margin:6px 0;color:#f4d078;">' + Astral.formatMaidenName(sp, isShiny) + '</h3>' +
         '<div class="card-types" style="margin-bottom:12px;">' + typePillsHtml(sp.types) + '</div>' +
-        '<button class="btn-astral btn-gold" id="btn-ok-new-codex">收下收录</button>' +
+        '<button class="btn-astral btn-gold" id="btn-ok-new-codex">确认</button>' +
       '</div>';
-    document.getElementById('modal-new-codex').classList.remove('hidden');
-    document.getElementById('btn-ok-new-codex').addEventListener('click', function () {
-      document.getElementById('modal-new-codex').classList.add('hidden');
-    });
+    modal.classList.remove('hidden');
+    document.getElementById('btn-ok-new-codex').addEventListener('click', closePopup);
+    newCodexAutoCloseTimer = setTimeout(closePopup, 2000);
   };
 
   // ---------------- 星海后宅（支持 HTML5 拖拽上下摆放、露台直放与槽位互换） ----------------
@@ -1819,7 +1912,7 @@
                 '<span class="avatar-frame-ornament" aria-hidden="true"></span>' +
               '</div>' +
               '<div class="contractor-name-block">' +
-                '<span class="contractor-role-badge">星海契约师</span>' +
+                '<span class="contractor-role-badge">' + (Astral.getPlayerTitle ? Astral.getPlayerTitle().name : '星海契约师') + '</span>' +
                 '<div class="contractor-rename-row">' +
                   '<input id="inp-profile-name" class="astral-input" type="text" maxlength="12" value="' + safeName + '" placeholder="输入契约师名号" />' +
                   '<button type="button" id="btn-save-profile-name" class="btn-astral btn-glass" style="padding:0 12px;height:34px;white-space:nowrap;">保存名号</button>' +
@@ -1998,6 +2091,8 @@
     }
     const rImg = document.getElementById('vs-rival-img');
     if (rImg) rImg.src = rival.portrait || 'art/icons/contractor_rival.png';
+    const pRoleEl = ov.querySelector('.vs-label-left .vs-role');
+    if (pRoleEl && Astral.getPlayerTitle) pRoleEl.textContent = Astral.getPlayerTitle().name;
     const pName = document.getElementById('vs-player-name');
     if (pName) pName.textContent = (Astral.state.contractor && Astral.state.contractor.name) || '星海旅人';
     const pSub = document.getElementById('vs-player-sub');

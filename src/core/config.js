@@ -165,6 +165,20 @@
     { id: 'frame_celestial_void', name: '星穹神域', cls: 'frame-celestial-void', rarity: '传说', desc: '紫金神域星环呼吸微光，象征无尽万界。' }
   ];
 
+  // 拾星珍藏 · 称号注册表（佩戴后同步展示在契约师信息卡与对决亮相过场）
+  Astral.TITLE_REGISTRY = [
+    { id: 'title_contractor',   name: '星海契约师', rarity: '经典', condKey: 'default',       condText: '启航即可获得' },
+    { id: 'title_pioneer',      name: '苍蓝初航者', rarity: '探索', condKey: 'crystal_1',     condText: '获得任意 1 枚苍蓝结晶' },
+    { id: 'title_collector_10', name: '拾星旅者',   rarity: '收录', condKey: 'codex_10',      condText: '图鉴收录 10 位少女' },
+    { id: 'title_collector_40', name: '星海博学者', rarity: '收录', condKey: 'codex_40',      condText: '图鉴收录 40 位少女' },
+    { id: 'title_shiny_blessed',name: '星辉眷顾者', rarity: '稀有', condKey: 'shiny_1',       condText: '收录任意 ★星辉闪光形态少女' },
+    { id: 'title_crown',        name: '冠位征服者', rarity: '传说', condKey: 'crystal_9',     condText: '集齐 W-01 全部 9 枚苍蓝结晶' },
+    { id: 'title_wealthy',      name: '富甲星海',   rarity: '财富', condKey: 'coins_50k',     condText: '持有星币达到 50,000' },
+    { id: 'title_dorm_master',  name: '后宅主理人', rarity: '生活', condKey: 'dorm_2',        condText: '解锁至少 2 个星海后宅空位' },
+    { id: 'title_explorer',     name: '深海拓荒者', rarity: '探索', condKey: 'zones_2',       condText: '任一地域发现 2 个以上区域' },
+    { id: 'title_yuanshen',     name: '远神缔约者', rarity: '神域', condKey: 'caught_9001',   condText: '收录异界古神「远神」' }
+  ];
+
   // 可拓展星海活动注册表（后续新增真实活动只需在此追加配置并挂载 onAction 回调）
   Astral.EVENTS_REGISTRY = [
     {

@@ -914,7 +914,7 @@
       }
       off.x = 24;
       if (res.isImmune) {
-        Astral.Stage.emitRaidHitNumber(bossAn.boss.x, bossAn.boss.footY - 94, '0', '#8d97ad', 2);
+        Astral.Stage.emitRaidHitNumber(bossAn.boss.x + 36, bossAn.boss.footY - 94, '0', '#8d97ad', 2, 1);
       } else {
         rt.enemy.hp = Math.max(0, rt.enemy.hp - res.damage);
         if (mv.type === 'fire' && rt.enemy.status === 'freeze') rt.enemy.status = null;
@@ -922,7 +922,7 @@
         rs.bossOffset.x = 10;
         Astral.Stage.emitRaidAttackFx(slot.x + 18, slot.y - 30, bossAn.boss.x, bossAn.boss.footY - 64, mv.type, res.isCrit, false);
         const dc = getRaidDamageColor(res);
-        Astral.Stage.emitRaidHitNumber(bossAn.boss.x, bossAn.boss.footY - 94, String(res.damage), dc.color, dc.px);
+        Astral.Stage.emitRaidHitNumber(bossAn.boss.x + 36, bossAn.boss.footY - 94, String(res.damage), dc.color, dc.px, 1);
         if (res.recoilDamage > 0) m.hp = Math.max(0, m.hp - res.recoilDamage);
         if (mv.status && !rt.enemy.status && rt.enemy.hp > 0 && Math.random() < mv.status.chance) {
           const eSp = Astral.getSpecies(rt.enemy.speciesId);
@@ -937,7 +937,7 @@
       if (rt.enemy.status && (rt.enemy.status === 'burn' || rt.enemy.status === 'poison') && rt.enemy.hp > 0) {
         const tick = Math.max(1, Math.floor(rt.enemy.maxHp / (rt.enemy.status === 'burn' ? 24 : 12)));
         rt.enemy.hp = Math.max(0, rt.enemy.hp - tick);
-        Astral.Stage.emitRaidHitNumber(bossAn.boss.x, bossAn.boss.footY - 76, String(tick), rt.enemy.status === 'burn' ? '#ff9a62' : '#c97aff', 2);
+        Astral.Stage.emitRaidHitNumber(bossAn.boss.x + 36, bossAn.boss.footY - 78, String(tick), rt.enemy.status === 'burn' ? '#ff9a62' : '#c97aff', 2, 1);
       }
     } else {
       const mv = rs.pendingMove;
@@ -958,20 +958,20 @@
         const res = rs.pendingResults[i];
         const dmg = res.isImmune ? 0 : (rs.isBossAoe ? Math.max(1, Math.round(res.damage * 0.55)) : res.damage);
         if (res.isImmune) {
-          Astral.Stage.emitRaidHitNumber(slot.x, slot.footY - 48, '0', '#8d97ad', 2);
+          Astral.Stage.emitRaidHitNumber(slot.x - 28, slot.footY - 46, '0', '#8d97ad', 2, -1);
         } else {
           m.hp = Math.max(0, m.hp - dmg);
           off.flash = 1.0;
           off.x = -10;
           Astral.Stage.emitRaidAttackFx(bossAn.boss.x - 24, bossAn.boss.footY - 64, slot.x, slot.footY - 26, mv.type, res.isCrit, rs.isBossAoe);
           const dc = getRaidDamageColor(res);
-          Astral.Stage.emitRaidHitNumber(slot.x, slot.footY - 48, String(dmg), dc.color, dc.px);
+          Astral.Stage.emitRaidHitNumber(slot.x - 28, slot.footY - 46, String(dmg), dc.color, dc.px, -1);
         }
         if (m.status && (m.status === 'burn' || m.status === 'poison') && m.hp > 0) {
           const mst = Astral.getMaidenStats(m);
           const tick = Math.max(1, Math.floor(mst.maxHp / (m.status === 'burn' ? 16 : 8)));
           m.hp = Math.max(0, m.hp - tick);
-          Astral.Stage.emitRaidHitNumber(slot.x, slot.footY - 34, String(tick), m.status === 'burn' ? '#ff9a62' : '#c97aff', 2);
+          Astral.Stage.emitRaidHitNumber(slot.x - 28, slot.footY - 34, String(tick), m.status === 'burn' ? '#ff9a62' : '#c97aff', 2, -1);
         }
       }
     }

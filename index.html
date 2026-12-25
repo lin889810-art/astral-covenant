@@ -308,16 +308,25 @@
             </div>
           </div>
 
-          <!-- 万界图鉴（标题与导航无数字角标，按世界折叠） -->
+          <!-- 拾星珍藏（子菜单：图鉴 / 称号 / 珍藏） -->
           <div id="tab-codex" class="tab-pane hidden">
-            <div class="codex-filter-bar">
-              <input id="inp-codex-search" class="astral-input" type="text" placeholder="搜索少女名称或编号" />
-              <select id="sel-codex-type" class="astral-select">
-                <option value="all">全部属性</option>
-              </select>
-              <label class="toggle-chip"><input type="checkbox" id="chk-codex-owned" /><span>仅已收录</span></label>
+            <div class="collection-subtabs" id="collection-subtabs">
+              <button type="button" class="col-sub-btn active" data-col-tab="codex">图鉴</button>
+              <button type="button" class="col-sub-btn" data-col-tab="titles">称号</button>
+              <button type="button" class="col-sub-btn" data-col-tab="keepsakes">珍藏</button>
             </div>
-            <div id="codex-regions" class="codex-regions"></div>
+            <div id="col-pane-codex" class="col-pane">
+              <div class="codex-filter-bar">
+                <input id="inp-codex-search" class="astral-input" type="text" placeholder="搜索少女名称或编号" />
+                <select id="sel-codex-type" class="astral-select">
+                  <option value="all">全部属性</option>
+                </select>
+                <label class="toggle-chip"><input type="checkbox" id="chk-codex-owned" /><span>仅已收录</span></label>
+              </div>
+              <div id="codex-regions" class="codex-regions"></div>
+            </div>
+            <div id="col-pane-titles" class="col-pane hidden"></div>
+            <div id="col-pane-keepsakes" class="col-pane hidden"></div>
           </div>
 
           <!-- 星海后宅 -->
@@ -383,7 +392,7 @@
         <img src="art/icons/ico_nav_squad.png" alt="" /><span>契约编队</span>
       </button>
       <button class="dock-btn" data-tab="codex">
-        <img src="art/icons/ico_nav_codex.png" alt="" /><span>图鉴</span>
+        <img src="art/icons/ico_nav_codex.png" alt="" /><span>拾星珍藏</span>
       </button>
       <button class="dock-btn" data-tab="dorm">
         <img src="art/icons/ico_nav_dorm.png" alt="" /><span>星海后宅</span>

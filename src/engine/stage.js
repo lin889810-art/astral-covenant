@@ -208,17 +208,21 @@
     }
   }
 
-  function spawnFloatText(x, y, text, color, pxSize) {
-    const jitterX = (Math.random() - 0.5) * 38;
+  function spawnFloatText(x, y, text, color, pxSize, dir) {
+    const d = dir || 0;
+    const jitterX = (Math.random() - 0.5) * 10;
+    const jitterY = (Math.random() - 0.5) * 6;
     floatTexts.push({
       x: x + jitterX,
-      y: y,
-      vy: -58,
+      y: y + jitterY,
+      vx: d !== 0 ? d * (24 + Math.random() * 8) : (Math.random() - 0.5) * 10,
+      vy: -(46 + Math.random() * 8),
+      ay: 92,
       text: String(text),
       color: color || '#ffffff',
       px: Math.max(2, Math.round(pxSize || 2)),
       age: 0,
-      life: 0.78
+      life: 0.48
     });
   }
 
@@ -579,8 +583,8 @@
       }
       shakeAmp = Math.max(shakeAmp, isCrit ? 5.2 : (isAoe ? 2.8 : 3.6));
     },
-    emitRaidHitNumber: function (lx, ly, text, color, pxSize) {
-      spawnFloatText(lx * 2, ly * 2, text, color, pxSize || 2);
+    emitRaidHitNumber: function (lx, ly, text, color, pxSize, dir) {
+      spawnFloatText(lx * 2, ly * 2, text, color, pxSize || 2, dir || 0);
     },
     emitRaidSendOutBursts: function () {
       const an = this.getRaidAnchors();
@@ -659,8 +663,27 @@
     },
     emitHitNumber: function (isEnemyTarget, text, color, pxSize) {
       const an = this.getBattleAnchors();
+      const spScale = an.spriteScale || 1;
+      // 计算当前可见视口逻辑左右边界，防止手机竖屏贴边裁切
+      const hero = document.querySelector('.stage-hero');
+      const w = hero ? hero.clientWidth : 1280;
+      const h = hero ? hero.clientHeight : 600;
+      const scale = Math.max(w / LW, h / LH);
+      const visW = Math.min(LW, w / scale);
+      const visLeft = 320 - visW / 2;
+      const visRight = 320 + visW / 2;
+      // 我方受击：角色左上方出现并向左上跳动；敌方受击：角色右上方出现并向右上跳动（避开正上方血条）
+      const ly = an.footY - Math.round(82 * spScale);
+      let lx, dir;
+      if (isEnemyTarget) {
+        lx = Math.min(visRight - 22, an.eX + Math.round(32 * spScale));
+        dir = 1;
+      } else {
+        lx = Math.max(visLeft + 18, an.pX - Math.round(32 * spScale));
+        dir = -1;
+      }
       // 直接记录原生 1280×720 物理像素坐标
-      spawnFloatText((isEnemyTarget ? an.eX : an.pX) * 2, 410, text, color, pxSize || 2);
+      spawnFloatText(lx * 2, ly * 2, text, color, pxSize || 2, dir);
     },
     emitSendOutBurst: function (isPlayer, isShiny) {
       const an = this.getBattleAnchors();
@@ -999,9 +1022,11 @@
           const ft = floatTexts[i];
           ft.age += dt;
           if (ft.age >= ft.life) { floatTexts.splice(i, 1); continue; }
+          ft.x += (ft.vx || 0) * dt;
+          ft.vx = (ft.vx || 0) * Math.pow(0.28, dt);
           ft.y += ft.vy * dt;
-          ft.vy *= Math.pow(0.08, dt);
-          const alpha = ft.age > ft.life * 0.62 ? (1 - (ft.age - ft.life * 0.62) / (ft.life * 0.38)) : 1;
+          ft.vy += (ft.ay || 0) * dt;
+          const alpha = ft.age > ft.life * 0.65 ? (1 - (ft.age - ft.life * 0.65) / (ft.life * 0.35)) : 1;
           ctx.globalAlpha = Math.max(0, alpha);
           if (/^[0-9+-]+$/.test(ft.text)) drawPixelNumber(ctx, ft.text, ft.x, ft.y, ft.px, ft.color);
         }
@@ -1462,9 +1487,11 @@
         const ft = floatTexts[i];
         ft.age += dt;
         if (ft.age >= ft.life) { floatTexts.splice(i, 1); continue; }
+        ft.x += (ft.vx || 0) * dt;
+        ft.vx = (ft.vx || 0) * Math.pow(0.28, dt);
         ft.y += ft.vy * dt;
-        ft.vy *= Math.pow(0.08, dt);
-        const alpha = ft.age > ft.life * 0.62 ? (1 - (ft.age - ft.life * 0.62) / (ft.life * 0.38)) : 1;
+        ft.vy += (ft.ay || 0) * dt;
+        const alpha = ft.age > ft.life * 0.65 ? (1 - (ft.age - ft.life * 0.65) / (ft.life * 0.35)) : 1;
         ctx.globalAlpha = Math.max(0, alpha);
         if (/^[0-9+-]+$/.test(ft.text)) {
           drawPixelNumber(ctx, ft.text, ft.x, ft.y, ft.px, ft.color);

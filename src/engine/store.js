@@ -60,7 +60,7 @@
   function createDefaultState() {
     return {
       started: false,
-      contractor: { name: '星海旅人', gender: 'male', avatarId: '', appearanceId: '', frameId: 'frame_astral_gold' },
+      contractor: { name: '星海旅人', gender: 'male', avatarId: '', appearanceId: '', frameId: 'frame_astral_gold', titleId: 'title_contractor' },
       coins: 3000,
       currentChapterId: 'ch1',
       crystals: {},
@@ -229,6 +229,9 @@
     if (!c.frameId) c.frameId = 'frame_astral_gold';
     const hasFrame = (Astral.COSMETIC_FRAMES || []).some(function (f) { return f.id === c.frameId; });
     if (!hasFrame) c.frameId = 'frame_astral_gold';
+    if (!c.titleId) c.titleId = 'title_contractor';
+    const hasTitle = (Astral.TITLE_REGISTRY || []).some(function (t) { return t.id === c.titleId; });
+    if (!hasTitle) c.titleId = 'title_contractor';
     return c;
   };
 
@@ -277,6 +280,34 @@
     return found || list[0] || { id: 'frame_astral_gold', name: '星海鎏金', cls: 'frame-astral-gold' };
   };
 
+  Astral.isTitleUnlocked = function (titleDef) {
+    if (!titleDef) return false;
+    const k = titleDef.condKey || 'default';
+    if (k === 'default') return true;
+    const codexCount = Object.keys(Astral.state.pokedex || {}).filter(function (id) { return Astral.state.pokedex[id]; }).length;
+    const shinyCount = Object.keys(Astral.state.pokedexShiny || {}).filter(function (id) { return Astral.state.pokedexShiny[id]; }).length;
+    if (k === 'crystal_1') return Astral.getCrystalCount() >= 1;
+    if (k === 'crystal_9') return Astral.getCrystalCount() >= 9;
+    if (k === 'codex_10') return codexCount >= 10;
+    if (k === 'codex_40') return codexCount >= 40;
+    if (k === 'shiny_1') return shinyCount >= 1 || Astral.getAllOwned().some(function (m) { return !!m.isShiny; });
+    if (k === 'coins_50k') return (Astral.state.coins || 0) >= 50000;
+    if (k === 'dorm_2') return (Astral.state.dorm && Astral.state.dorm.unlocked >= 2);
+    if (k === 'zones_2') {
+      const rp = Astral.state.regionProgress || {};
+      return Object.keys(rp).some(function (rid) { return rp[rid] && Array.isArray(rp[rid].discoveredZones) && rp[rid].discoveredZones.length >= 2; });
+    }
+    if (k === 'caught_9001') return !!(Astral.state.pokedex && Astral.state.pokedex[9001]);
+    return false;
+  };
+
+  Astral.getPlayerTitle = function () {
+    const c = Astral.ensureContractorCosmetics();
+    const list = Astral.TITLE_REGISTRY || [];
+    const found = list.find(function (t) { return t.id === c.titleId; });
+    return (found && Astral.isTitleUnlocked(found)) ? found : (list[0] || { id: 'title_contractor', name: '星海契约师' });
+  };
+
   Astral.setContractorCosmetic = function (kind, id) {
     const c = Astral.ensureContractorCosmetics();
     if (kind === 'avatar') {
@@ -292,6 +323,10 @@
       const valid = (Astral.COSMETIC_FRAMES || []).some(function (f) { return f.id === id; });
       if (!valid) return false;
       c.frameId = id;
+    } else if (kind === 'title') {
+      const found = (Astral.TITLE_REGISTRY || []).find(function (t) { return t.id === id; });
+      if (!found || !Astral.isTitleUnlocked(found)) return false;
+      c.titleId = id;
     } else {
       return false;
     }
