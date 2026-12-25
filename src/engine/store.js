@@ -9,7 +9,7 @@
   Astral.runtime = {
     activeTab: 'voyage',
     selectedWorldId: 'w01_azure',
-    codexCollapsed: { w02_clockwork: true, w03_skysea: true, w04_cyber: true },
+    codexCollapsed: { w03_clockwork: true, w04_skysea: true, w05_cyber: true },
     archiveCollapsed: false,
     forceNextShiny: false,
     raidMode: false,
@@ -36,6 +36,8 @@
     zoneShiftState: null,
     wildAppearState: null,
     switchAnim: null,
+    faintRecallState: null,
+    koWaitingHp: false,
     escapeState: null,
     vsSplashState: null,
     forceNextEvent: null,
@@ -62,7 +64,22 @@
       started: false,
       contractor: { name: '星海旅人', gender: 'male', avatarId: '', appearanceId: '', frameId: 'frame_astral_gold', titleId: 'title_contractor' },
       coins: 3000,
+      arcadeTokens: 0,
+      lastRaidUids: [],
+      arcadeStats: {
+        slotSpins: 0,
+        slotSpentCoins: 0,
+        slotWonTokens: 0,
+        slotJackpots: 0,
+        pachinkoDrops: 0,
+        pachinkoSpentTokens: 0,
+        pachinkoWonTokens: 0,
+        pachinkoBestHit: 0
+      },
       currentChapterId: 'ch1',
+      activePoolKey: 'linked',
+      linkedWorlds: { w01_azure: true },
+      worldPools: {},
       crystals: {},
       clearedChapters: {},
       regionProgress: {},
@@ -124,9 +141,23 @@
       Astral.state.elixirs = Object.assign(base.elixirs, data.elixirs || {});
       Astral.state.sweets = Object.assign(base.sweets, data.sweets || {});
       Astral.state.settings = Object.assign(base.settings, data.settings || {});
+      if (typeof Astral.state.arcadeTokens !== 'number' || isNaN(Astral.state.arcadeTokens)) Astral.state.arcadeTokens = 0;
+      Astral.state.arcadeStats = Object.assign(base.arcadeStats, data.arcadeStats || {});
       if (!Astral.state.regionProgress || typeof Astral.state.regionProgress !== 'object') Astral.state.regionProgress = {};
       if (!Astral.state.pokedexCounts || typeof Astral.state.pokedexCounts !== 'object') Astral.state.pokedexCounts = {};
+      if (!Astral.state.activePoolKey) Astral.state.activePoolKey = 'linked';
+      if (!Astral.state.linkedWorlds || typeof Astral.state.linkedWorlds !== 'object') Astral.state.linkedWorlds = { w01_azure: true };
+      Astral.state.linkedWorlds.w01_azure = true;
+      if (!Astral.state.worldPools || typeof Astral.state.worldPools !== 'object') Astral.state.worldPools = {};
       if (!Astral.state.dorm || !Array.isArray(Astral.state.dorm.slots)) Astral.state.dorm = base.dorm;
+      // 兼容旧存档：后宅现已全局通用，取各世界池中的最高解锁槽位数
+      Object.keys(Astral.state.worldPools).forEach(function (pk) {
+        const snap = Astral.state.worldPools[pk];
+        if (snap && snap.dorm && typeof snap.dorm.unlocked === 'number') {
+          Astral.state.dorm.unlocked = Math.max(Astral.state.dorm.unlocked || 1, snap.dorm.unlocked);
+        }
+      });
+      if (!Array.isArray(Astral.state.lastRaidUids)) Astral.state.lastRaidUids = [];
       while (Astral.state.dorm.slots.length < 4) Astral.state.dorm.slots.push({ uid: null, steps: 0 });
       Astral.reconcileDormActors();
       return true;
@@ -156,14 +187,211 @@
     }
   };
 
-  Astral.getCrystalCount = function () {
+  function clonePoolSnapshot(src) {
+    return JSON.parse(JSON.stringify({
+      coins: typeof src.coins === 'number' ? src.coins : 3000,
+      arcadeTokens: typeof src.arcadeTokens === 'number' ? src.arcadeTokens : 0,
+      elixirs: src.elixirs || { elixir_s: 2, elixir_m: 0, elixir_l: 0 },
+      sweets: src.sweets || { nectar: 1, milktea: 1, soda: 0, blacktea: 0, macaron: 0 },
+      activeBuffs: src.activeBuffs || {},
+      team: Array.isArray(src.team) ? src.team : [],
+      archive: Array.isArray(src.archive) ? src.archive : []
+    }));
+  }
+
+  function createFreshIsolatedPool() {
+    return {
+      coins: 3000,
+      arcadeTokens: 0,
+      elixirs: { elixir_s: 2, elixir_m: 0, elixir_l: 0 },
+      sweets: { nectar: 1, milktea: 1, soda: 0, blacktea: 0, macaron: 0 },
+      activeBuffs: {},
+      team: [],
+      archive: []
+    };
+  }
+
+  Astral.getWorldDef = function (worldId) {
+    const id = worldId || 'w01_azure';
+    return (Astral.MULTIVERSE_WORLDS || []).find(function (w) { return w.id === id; }) || Astral.MULTIVERSE_WORLDS[0];
+  };
+
+  Astral.getCurrentWorldId = function () {
+    const ch = Astral.getChapterById ? Astral.getChapterById(Astral.state.currentChapterId || 'ch1') : null;
+    return (ch && ch.worldId) || 'w01_azure';
+  };
+
+  Astral.isWorldUnlocked = function (worldId) {
+    const w = Astral.getWorldDef(worldId);
+    if (!w || !w.unlocked) return false;
+    if (!w.unlockReq) return true;
+    return !!(Astral.state.crystals[w.unlockReq] || Astral.state.clearedChapters[w.unlockReq]);
+  };
+
+  Astral.isWorldLinked = function (worldId) {
+    const wid = worldId || 'w01_azure';
+    if (wid === 'w01_azure') return true;
+    if (!Astral.state.linkedWorlds || typeof Astral.state.linkedWorlds !== 'object') {
+      Astral.state.linkedWorlds = { w01_azure: true };
+    }
+    return !!Astral.state.linkedWorlds[wid];
+  };
+
+  Astral.getPoolKeyForWorld = function (worldId) {
+    const wid = worldId || 'w01_azure';
+    return Astral.isWorldLinked(wid) ? 'linked' : wid;
+  };
+
+  Astral.isWorldPoolInitialized = function (worldId) {
+    const wid = worldId || 'w01_azure';
+    if (Astral.isWorldLinked(wid)) return true;
+    const key = Astral.getPoolKeyForWorld(wid);
+    if ((Astral.state.activePoolKey || 'linked') === key) {
+      return Array.isArray(Astral.state.team) && Astral.state.team.length > 0;
+    }
+    const snap = Astral.state.worldPools && Astral.state.worldPools[key];
+    return !!(snap && Array.isArray(snap.team) && snap.team.length > 0);
+  };
+
+  Astral.activateWorldPool = function (worldId) {
+    const wid = worldId || 'w01_azure';
+    const targetKey = Astral.getPoolKeyForWorld(wid);
+    if (!Astral.state.worldPools || typeof Astral.state.worldPools !== 'object') Astral.state.worldPools = {};
+    const curKey = Astral.state.activePoolKey || 'linked';
+    if (targetKey === curKey) {
+      return {
+        switched: false,
+        poolKey: targetKey,
+        linked: targetKey === 'linked',
+        needsStarter: targetKey !== 'linked' && (!Astral.state.team || Astral.state.team.length === 0)
+      };
+    }
+    // 保存当前池快照
+    Astral.state.worldPools[curKey] = clonePoolSnapshot(Astral.state);
+    // 读取目标池快照或新建独立开荒池
+    const nextPool = Astral.state.worldPools[targetKey]
+      ? clonePoolSnapshot(Astral.state.worldPools[targetKey])
+      : createFreshIsolatedPool();
+    Astral.state.coins = nextPool.coins;
+    Astral.state.arcadeTokens = nextPool.arcadeTokens || 0;
+    Astral.state.elixirs = nextPool.elixirs;
+    Astral.state.sweets = nextPool.sweets;
+    Astral.state.activeBuffs = nextPool.activeBuffs;
+    Astral.state.team = nextPool.team;
+    Astral.state.archive = nextPool.archive;
+    Astral.state.activePoolKey = targetKey;
+    Astral.runtime.activeIndex = 0;
+    Astral.reconcileDormActors();
+    Astral.saveGame();
+    return {
+      switched: true,
+      prevKey: curKey,
+      poolKey: targetKey,
+      linked: targetKey === 'linked',
+      needsStarter: targetKey !== 'linked' && Astral.state.team.length === 0
+    };
+  };
+
+  Astral.initIsolatedWorldStarter = function (worldId, speciesId) {
+    const wid = worldId || 'w02_shinobi';
+    Astral.activateWorldPool(wid);
+    const sp = Astral.getSpecies(speciesId);
+    if (!sp) return null;
+    if (Astral.state.team.length === 0) {
+      const m = Astral.createMaiden(sp.id, 5, false, true);
+      Astral.state.team.push(m);
+      Astral.markCodexCaught(sp.id, false, true);
+      Astral.runtime.activeIndex = 0;
+      Astral.saveGame();
+      return m;
+    }
+    return Astral.state.team[0];
+  };
+
+  Astral.mergeWorldIntoLinked = function (worldId) {
+    const wid = worldId || 'w02_shinobi';
+    if (!Astral.state.linkedWorlds || typeof Astral.state.linkedWorlds !== 'object') {
+      Astral.state.linkedWorlds = { w01_azure: true };
+    }
+    if (Astral.state.linkedWorlds[wid]) return { merged: false };
+    Astral.state.linkedWorlds[wid] = true;
+    if (!Astral.state.worldPools || typeof Astral.state.worldPools !== 'object') Astral.state.worldPools = {};
+
+    const curKey = Astral.state.activePoolKey || 'linked';
+    let otherPool = null;
+    if (curKey === wid) {
+      // 玩家当前处于该独立世界刚通关：把已联通池（W-01等）并入当前状态
+      otherPool = Astral.state.worldPools['linked'] ? clonePoolSnapshot(Astral.state.worldPools['linked']) : null;
+    } else if (Astral.state.worldPools[wid]) {
+      otherPool = clonePoolSnapshot(Astral.state.worldPools[wid]);
+    }
+
+    if (otherPool) {
+      Astral.state.coins = (Astral.state.coins || 0) + (otherPool.coins || 0);
+      Astral.state.arcadeTokens = (Astral.state.arcadeTokens || 0) + (otherPool.arcadeTokens || 0);
+      Object.keys(otherPool.elixirs || {}).forEach(function (k) {
+        Astral.state.elixirs[k] = (Astral.state.elixirs[k] || 0) + (otherPool.elixirs[k] || 0);
+      });
+      Object.keys(otherPool.sweets || {}).forEach(function (k) {
+        Astral.state.sweets[k] = (Astral.state.sweets[k] || 0) + (otherPool.sweets[k] || 0);
+      });
+      Object.keys(otherPool.activeBuffs || {}).forEach(function (k) {
+        Astral.state.activeBuffs[k] = Math.max(Astral.state.activeBuffs[k] || 0, otherPool.activeBuffs[k] || 0);
+      });
+      const seenUids = {};
+      Astral.state.team.forEach(function (m) { if (m) seenUids[m.uid] = true; });
+      Astral.state.archive.forEach(function (m) { if (m) seenUids[m.uid] = true; });
+      const incoming = (otherPool.team || []).concat(otherPool.archive || []);
+      incoming.forEach(function (m) {
+        if (!m) return;
+        if (seenUids[m.uid]) m.uid = Astral.state.nextUid++;
+        seenUids[m.uid] = true;
+        Astral.state.archive.push(m);
+      });
+    }
+
+    Astral.state.activePoolKey = 'linked';
+    delete Astral.state.worldPools[wid];
+    Astral.state.worldPools['linked'] = clonePoolSnapshot(Astral.state);
+    Astral.reconcileDormActors();
+    Astral.saveGame();
+    return { merged: true };
+  };
+
+  Astral.getWorldCrystalIds = function (worldId) {
+    const wid = worldId || Astral.getCurrentWorldId();
+    const map = Astral.WORLD_CRYSTAL_IDS || {};
+    return map[wid] || Astral.MAIN_CRYSTAL_IDS || [];
+  };
+
+  Astral.getCrystalCount = function (worldId) {
+    const ids = Astral.getWorldCrystalIds(worldId);
     let c = 0;
-    Astral.MAIN_CRYSTAL_IDS.forEach(function (id) { if (Astral.state.crystals[id]) c++; });
+    ids.forEach(function (id) { if (Astral.state.crystals[id]) c++; });
     return c;
   };
 
-  Astral.getLevelCap = function () {
-    const idx = Math.min(Astral.CRYSTAL_LEVEL_CAPS.length - 1, Astral.getCrystalCount());
+  Astral.getTotalCrystalCount = function () {
+    const map = Astral.WORLD_CRYSTAL_IDS || { w01_azure: Astral.MAIN_CRYSTAL_IDS || [] };
+    let total = 0;
+    Object.keys(map).forEach(function (wid) {
+      map[wid].forEach(function (cid) { if (Astral.state.crystals[cid]) total++; });
+    });
+    return total;
+  };
+
+  Astral.getLevelCap = function (worldId) {
+    const wid = worldId || Astral.getCurrentWorldId();
+    let count = Astral.getCrystalCount(wid);
+    if (Astral.isWorldLinked(wid)) {
+      const map = Astral.WORLD_CRYSTAL_IDS || {};
+      Object.keys(Astral.state.linkedWorlds || { w01_azure: true }).forEach(function (lw) {
+        if (Astral.state.linkedWorlds[lw] && map[lw]) {
+          count = Math.max(count, Astral.getCrystalCount(lw));
+        }
+      });
+    }
+    const idx = Math.min(Astral.CRYSTAL_LEVEL_CAPS.length - 1, count);
     return Astral.CRYSTAL_LEVEL_CAPS[idx];
   };
 
@@ -208,6 +436,7 @@
   Astral.isRegionTrialReady = function (regionId) {
     const reg = Astral.getChapterById(regionId);
     if (!reg || !Astral.isChapterUnlocked(reg)) return false;
+    if (reg.isGauntlet) return true;
     const prog = Astral.getRegionProgress(reg.id);
     if (prog.bossDefeated) return true;
     const pre = reg.trialPrereq || { minSteps: 4, minZones: 1 };
@@ -226,11 +455,12 @@
     }
     const c = Astral.state.contractor;
     const isFemale = c.gender === 'female';
-    if (!c.avatarId) c.avatarId = isFemale ? 'avatar_player_f' : 'avatar_player_m';
-    else if (c.avatarId.indexOf('species_') !== 0 && !(Astral.COSMETIC_AVATARS || []).some(function (a) { return a.id === c.avatarId; })) {
+    if (!c.avatarId || !(Astral.COSMETIC_AVATARS || []).some(function (a) { return a.id === c.avatarId; })) {
       c.avatarId = isFemale ? 'avatar_player_f' : 'avatar_player_m';
     }
-    if (!c.appearanceId) c.appearanceId = isFemale ? 'app_player_f' : 'app_player_m';
+    if (!c.appearanceId || !(Astral.COSMETIC_APPEARANCES || []).some(function (a) { return a.id === c.appearanceId; })) {
+      c.appearanceId = isFemale ? 'app_player_f' : 'app_player_m';
+    }
     if (!c.frameId) c.frameId = 'frame_astral_gold';
     const hasFrame = (Astral.COSMETIC_FRAMES || []).some(function (f) { return f.id === c.frameId; });
     if (!hasFrame) c.frameId = 'frame_astral_gold';
@@ -250,22 +480,6 @@
   Astral.getPlayerAvatar = function () {
     const c = Astral.ensureContractorCosmetics();
     const id = c.avatarId || '';
-    if (id.indexOf('species_') === 0) {
-      const rest = id.slice(8);
-      const isShiny = rest.indexOf('_s') > 0;
-      const spId = parseInt(rest.replace('_s', ''), 10);
-      const sp = Astral.getSpecies(spId);
-      if (sp) {
-        return {
-          id: id,
-          name: Astral.formatMaidenName(sp, isShiny),
-          tag: isShiny ? '闪光' : '编队',
-          img: Astral.getSpriteUrl(spId, isShiny),
-          isSprite: true,
-          isShiny: isShiny
-        };
-      }
-    }
     const list = Astral.COSMETIC_AVATARS || [];
     const found = list.find(function (a) { return a.id === id; });
     return found || list[0] || { id: 'avatar_player_m', name: '星海青年', img: 'art/icons/contractor_player_m.png' };
@@ -291,8 +505,8 @@
     if (k === 'default') return true;
     const codexCount = Object.keys(Astral.state.pokedex || {}).filter(function (id) { return Astral.state.pokedex[id]; }).length;
     const shinyCount = Object.keys(Astral.state.pokedexShiny || {}).filter(function (id) { return Astral.state.pokedexShiny[id]; }).length;
-    if (k === 'crystal_1') return Astral.getCrystalCount() >= 1;
-    if (k === 'crystal_9') return Astral.getCrystalCount() >= 9;
+    if (k === 'crystal_1') return Astral.getTotalCrystalCount() >= 1;
+    if (k === 'crystal_9') return Astral.getCrystalCount('w01_azure') >= 9;
     if (k === 'codex_10') return codexCount >= 10;
     if (k === 'codex_40') return codexCount >= 40;
     if (k === 'shiny_1') return shinyCount >= 1 || Astral.getAllOwned().some(function (m) { return !!m.isShiny; });
@@ -317,8 +531,7 @@
     const c = Astral.ensureContractorCosmetics();
     if (kind === 'avatar') {
       const validPreset = (Astral.COSMETIC_AVATARS || []).some(function (a) { return a.id === id; });
-      const validSpecies = typeof id === 'string' && id.indexOf('species_') === 0;
-      if (!validPreset && !validSpecies) return false;
+      if (!validPreset) return false;
       c.avatarId = id;
     } else if (kind === 'appearance') {
       const valid = (Astral.COSMETIC_APPEARANCES || []).some(function (a) { return a.id === id; });
@@ -346,14 +559,23 @@
     return prog;
   };
 
-  Astral.getLatestUnlockedChapterId = function () {
-    const order = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'sp_mirror_sanctum'];
-    let latest = 'ch1';
-    for (let i = 0; i < order.length; i++) {
-      const ch = Astral.getChapterById(order[i]);
-      if (ch && ch.id === order[i] && Astral.isChapterUnlocked(ch)) {
-        latest = ch.id;
-      }
+  Astral.getLatestUnlockedChapterId = function (worldId) {
+    const wid = worldId || Astral.getCurrentWorldId();
+    const list = (Astral.CHAPTERS || []).filter(function (c) { return (c.worldId || 'w01_azure') === wid; });
+    let latest = list.length ? list[0].id : 'ch1';
+    for (let i = 0; i < list.length; i++) {
+      if (Astral.isChapterUnlocked(list[i])) latest = list[i].id;
+    }
+    return latest;
+  };
+
+  Astral.getLatestCruiseChapterId = function (worldId) {
+    const wid = worldId || Astral.getCurrentWorldId();
+    const list = (Astral.CHAPTERS || []).filter(function (c) { return (c.worldId || 'w01_azure') === wid; });
+    let latest = list.length ? list[0].id : 'ch1';
+    for (let i = 0; i < list.length; i++) {
+      const ch = list[i];
+      if (ch.zones && ch.zones.length > 0 && Astral.isChapterUnlocked(ch)) latest = ch.id;
     }
     return latest;
   };
@@ -389,6 +611,80 @@
 
   Astral.findOwnedByUid = function (uid) {
     return Astral.getAllOwned().find(function (m) { return m.uid === uid; }) || null;
+  };
+
+  Astral.findOwnedAnywhereByUid = function (uid) {
+    const live = Astral.findOwnedByUid(uid);
+    if (live) {
+      return { maiden: live, poolKey: Astral.state.activePoolKey || 'linked', isLive: true };
+    }
+    const pools = Astral.state.worldPools || {};
+    const keys = Object.keys(pools);
+    for (let i = 0; i < keys.length; i++) {
+      const pk = keys[i];
+      const p = pools[pk];
+      if (!p) continue;
+      const list = (p.team || []).concat(p.archive || []);
+      const hit = list.find(function (m) { return m && m.uid === uid; });
+      if (hit) return { maiden: hit, poolKey: pk, isLive: false };
+    }
+    return null;
+  };
+
+  Astral.findMaidenForDorm = function (uid) {
+    const found = Astral.findOwnedAnywhereByUid(uid);
+    return found ? found.maiden : null;
+  };
+
+  Astral.getLinkedPoolRef = function () {
+    if ((Astral.state.activePoolKey || 'linked') === 'linked') {
+      return { isLive: true, pool: Astral.state };
+    }
+    if (!Astral.state.worldPools || typeof Astral.state.worldPools !== 'object') Astral.state.worldPools = {};
+    if (!Astral.state.worldPools.linked) Astral.state.worldPools.linked = createFreshIsolatedPool();
+    return { isLive: false, pool: Astral.state.worldPools.linked };
+  };
+
+  Astral.getClearedWorldsRoster = function () {
+    const ref = Astral.getLinkedPoolRef();
+    const p = ref.pool || {};
+    return (p.team || []).concat(p.archive || []);
+  };
+
+  Astral.getRaidTeam = function () {
+    const rt = Astral.runtime;
+    if (rt && rt.raidMode && rt.raidState && Array.isArray(rt.raidState.team) && rt.raidState.team.length > 0) {
+      return rt.raidState.team;
+    }
+    return Astral.state.team || [];
+  };
+
+  Astral.addCoinsToLinkedPool = function (amount) {
+    const ref = Astral.getLinkedPoolRef();
+    ref.pool.coins = (ref.pool.coins || 0) + (amount || 0);
+  };
+
+  Astral.addMaidenToLinkedPool = function (speciesId, level, isShiny, silent) {
+    if ((Astral.state.activePoolKey || 'linked') === 'linked') {
+      return Astral.tryCaptureAndAdd(speciesId, level, isShiny, silent);
+    }
+    const ref = Astral.getLinkedPoolRef();
+    const lp = ref.pool;
+    const sp = Astral.getSpecies(speciesId);
+    Astral.markCodexCaught(speciesId, isShiny, silent);
+    const m = Astral.createMaiden(speciesId, level, isShiny, false);
+    const key = speciesId + '_' + (isShiny ? '1' : '0');
+    const dupInTeam = (lp.team || []).some(function (x) {
+      return x && (x.speciesId + '_' + (x.isShiny ? '1' : '0')) === key;
+    });
+    if ((lp.team || []).length < Astral.CONFIG.MAX_TEAM_SIZE && !dupInTeam) {
+      lp.team.push(m);
+    } else {
+      lp.archive.push(m);
+    }
+    if (!silent) Astral.pushLog('已将 ' + (isShiny ? '星辉 · ' : '') + sp.name + ' 收入已联通世界档案库', 'contract');
+    Astral.saveGame();
+    return { added: true, maiden: m };
   };
 
   Astral.isInDorm = function (uid) {
@@ -506,9 +802,9 @@
     return Math.max(1, exp);
   };
 
-  Astral.addExpToMaiden = function (m, amount, silent) {
+  Astral.addExpToMaiden = function (m, amount, silent, capOverride) {
     if (!m || amount <= 0) return;
-    const cap = Astral.getLevelCap();
+    const cap = (typeof capOverride === 'number' && capOverride > 0) ? capOverride : Astral.getLevelCap();
     if (m.level >= cap || m.level >= 100) return;
     m.exp = (m.exp || 0) + amount;
     let evolvedName = null;
@@ -774,8 +1070,8 @@
     for (let i = 0; i < 4; i++) {
       const s = Astral.state.dorm.slots[i];
       if (!s || !s.uid) continue;
-      const m = Astral.findOwnedByUid(s.uid);
-      if (!m) { s.uid = null; continue; }
+      const found = Astral.findOwnedAnywhereByUid(s.uid);
+      if (!found) { s.uid = null; continue; }
       if (existing[i] && existing[i].uid === s.uid) {
         next.push(existing[i]);
       } else {
@@ -805,8 +1101,10 @@
     for (let i = 0; i < Astral.state.dorm.unlocked; i++) {
       const s = Astral.state.dorm.slots[i];
       if (!s || !s.uid) continue;
-      const m = Astral.findOwnedByUid(s.uid);
-      if (!m) { s.uid = null; continue; }
+      const found = Astral.findOwnedAnywhereByUid(s.uid);
+      if (!found) { s.uid = null; continue; }
+      if (!found.isLive) continue; // 跨世界角色保留在槽位中，但不向当前未联通世界溢出经验与结晶
+      const m = found.maiden;
       const sp = Astral.getSpecies(m.speciesId);
       const fam = Astral.getFamilyChain(sp.familyId);
       const baseExp = Math.max(24, Math.round(28 + m.level * 5));

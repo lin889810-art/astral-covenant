@@ -19,6 +19,10 @@
   };
 
   Astral.MAIN_CRYSTAL_IDS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9'];
+  Astral.WORLD_CRYSTAL_IDS = {
+    w01_azure: ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9'],
+    w02_shinobi: ['w2_ch1', 'w2_ch2', 'w2_ch3', 'w2_ch4', 'w2_ch5', 'w2_ch6', 'w2_ch7', 'w2_ch8', 'w2_ch9']
+  };
   Astral.CRYSTAL_LEVEL_CAPS = [20, 26, 32, 38, 45, 50, 55, 60, 75, 100];
   Astral.DORM_SLOT_COSTS = [0, 10000, 30000, 80000];
 
@@ -34,7 +38,64 @@
       icon: 'art/icons/ico_crystal_1.png',
       idRange: 'No.001 ~ No.150',
       unlocked: true,
+      crownId: 'ch9',
+      starters: [1, 4, 7, 10],
       desc: '蔚蓝覆盖七成以上的海洋世界，承载海洋记忆与钢铁炮火的少女们踏浪而行。'
+    },
+    {
+      id: 'w02_shinobi',
+      code: 'W-02',
+      name: '绯月忍都',
+      enName: 'Crimson Shinobi',
+      badge: '独立开荒',
+      accent: '#ff4f8b',
+      glow: 'rgba(255,79,139,0.48)',
+      icon: 'art/icons/ico_crystal_3.png',
+      idRange: 'No.201 ~ No.261',
+      unlocked: true,
+      unlockReq: 'ch9',
+      crownId: 'w2_ch9',
+      starters: [201, 204, 207],
+      desc: '绯红之月长悬的暗夜忍都，破魔忍刃与幽暗魔血交织。未通关绯月冠位通行证前，与已联通世界保持资产隔离。'
+    },
+    {
+      id: 'w03_clockwork',
+      code: 'W-03',
+      name: '蒸汽齿轮界',
+      enName: 'Clockwork Spire',
+      badge: '筹备中',
+      accent: '#f4b56a',
+      glow: 'rgba(244,181,106,0.3)',
+      icon: 'art/icons/ico_stargate.png',
+      idRange: '待开放',
+      unlocked: false,
+      desc: '由巨型发条塔楼、黄铜齿轮与蒸汽飞艇构筑的幻想都城。'
+    },
+    {
+      id: 'w04_skysea',
+      code: 'W-04',
+      name: '浮空云海界',
+      enName: 'Celestia Cloudsea',
+      badge: '筹备中',
+      accent: '#8be9fd',
+      glow: 'rgba(139,233,253,0.3)',
+      icon: 'art/icons/ico_stargate.png',
+      idRange: '待开放',
+      unlocked: false,
+      desc: '悬浮于无尽云海之上的浮岛文明与翼族少女的国度。'
+    },
+    {
+      id: 'w05_cyber',
+      code: 'W-05',
+      name: '赛博灵脉界',
+      enName: 'Neon Vein',
+      badge: '筹备中',
+      accent: '#c084fc',
+      glow: 'rgba(192,132,252,0.3)',
+      icon: 'art/icons/ico_stargate.png',
+      idRange: '待开放',
+      unlocked: false,
+      desc: '霓虹数据流与古老灵脉交织的近未来不夜城。'
     },
     {
       id: 'otherworld',
@@ -48,45 +109,6 @@
       idRange: 'No.9001',
       unlocked: true,
       desc: '跨越源初星海洋流降临于此世的异界访客。'
-    },
-    {
-      id: 'w02_clockwork',
-      code: 'W-02',
-      name: '蒸汽齿轮界',
-      enName: 'Clockwork Spire',
-      badge: '筹备中',
-      accent: '#f4b56a',
-      glow: 'rgba(244,181,106,0.3)',
-      icon: 'art/icons/ico_stargate.png',
-      idRange: '待开放',
-      unlocked: false,
-      desc: '由巨型发条塔楼、黄铜齿轮与蒸汽飞艇构筑的幻想都城。'
-    },
-    {
-      id: 'w03_skysea',
-      code: 'W-03',
-      name: '浮空云海界',
-      enName: 'Celestia Cloudsea',
-      badge: '筹备中',
-      accent: '#8be9fd',
-      glow: 'rgba(139,233,253,0.3)',
-      icon: 'art/icons/ico_stargate.png',
-      idRange: '待开放',
-      unlocked: false,
-      desc: '悬浮于无尽云海之上的浮岛文明与翼族少女的国度。'
-    },
-    {
-      id: 'w04_cyber',
-      code: 'W-04',
-      name: '赛博灵脉界',
-      enName: 'Neon Vein',
-      badge: '筹备中',
-      accent: '#c084fc',
-      glow: 'rgba(192,132,252,0.3)',
-      icon: 'art/icons/ico_stargate.png',
-      idRange: '待开放',
-      unlocked: false,
-      desc: '霓虹数据流与古老灵脉交织的近未来不夜城。'
     }
   ];
 
@@ -101,6 +123,11 @@
     northern:   { color: '#66d9e8', dark: '#163547', accent: '#f8f9fa', mark: '❄' },
     dragon:     { color: '#ffa94d', dark: '#4d1f18', accent: '#ffe066', mark: '龍' },
     law:        { color: '#b197fc', dark: '#24184a', accent: '#5ce6ff', mark: '◈' },
+    gosha:       { color: '#ff4f8b', dark: '#361329', accent: '#ffd966', mark: '月' },
+    tma_tech:    { color: '#38bdf8', dark: '#11284a', accent: '#93c5fd', mark: '⚙' },
+    nomad:       { color: '#f97316', dark: '#3d1c12', accent: '#fde047', mark: '刃' },
+    demon:       { color: '#a855f7', dark: '#26113a', accent: '#ff6b9d', mark: '鬼' },
+    crimson_law: { color: '#ff3b7f', dark: '#2b0d24', accent: '#ffe066', mark: '❖' },
     otherworld: { color: '#f5b8ff', dark: '#321c54', accent: '#ffd43b', mark: '✦' }
   };
 
@@ -143,25 +170,13 @@
   Astral.COSMETIC_AVATARS = [
     { id: 'avatar_player_m',     name: '星海青年',   tag: '经典', img: 'art/icons/contractor_player_m.png', desc: '踏入苍蓝星海的年轻契约师。' },
     { id: 'avatar_player_f',     name: '星海少女',   tag: '经典', img: 'art/icons/contractor_player_f.png', desc: '持握星图典籍的学院少女契约师。' },
-    { id: 'avatar_rival_f',      name: '绯红游侠',   tag: '劲敌', img: 'art/icons/contractor_rival.png',    desc: '航道间飒爽果决的女性契约师剪影。' },
-    { id: 'avatar_laffey',       name: '拉菲',       tag: '少女', img: 'art/sprites/laffey_d.png',          desc: '慵懒可爱的星海初始伙伴。', isSprite: true },
-    { id: 'avatar_laffey_mk2',   name: '拉菲·改造',  tag: '少女', img: 'art/sprites/laffey_mk2.png',        desc: '换装近代化武装后的兔耳少女。', isSprite: true },
-    { id: 'avatar_laffey_oath',  name: '拉菲·誓约',  tag: '誓约', img: 'art/sprites/laffey_ii.png',         desc: '身着纯白花嫁礼装缔结星海誓约。', isSprite: true },
-    { id: 'avatar_javelin',      name: '标枪',       tag: '少女', img: 'art/sprites/javelin.png',           desc: '元气满满的苍蓝疾风少女。', isSprite: true },
-    { id: 'avatar_javelin_mk2',  name: '标枪·改造',  tag: '少女', img: 'art/sprites/javelin_mk2.png',       desc: '挥舞能量光枪驰骋海面的疾风少女。', isSprite: true },
-    { id: 'avatar_javelin_oath', name: '标枪·誓约',  tag: '誓约', img: 'art/sprites/javelin_oath.png',      desc: '身着纯白花嫁纱裙缔结星海誓约。', isSprite: true },
-    { id: 'avatar_ayanami',      name: '绫波',       tag: '少女', img: 'art/sprites/ayanami.png',           desc: '沉静寡言却战力凌厉的鬼神少女。', isSprite: true },
-    { id: 'avatar_ayanami_mk2',  name: '绫波·改造',  tag: '少女', img: 'art/sprites/ayanami_mk2.png',       desc: '解放鬼神巨刃之力的疾电少女。', isSprite: true },
-    { id: 'avatar_ayanami_oath', name: '绫波·誓约',  tag: '誓约', img: 'art/sprites/ayanami_oath.png',      desc: '身着红里白无垢缔结星海誓约。', isSprite: true },
-    { id: 'avatar_enterprise',   name: '企业',       tag: '传说', img: 'art/sprites/enterprise.png',        desc: '驰骋苍穹的传奇航母少女。', isSprite: true },
-    { id: 'avatar_yuanshen',     name: '远神',       tag: '神域', img: 'art/sprites/yuanshen.png',          desc: '星穹神域的古老远神投影。', isSprite: true }
+    { id: 'avatar_rival_f',      name: '绯红游侠',   tag: '劲敌', img: 'art/icons/contractor_rival.png',    desc: '航道间飒爽果决的女性契约师剪影。' }
   ];
 
   Astral.COSMETIC_APPEARANCES = [
     { id: 'app_player_m',      name: '星海青年',         tag: '契约师', img: 'art/icons/contractor_player_m.png', flipForVs: false, desc: '学院星海制服（男）· 信息卡与对决亮相同步。' },
     { id: 'app_player_f',      name: '星海少女',         tag: '契约师', img: 'art/icons/contractor_player_f.png', flipForVs: false, desc: '学院星海制服（女）· 信息卡与对决亮相同步。' },
-    { id: 'app_rival_f',       name: '绯红游侠',         tag: '劲敌',   img: 'art/icons/contractor_rival.png',    flipForVs: true,  desc: '绯红金边游侠披风 · 信息卡与对决亮相同步。' },
-    { id: 'app_yuanshen_proj', name: '星穹投影 · 远神',  tag: '异界',   img: 'art/sprites/yuanshen.png',          flipForVs: false, isSprite: true, desc: '远古星穹投影姿态 · 信息卡与对决亮相同步。' }
+    { id: 'app_rival_f',       name: '绯红游侠',         tag: '劲敌',   img: 'art/icons/contractor_rival.png',    flipForVs: true,  desc: '绯红金边游侠披风 · 信息卡与对决亮相同步。' }
   ];
 
   Astral.COSMETIC_FRAMES = [
@@ -206,7 +221,24 @@
       desc: '踏入独立星穹神域，全员 2×3 阵型合力讨伐 100 级异界古神「远神」。胜利后展开 1% 概率星穹契约，未成功将自动重整再战，直至收服后返回最新海域巡航。',
       rewards: ['art/icons/ico_evt_yuanshen_raid.png', 'art/icons/ico_crystal_crown.png', 'art/icons/ico_starcoin.png'],
       actionLabel: '进入挑战空间',
-      onAction: function () { if (Astral.enterYuanshenRaid) Astral.enterYuanshenRaid(); }
+      onAction: function () {
+        if (Astral.openRaidPrepModal) Astral.openRaidPrepModal('evt_yuanshen_raid');
+        else if (Astral.enterYuanshenRaid) Astral.enterYuanshenRaid();
+      }
+    },
+    {
+      id: 'evt_astral_arcade',
+      category: 'arcade',
+      categoryLabel: '游乐常驻',
+      title: '星海游戏厅',
+      subtitle: '老虎机 · 弹珠台 · 景品兑换',
+      status: '常驻开放',
+      period: '永久常驻',
+      icon: 'art/icons/ico_evt_arcade.png',
+      accent: '#5ce6ff',
+      desc: '投入星币转动老虎机赢取游戏币，再使用游戏币畅玩物理弹珠台或直接兑换景品与限定契约。',
+      rewards: ['art/icons/ico_elixir_l.png', 'art/icons/ico_sweet_5.png', 'art/icons/ico_crystal_crown.png'],
+      onAction: function () { if (Astral.Arcade && Astral.Arcade.open) Astral.Arcade.open(); }
     },
     {
       id: 'evt_voyage_checkin',

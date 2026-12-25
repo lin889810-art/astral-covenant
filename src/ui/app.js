@@ -117,8 +117,16 @@
 
     const ico = document.getElementById('hud-crystal-ico');
     if (ico) ico.src = isRaid ? 'art/icons/ico_evt_yuanshen_raid.png' : ch.crystalIcon;
-    document.getElementById('hud-world-label').textContent = isRaid ? 'EX 异界神域' : 'W-01 苍蓝星海';
-    document.getElementById('hud-zone-label').textContent = isRaid ? '星穹神域 · Lv.100 远神' : (ch.badgeName + ' · ' + (curZone ? curZone.name : ch.subTitle));
+    const curWDef = Astral.getWorldDef ? Astral.getWorldDef(ch.worldId || 'w01_azure') : { code: 'W-01', name: '苍蓝星海', id: 'w01_azure' };
+    const isIsolatedWorld = !isRaid && Astral.isWorldLinked && !Astral.isWorldLinked(curWDef.id);
+    document.getElementById('hud-world-label').textContent = isRaid
+      ? 'EX 异界神域'
+      : (curWDef.code + ' ' + curWDef.name + (isIsolatedWorld ? ' · 独立' : ''));
+    document.getElementById('hud-zone-label').textContent = isRaid
+      ? '星穹神域 · Lv.100 远神'
+      : (ch.isGauntlet
+          ? (ch.badgeName + ' · ' + ((rt.currentTrainer && rt.currentTrainer.stageName) || '冠位殿堂'))
+          : (ch.badgeName + ' · ' + (curZone ? curZone.name : ch.subTitle)));
     document.getElementById('hud-crystals').textContent = Astral.getCrystalCount();
     document.getElementById('hud-lvcap').textContent = Astral.getLevelCap();
     document.getElementById('hud-coins').textContent = Astral.state.coins.toLocaleString();
@@ -129,7 +137,30 @@
     if (zPill) zPill.classList.toggle('hidden', isRaid);
     if (rTop) rTop.classList.toggle('hidden', !isRaid);
     if (ticker) ticker.classList.toggle('raid-ticker-compact', isRaid);
-    if (!isRaid && zPill && curZone) {
+    if (!isRaid && zPill && ch.isGauntlet) {
+      const zIco = document.getElementById('zlp-ico');
+      if (zIco) zIco.src = ch.crystalIcon;
+      const zName = document.getElementById('zlp-zone');
+      if (zName) zName.textContent = (rt.currentTrainer && rt.currentTrainer.stageName) || '冠位殿堂';
+      const zTier = document.getElementById('zlp-tier');
+      if (zTier) {
+        const totalW = (rt.trialWaves && rt.trialWaves.length) || 25;
+        zTier.textContent = '连战 ' + Math.min(totalW, (rt.trialWaveIndex || 0) + 1) + '/' + totalW;
+        zTier.className = 'zlp-tier tier-2';
+      }
+      const zReg = document.getElementById('zlp-region');
+      if (zReg) zReg.textContent = ch.badgeName;
+      const zSteps = document.getElementById('zlp-steps');
+      if (zSteps) {
+        const tr = rt.currentTrainer;
+        zSteps.textContent = (tr && tr.isMaster)
+          ? (tr.isChampion ? '终极冠军战' : '四天王决战')
+          : ('手下 ' + (((tr && tr.subIdx) || 0) + 1) + '/4');
+      }
+      const zReady = document.getElementById('zlp-trial-ready');
+      if (zReady) zReady.classList.add('hidden');
+      zPill.classList.remove('trial-ready');
+    } else if (!isRaid && zPill && curZone) {
       const prog = Astral.getRegionProgress(ch.id);
       const ready = !prog.bossDefeated && Astral.isRegionTrialReady(ch.id);
       const zIco = document.getElementById('zlp-ico');
@@ -144,9 +175,16 @@
       const zReg = document.getElementById('zlp-region');
       if (zReg) zReg.textContent = ch.badgeName;
       const zSteps = document.getElementById('zlp-steps');
-      if (zSteps) zSteps.textContent = '已探索 ' + (prog.steps || 0) + ' 步';
+      if (zSteps) {
+        zSteps.textContent = ch.noCrystal
+          ? ('已探索 ' + (prog.steps || 0) + ' / ' + ((ch.trialPrereq && ch.trialPrereq.minSteps) || 50) + ' 步')
+          : ('已探索 ' + (prog.steps || 0) + ' 步');
+      }
       const zReady = document.getElementById('zlp-trial-ready');
-      if (zReady) zReady.classList.toggle('hidden', !ready);
+      if (zReady) {
+        zReady.textContent = ch.noCrystal ? '可挑战劲敌' : '可挑战镇灵使';
+        zReady.classList.toggle('hidden', !ready);
+      }
       zPill.classList.toggle('trial-ready', ready);
     }
     if (isRaid) {
@@ -166,9 +204,10 @@
     // 底部 6 格速览换人条
     const strip = document.getElementById('quick-squad-strip');
     if (strip) {
+      const stripTeam = isRaid ? Astral.getRaidTeam() : Astral.state.team;
       let html = '';
       for (let i = 0; i < 6; i++) {
-        const m = Astral.state.team[i];
+        const m = stripTeam[i];
         if (!m) {
           html += '<div class="quick-slot empty"></div>';
           continue;
@@ -187,8 +226,8 @@
       strip.querySelectorAll('[data-quick-idx]').forEach(function (el) {
         el.addEventListener('click', function () {
           const idx = parseInt(el.getAttribute('data-quick-idx'), 10);
-          if (Astral.runtime.raidMode && Astral.state.team[idx]) {
-            Astral.openProfile(Astral.state.team[idx].uid);
+          if (Astral.runtime.raidMode && stripTeam[idx]) {
+            Astral.openProfile(stripTeam[idx].uid);
           } else {
             Astral.switchActiveMaiden(idx);
           }
@@ -394,10 +433,11 @@
   function ensureRaidAllyHudNodes() {
     const hud = document.getElementById('raid-ally-hud');
     if (!hud) return;
-    const sig = Astral.state.team.map(function (m) { return m.uid + ':' + m.speciesId + ':' + m.level + ':' + (m.isShiny ? 1 : 0); }).join('|');
+    const rTeam = Astral.getRaidTeam();
+    const sig = rTeam.map(function (m) { return m.uid + ':' + m.speciesId + ':' + m.level + ':' + (m.isShiny ? 1 : 0); }).join('|');
     if (sig === lastRaidSig && hud.children.length > 0) return;
     lastRaidSig = sig;
-    hud.innerHTML = Astral.state.team.map(function (m, idx) {
+    hud.innerHTML = rTeam.map(function (m, idx) {
       const sp = Astral.getSpecies(m.speciesId);
       return '<div class="raid-ally-plate" id="rap-' + idx + '">' +
         '<div class="raid-ally-hp-wrap"><div class="raid-ally-hp-fill" id="rah-' + idx + '" style="width:100%"></div></div>' +
@@ -409,14 +449,15 @@
 
   function positionRaidOverheadPlates(force) {
     if (!Astral.Stage || !Astral.Stage.projectAnchorToStage || !Astral.Stage.getRaidAnchors) return;
+    const rTeam = Astral.getRaidTeam();
     const ran = Astral.Stage.getRaidAnchors();
     const probe = Astral.Stage.projectAnchorToStage(ran.boss.x, ran.boss.footY);
-    const key = 'raid:' + Math.round(probe.width) + 'x' + Math.round(probe.height) + ':' + Astral.state.team.length;
+    const key = 'raid:' + Math.round(probe.width) + 'x' + Math.round(probe.height) + ':' + rTeam.length;
     if (!force && key === lastStageSizeKey) return;
     lastStageSizeKey = key;
 
     const isMobile = probe.width <= 860;
-    Astral.state.team.forEach(function (m, idx) {
+    rTeam.forEach(function (m, idx) {
       const slot = ran.allySlots[idx];
       if (!slot) return;
       const ps = Astral.CUSTOM_SPRITES[m.speciesId];
@@ -522,7 +563,7 @@
       const attEl = document.getElementById('raid-attempt-text');
       if (attEl) attEl.textContent = '第 ' + (rs.attempts || 1) + ' 次讨伐 · 捕捉率 1%';
 
-      Astral.state.team.forEach(function (m, idx) {
+      Astral.getRaidTeam().forEach(function (m, idx) {
         const st = Astral.getMaidenStats(m);
         const pct = Math.max(0, Math.min(100, (m.hp / Math.max(1, st.maxHp)) * 100));
         const pNode = document.getElementById('rap-' + idx);
@@ -553,7 +594,6 @@
         document.getElementById('pe-types').innerHTML = typePillsHtml(esp.types);
         document.getElementById('pe-hp-fill').style.width = ePct.toFixed(1) + '%';
         document.getElementById('pe-hp-lag').style.width = ePct.toFixed(1) + '%';
-        document.getElementById('pe-caught').classList.toggle('hidden', !Astral.state.pokedex[esp.id]);
         const eAtbEl = document.getElementById('pe-atb-fill');
         if (eAtbEl) {
           const bAtb = Math.max(0, Math.min(100, rs.bossAtb || 0));
@@ -616,7 +656,8 @@
     const bTxt = document.getElementById('stage-banner-text');
     const phaseMap = {
       travel: '区域自由探索中…', encounter: '遭遇对手！', capture: '六芒星契约阵展开…',
-      center: '星光补给泉休整恢复', boss_intro: '镇灵使试炼开始！'
+      center: '星光补给泉休整恢复', boss_intro: '镇灵使试炼开始！',
+      gauntlet_restart: '冠位连战重整 · 返回第一殿起点'
     };
     if (rt.phase === 'contractor_vs') {
       banner.classList.add('hidden');
@@ -638,6 +679,10 @@
       bTxt.textContent = (rt.zoneShiftState.isNew ? '发现新区域 · ' : '进入区域 · ') + rt.zoneShiftState.toName;
       banner.style.borderColor = 'rgba(92, 230, 255, 0.85)';
       banner.classList.remove('hidden');
+    } else if (rt.phase === 'faint_recall' && rt.faintRecallState) {
+      bTxt.textContent = Astral.formatMaidenName(rt.faintRecallState.speciesId, rt.faintRecallState.isShiny) + ' 失去战斗能力，收回休整';
+      banner.style.borderColor = rt.faintRecallState.side === 'player' ? 'rgba(126, 238, 255, 0.72)' : 'rgba(255, 143, 184, 0.78)';
+      banner.classList.remove('hidden');
     } else if (rt.phase === 'windup' || rt.phase === 'strike' || rt.phase === 'recover') {
       const mv = rt.pendingMove;
       bTxt.textContent = mv ? mv.name : '交战中';
@@ -645,7 +690,8 @@
       banner.style.borderColor = mvType ? mvType.color : '';
       banner.classList.remove('hidden');
     } else if (rt.phase === 'encounter' && rt.currentTrainer) {
-      bTxt.textContent = (rt.currentTrainer.isContractor ? '遭遇契约师 · ' : '镇灵使试炼 · ') + rt.currentTrainer.name;
+      const trTag = rt.currentTrainer.roleTag || (rt.currentTrainer.isContractor ? '对方契约师' : '镇灵使试炼');
+      bTxt.textContent = trTag + ' · ' + rt.currentTrainer.name;
       banner.style.borderColor = 'rgba(244, 208, 120, 0.72)';
       banner.classList.remove('hidden');
     } else if (phaseMap[rt.phase]) {
@@ -660,13 +706,13 @@
     const ecHud = document.getElementById('enemy-contractor-hud');
     if (ecHud) {
       const showTrainerHud = rt.currentTrainer && Array.isArray(rt.trainerSlots) && rt.trainerSlots.length > 0 &&
-        rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'treasure' && rt.phase !== 'zone_shift' && rt.phase !== 'contractor_vs';
+        rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'treasure' && rt.phase !== 'zone_shift' && rt.phase !== 'contractor_vs' && rt.phase !== 'gauntlet_restart';
       if (showTrainerHud) {
         ecHud.classList.remove('hidden');
         const roleEl = document.getElementById('ec-role');
         if (roleEl) {
-          roleEl.textContent = rt.currentTrainer.isContractor ? '对方契约师' : '镇灵者';
-          roleEl.classList.toggle('role-boss', !rt.currentTrainer.isContractor);
+          roleEl.textContent = rt.currentTrainer.roleTag || (rt.currentTrainer.isContractor ? '对方契约师' : '镇灵者');
+          roleEl.classList.toggle('role-boss', !rt.currentTrainer.isContractor || !!rt.currentTrainer.isMaster || !!rt.currentTrainer.isRegionTrial);
         }
         const nameEl = document.getElementById('ec-name');
         if (nameEl) nameEl.textContent = rt.currentTrainer.name;
@@ -689,7 +735,8 @@
     const pPlate = document.getElementById('plate-player');
     const pFoot = document.getElementById('foot-player');
     const pf = Astral.getDisplayFighter();
-    if (pf) {
+    const hidePForRecall = !!(rt.phase === 'faint_recall' && rt.faintRecallState && rt.faintRecallState.side === 'player' && rt.faintRecallState.beamEmitted);
+    if (pf && !hidePForRecall) {
       pPlate.classList.remove('hidden');
       if (pFoot) pFoot.classList.remove('hidden');
       const sp = Astral.getSpecies(pf.speciesId);
@@ -703,7 +750,7 @@
 
       const pAtbEl = document.getElementById('pp-atb-fill');
       if (pAtbEl) {
-        const showAtb = rt.enemy && rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'treasure' && rt.phase !== 'zone_shift' && rt.phase !== 'capture' && rt.phase !== 'capture_escape' && rt.phase !== 'contractor_vs' && rt.phase !== 'wild_appear';
+        const showAtb = rt.enemy && rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'treasure' && rt.phase !== 'zone_shift' && rt.phase !== 'capture' && rt.phase !== 'capture_escape' && rt.phase !== 'contractor_vs' && rt.phase !== 'wild_appear' && rt.phase !== 'faint_recall';
         const pAtb = showAtb ? Math.max(0, Math.min(100, rt.playerAtb || 0)) : 0;
         pAtbEl.style.width = pAtb.toFixed(1) + '%';
         pAtbEl.classList.toggle('atb-ready', pAtb >= 99);
@@ -733,10 +780,11 @@
       if (pFoot) pFoot.classList.add('hidden');
     }
 
-    // 敌方头顶无数值极简状态栏 + 脚下静态等级名称（收服阶段自动隐藏）
+    // 敌方头顶无数值极简状态栏 + 脚下静态等级名称（收服/收回光束后自动隐藏）
     const ePlate = document.getElementById('plate-enemy');
     const eFoot = document.getElementById('foot-enemy');
-    if (rt.enemy && rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'treasure' && rt.phase !== 'zone_shift' && rt.phase !== 'capture' && rt.phase !== 'capture_escape' && rt.phase !== 'contractor_vs') {
+    const hideEForRecall = !!(rt.phase === 'faint_recall' && rt.faintRecallState && rt.faintRecallState.side === 'enemy' && rt.faintRecallState.beamEmitted);
+    if (rt.enemy && !hideEForRecall && rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'treasure' && rt.phase !== 'zone_shift' && rt.phase !== 'capture' && rt.phase !== 'capture_escape' && rt.phase !== 'contractor_vs') {
       ePlate.classList.remove('hidden');
       if (eFoot) eFoot.classList.remove('hidden');
       const esp = Astral.getSpecies(rt.enemy.speciesId);
@@ -744,11 +792,10 @@
       document.getElementById('pe-types').innerHTML = typePillsHtml(esp.types);
       document.getElementById('pe-hp-fill').style.width = ePct.toFixed(1) + '%';
       document.getElementById('pe-hp-lag').style.width = ePct.toFixed(1) + '%';
-      document.getElementById('pe-caught').classList.toggle('hidden', !Astral.state.pokedex[esp.id]);
 
       const eAtbEl = document.getElementById('pe-atb-fill');
       if (eAtbEl) {
-        const eAtb = Math.max(0, Math.min(100, rt.enemyAtb || 0));
+        const eAtb = rt.phase === 'faint_recall' ? 0 : Math.max(0, Math.min(100, rt.enemyAtb || 0));
         eAtbEl.style.width = eAtb.toFixed(1) + '%';
         eAtbEl.classList.toggle('atb-ready', eAtb >= 99);
       }
@@ -856,11 +903,12 @@
           (ev.bossPortrait ? ('<div class="event-featured-boss-wrap"><div class="event-boss-halo"></div><img class="event-featured-boss-img" src="' + ev.bossPortrait + '" alt="" /></div>') : '') +
         '</article>';
       }
+      const isLive = typeof ev.onAction === 'function';
       return '<article class="event-card" style="--evt-accent:' + (ev.accent || '#f4d078') + '" data-evt-id="' + ev.id + '">' +
         '<div class="event-card-top">' +
           '<img class="event-card-ico" src="' + ev.icon + '" alt="" />' +
           '<div class="event-card-meta"><strong>' + ev.title + '</strong><small>' + ev.categoryLabel + ' · ' + ev.subtitle + '</small></div>' +
-          '<span class="event-status-pill">' + ev.status + '</span>' +
+          '<span class="event-status-pill' + (isLive ? ' is-live' : '') + '">' + ev.status + '</span>' +
         '</div>' +
         '<p class="event-card-desc">' + ev.desc + '</p>' +
         '<div class="event-card-foot">' +
@@ -1029,8 +1077,10 @@
   }
 
   Astral.openProfile = function (uid) {
-    const m = Astral.findOwnedByUid(uid);
+    const foundAnywhere = Astral.findOwnedAnywhereByUid ? Astral.findOwnedAnywhereByUid(uid) : null;
+    const m = foundAnywhere ? foundAnywhere.maiden : Astral.findOwnedByUid(uid);
     if (!m) return;
+    const isLiveOwned = foundAnywhere ? foundAnywhere.isLive : true;
     Astral.runtime.profileStatMode = Astral.runtime.profileStatMode || 'stats';
     if (Astral.runtime.profileLastUid !== uid) {
       Astral.runtime.profileMovesOpen = false;
@@ -1281,6 +1331,7 @@
     });
 
     const handleToggleTeam = function () {
+      if (!isLiveOwned) { Astral.toast('该角色属于其他世界，请切换至对应世界后调整编队', 'warn'); return; }
       const r = inTeam ? Astral.removeFromTeamToArchive(uid) : Astral.deployFromArchive(uid);
       if (!r.ok) Astral.toast(r.msg, 'warn');
       else Astral.toast(inTeam ? '已下阵归档' : '已上阵出战', inTeam ? 'info' : 'ok');
@@ -1292,6 +1343,7 @@
     document.getElementById('btn-prof-loc-toggle').addEventListener('click', handleToggleTeam);
 
     document.getElementById('btn-prof-toggle-fav').addEventListener('click', function () {
+      if (!isLiveOwned) { Astral.toast('跨世界查看中，暂不可变更收藏状态', 'warn'); return; }
       const r = Astral.toggleFavoriteMaiden(uid);
       if (r.ok) Astral.toast(r.isFavorite ? '已加入收藏' : '已取消收藏', 'info');
       Astral.openProfile(uid);
@@ -1299,6 +1351,7 @@
     });
 
     document.getElementById('btn-prof-release').addEventListener('click', function () {
+      if (!isLiveOwned) { Astral.toast('跨世界查看中，无法在此解除契约', 'warn'); return; }
       if (m.isFavorite) {
         Astral.toast('已收藏的少女无法解除契约，请先取消星标', 'warn');
         return;
@@ -1344,6 +1397,7 @@
 
     body.querySelectorAll('[data-use-elixir]').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if (!isLiveOwned) { Astral.toast('跨世界查看中，暂不可使用当前世界道具', 'warn'); return; }
         const r = Astral.useElixir(uid, btn.getAttribute('data-use-elixir'));
         Astral.toast(r.msg, r.ok ? 'ok' : 'warn');
         Astral.openProfile(uid);
@@ -1353,6 +1407,7 @@
     });
 
     document.getElementById('btn-prof-elixir-max').addEventListener('click', function () {
+      if (!isLiveOwned) { Astral.toast('跨世界查看中，暂不可使用当前世界道具', 'warn'); return; }
       const r = Astral.useElixirMax(uid);
       Astral.toast(r.msg, r.ok ? 'ok' : 'warn');
       Astral.openProfile(uid);
@@ -1420,13 +1475,23 @@
     const pane = document.getElementById('col-pane-keepsakes');
     if (!pane) return;
     const ids = Astral.MAIN_CRYSTAL_IDS || [];
+    const w2Ids = (Astral.WORLD_CRYSTAL_IDS && Astral.WORLD_CRYSTAL_IDS.w02_shinobi) || [];
     const crystalItems = ids.map(function (cid) {
       const ch = Astral.getChapterById(cid);
       const owned = !!Astral.state.crystals[cid];
       return '<div class="keepsake-card ' + (owned ? 'obtained' : 'locked') + '">' +
         '<img src="' + ch.crystalIcon + '" alt="" />' +
         '<strong>' + ch.badgeName + '</strong>' +
-        '<small>' + (owned ? '✦ W-01 苍蓝星海 · 已收藏' : '征服对应地域后收录') + '</small>' +
+        '<small>' + (owned ? '✦ W-01 苍蓝星海 · 已收藏' : 'W-01 征服对应地域后收录') + '</small>' +
+      '</div>';
+    }).join('') + w2Ids.map(function (cid) {
+      const ch = Astral.getChapterById(cid);
+      if (!ch) return '';
+      const owned = !!Astral.state.crystals[cid];
+      return '<div class="keepsake-card ' + (owned ? 'obtained' : 'locked') + '">' +
+        '<img src="' + ch.crystalIcon + '" alt="" />' +
+        '<strong>' + ch.badgeName + '</strong>' +
+        '<small>' + (owned ? '✦ W-02 绯月忍都 · 已收藏' : 'W-02 征服对应地域后收录') + '</small>' +
       '</div>';
     }).join('');
     const placeholders =
@@ -1437,7 +1502,7 @@
     pane.innerHTML =
       '<div class="col-section-intro">' +
         '<span>收藏星海旅程中的地域结晶与限定纪念藏品</span>' +
-        '<span>苍蓝结晶 ' + Astral.getCrystalCount() + ' / ' + ids.length + '</span>' +
+        '<span>总结晶 ' + (Astral.getTotalCrystalCount ? Astral.getTotalCrystalCount() : Astral.getCrystalCount()) + ' / ' + (ids.length + w2Ids.length) + '</span>' +
       '</div>' +
       '<div class="keepsakes-grid">' + crystalItems + placeholders + '</div>';
   };
@@ -1532,7 +1597,10 @@
     7: '沉静寡言的重樱鬼神少女，拔刀出击时利落凌厉，内心却十分珍视伙伴。',
     8: '解放鬼神巨刃之力的绫波，剑光如疾电掠过海面，擅长撕裂坚固防线。',
     9: '换上红里白无垢的绫波，在静谧落樱中许下了长久守候的星海誓约。',
-    12: '驰骋苍穹的传奇航母少女，以沉稳意志守护每一片她所经过的蔚蓝海域。',
+    10: '沉稳认真的铁血驱逐少女，擅长用周密战术与精准炮击主导战局。',
+    11: '完成近代化武装强化的 Z23，重装巨炮与披风气势十足，火力与韧性全面跃升。',
+    12: '身着绯黑蕾丝花嫁礼装缔结星海誓约的 Z23，在温柔微笑中许下永恒守护的诺言。',
+    146: '驰骋苍穹的传奇航母少女，以沉稳意志守护每一片她所经过的蔚蓝海域。',
     9001: '跨越源初星海洋流降临于此世的异界古神，周身萦绕着超越常理的星穹灵光。'
   };
 
@@ -1567,7 +1635,8 @@
     const evoFrom = prev ? { id: prev.id, name: prev.name, lv: prev.evolveReq || 1 } : null;
 
     const specials = [];
-    if (speciesId === 1 || speciesId === 4 || speciesId === 7) specials.push('初始契约选择');
+    if (speciesId === 1 || speciesId === 4 || speciesId === 7 || speciesId === 10) specials.push('W-01 苍蓝星海 · 初始契约选择');
+    if (speciesId === 201 || speciesId === 204 || speciesId === 207) specials.push('W-02 绯月忍都 · 初始契约选择');
     if (speciesId === 9001) specials.push('活动 · 星穹神域 Lv.100 远神讨伐');
 
     return { zones: zones, maxPct: maxPct, evoFrom: evoFrom, specials: specials };
@@ -1910,7 +1979,8 @@
         '</div>';
         continue;
       }
-      const m = slot && slot.uid ? Astral.findOwnedByUid(slot.uid) : null;
+      const foundDorm = slot && slot.uid ? (Astral.findOwnedAnywhereByUid ? Astral.findOwnedAnywhereByUid(slot.uid) : { maiden: Astral.findOwnedByUid(slot.uid), isLive: true }) : null;
+      const m = foundDorm ? foundDorm.maiden : null;
       if (!m) {
         html += '<div class="dorm-slot-card empty-dorm-slot" data-dorm-drop-slot="' + i + '">' +
           '<strong>+ 空位 #' + (i + 1) + '</strong>' +
@@ -1919,11 +1989,14 @@
       } else {
         const sp = Astral.getSpecies(m.speciesId);
         const pct = Math.min(100, Math.round(((slot.steps || 0) / need) * 100));
-        html += '<div class="dorm-slot-card' + (m.isShiny ? ' shiny-card' : '') + '" draggable="true" ' +
+        const crossTag = foundDorm && !foundDorm.isLive
+          ? '<span class="dorm-crossworld-tag">跨界休养中 · 可请离腾位</span>'
+          : ('<div class="small-muted">结晶进度 ' + (slot.steps || 0) + ' / ' + need + '</div>');
+        html += '<div class="dorm-slot-card' + (m.isShiny ? ' shiny-card' : '') + (foundDorm && !foundDorm.isLive ? ' is-crossworld' : '') + '" draggable="true" ' +
           'data-dorm-drag-slot="' + i + '" data-dorm-drag-uid="' + m.uid + '" data-dorm-drop-slot="' + i + '">' +
           '<img src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" />' +
           '<strong>' + Astral.formatMaidenName(sp, m.isShiny) + '</strong>' +
-          '<div class="small-muted">结晶进度 ' + (slot.steps || 0) + ' / ' + need + '</div>' +
+          crossTag +
           '<div class="dorm-progress"><i style="width:' + pct + '%"></i></div>' +
           '<button class="btn-astral btn-glass" data-dorm-remove="' + i + '">请离露台</button>' +
         '</div>';
@@ -2142,7 +2215,7 @@
   function renderStarterSelection() {
     const shiny = !!document.getElementById('chk-starter-shiny').checked;
     const grid = document.getElementById('starter-grid');
-    grid.innerHTML = [1, 4, 7].map(function (id) {
+    grid.innerHTML = [1, 4, 7, 10].map(function (id) {
       const sp = Astral.getSpecies(id);
       return '<button class="starter-card' + (selectedStarter === id ? ' selected' : '') + '" data-starter="' + id + '">' +
         '<img src="' + Astral.getSpriteUrl(id, shiny) + '" alt="" />' +
@@ -2322,86 +2395,98 @@
     document.getElementById('btn-close-offline').addEventListener('click', function () { document.getElementById('modal-offline').classList.add('hidden'); });
     document.getElementById('btn-confirm-offline').addEventListener('click', function () { document.getElementById('modal-offline').classList.add('hidden'); });
 
-    // 调试工具
-    document.getElementById('btn-open-debug').addEventListener('click', function () { document.getElementById('modal-debug').classList.remove('hidden'); });
-    document.getElementById('btn-close-debug').addEventListener('click', function () { document.getElementById('modal-debug').classList.add('hidden'); });
-    document.getElementById('dbg-shiny').addEventListener('click', function () { Astral.runtime.forceNextShiny = true; Astral.pushLog('调试：下一次野生遭遇必为星辉闪光', 'loot'); Astral.toast('下一次野生遭遇必为星辉闪光', 'info'); });
-    document.getElementById('dbg-coins').addEventListener('click', function () { Astral.state.coins += 50000; Astral.saveGame(); Astral.refreshHud(); Astral.toast('星币 +50,000', 'ok'); });
-    document.getElementById('dbg-items').addEventListener('click', function () {
+    // 调试工具（发布版移除调试界面后自动空安全跳过）
+    const onDbg = function (id, fn) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', fn);
+    };
+    onDbg('btn-open-debug', function () { const md = document.getElementById('modal-debug'); if (md) md.classList.remove('hidden'); });
+    onDbg('btn-close-debug', function () { const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden'); });
+    onDbg('dbg-shiny', function () { Astral.runtime.forceNextShiny = true; Astral.pushLog('调试：下一次野生遭遇必为星辉闪光', 'loot'); Astral.toast('下一次野生遭遇必为星辉闪光', 'info'); });
+    onDbg('dbg-coins', function () { Astral.state.coins += 50000; Astral.saveGame(); Astral.refreshHud(); Astral.toast('星币 +50,000', 'ok'); });
+    onDbg('dbg-items', function () {
       Astral.state.elixirs.elixir_s += 5; Astral.state.elixirs.elixir_m += 5; Astral.state.elixirs.elixir_l += 5;
       Object.keys(Astral.BUFF_SWEETS).forEach(function (k) { Astral.state.sweets[k] = (Astral.state.sweets[k] || 0) + 2; });
       Astral.saveGame(); Astral.refreshHud(); Astral.pushLog('调试：已补充全套道具', 'loot'); Astral.toast('已补充全套道具', 'ok');
     });
-    document.getElementById('dbg-crystals').addEventListener('click', function () {
-      Astral.MAIN_CRYSTAL_IDS.forEach(function (id) { Astral.state.crystals[id] = true; Astral.state.clearedChapters[id] = true; });
+    onDbg('dbg-crystals', function () {
+      const curWid = Astral.getCurrentWorldId ? Astral.getCurrentWorldId() : 'w01_azure';
+      if (curWid === 'w02_shinobi') {
+        ['w2_ch1','w2_ch2','w2_ch3','w2_ch4','w2_ch5','w2_ch6','w2_ch7','w2_ch8'].forEach(function (id) {
+          Astral.state.crystals[id] = true; Astral.state.clearedChapters[id] = true;
+        });
+        Astral.state.clearedChapters['w2_horizon'] = true;
+        Astral.toast('已解锁 W-02 前八结晶与断界长廊（绯月冠位通行证待挑战）', 'ok');
+      } else {
+        Astral.MAIN_CRYSTAL_IDS.forEach(function (id) { Astral.state.crystals[id] = true; Astral.state.clearedChapters[id] = true; });
+        Astral.state.clearedChapters['ch_horizon'] = true;
+        Astral.toast('已解锁 W-01 全结晶与遥远地平线，并开启 W-02 界门', 'ok');
+      }
       Astral.saveGame(); Astral.refreshHud(); if (Astral.runtime.activeTab === 'map') Astral.renderStarChart();
       const mc = document.getElementById('modal-contractor');
       if (mc && !mc.classList.contains('hidden')) Astral.renderContractorModal();
     });
-    document.getElementById('dbg-dex').addEventListener('click', function () {
+    onDbg('dbg-dex', function () {
       Astral.MONSTER_DB.forEach(function (sp) { Astral.markCodexCaught(sp.id, false, true); });
       Astral.saveGame(); if (Astral.runtime.activeTab === 'codex') Astral.renderCodexView();
     });
-    document.getElementById('dbg-offline').addEventListener('click', function () {
-      document.getElementById('modal-debug').classList.add('hidden');
+    onDbg('dbg-offline', function () {
+      const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden');
       Astral.runOfflineSimulation(3600);
     });
-    document.getElementById('dbg-boss').addEventListener('click', function () {
-      document.getElementById('modal-debug').classList.add('hidden');
+    onDbg('dbg-boss', function () {
+      const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden');
       Astral.challengeRegionBoss(Astral.state.currentChapterId, true);
     });
-    document.getElementById('dbg-contractor').addEventListener('click', function () {
+    onDbg('dbg-contractor', function () {
       Astral.runtime.forceNextEvent = 'contractor';
       Astral.runtime.travelProgress = 0.96;
       Astral.runtime.phase = 'travel';
-      document.getElementById('modal-debug').classList.add('hidden');
+      const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden');
       Astral.pushLog('调试：下一步将遭遇对方契约师', 'boss');
       Astral.toast('下一步遭遇对方契约师', 'info');
     });
-    document.getElementById('dbg-chest').addEventListener('click', function () {
+    onDbg('dbg-chest', function () {
       Astral.runtime.forceNextEvent = 'treasure';
       Astral.runtime.travelProgress = 0.96;
       Astral.runtime.phase = 'travel';
-      document.getElementById('modal-debug').classList.add('hidden');
+      const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden');
       Astral.pushLog('调试：下一步将发现星海宝箱', 'loot');
       Astral.toast('下一步发现星海宝箱', 'ok');
     });
-    document.getElementById('dbg-zone-shift').addEventListener('click', function () {
+    onDbg('dbg-zone-shift', function () {
       Astral.runtime.forceNextEvent = 'zone_shift';
       Astral.runtime.travelProgress = 0.96;
       Astral.runtime.phase = 'travel';
-      document.getElementById('modal-debug').classList.add('hidden');
+      const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden');
       Astral.pushLog('调试：下一步将跃迁探索新区域', 'voyage');
       Astral.toast('下一步跃迁探索区域', 'info');
     });
     document.getElementById('btn-exit-raid').addEventListener('click', function () {
       Astral.exitYuanshenRaid(false);
     });
-    document.getElementById('dbg-raid-catch').addEventListener('click', function () {
+    onDbg('dbg-raid-catch', function () {
       Astral.runtime.forceRaidCatch = true;
-      document.getElementById('modal-debug').classList.add('hidden');
+      const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden');
       Astral.pushLog('调试：下一次远神挑战击败后必捕捉成功', 'loot');
       Astral.toast('下次击败远神必捕捉成功', 'ok');
     });
-    const dbgStatusBtn = document.getElementById('dbg-status-demo');
-    if (dbgStatusBtn) {
-      dbgStatusBtn.addEventListener('click', function () {
-        const rt = Astral.runtime;
-        const pf = Astral.getDisplayFighter();
-        const cycle = ['burn', 'poison', 'para', 'freeze', 'sleep'];
-        rt._dbgStatusIdx = ((rt._dbgStatusIdx || 0) + 1) % cycle.length;
-        const st = cycle[rt._dbgStatusIdx];
-        if (pf) { pf.status = st; pf.sleepTurns = 3; pf.confused = 4; }
-        if (rt.enemy) { rt.enemy.status = cycle[(rt._dbgStatusIdx + 1) % cycle.length]; rt.enemy.sleepTurns = 3; rt.enemy.confused = 4; }
-        if (Astral.Stage) {
-          if (st === 'burn' || st === 'poison') Astral.Stage.emitStatusTickFx({ isEnemy: false }, st);
-          else if (st === 'para') Astral.Stage.emitStatusActionFx({ isEnemy: false }, 'para_shock');
-          else if (st === 'freeze') Astral.Stage.emitStatusActionFx({ isEnemy: false }, 'freeze_struggle');
-        }
-        document.getElementById('modal-debug').classList.add('hidden');
-        Astral.toast('已切换异常测试：' + Astral.STATUS_META[st].name + ' + 混乱', 'info');
-      });
-    }
+    onDbg('dbg-status-demo', function () {
+      const rt = Astral.runtime;
+      const pf = Astral.getDisplayFighter();
+      const cycle = ['burn', 'poison', 'para', 'freeze', 'sleep'];
+      rt._dbgStatusIdx = ((rt._dbgStatusIdx || 0) + 1) % cycle.length;
+      const st = cycle[rt._dbgStatusIdx];
+      if (pf) { pf.status = st; pf.sleepTurns = 3; pf.confused = 4; }
+      if (rt.enemy) { rt.enemy.status = cycle[(rt._dbgStatusIdx + 1) % cycle.length]; rt.enemy.sleepTurns = 3; rt.enemy.confused = 4; }
+      if (Astral.Stage) {
+        if (st === 'burn' || st === 'poison') Astral.Stage.emitStatusTickFx({ isEnemy: false }, st);
+        else if (st === 'para') Astral.Stage.emitStatusActionFx({ isEnemy: false }, 'para_shock');
+        else if (st === 'freeze') Astral.Stage.emitStatusActionFx({ isEnemy: false }, 'freeze_struggle');
+      }
+      const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden');
+      Astral.toast('已切换异常测试：' + Astral.STATUS_META[st].name + ' + 混乱', 'info');
+    });
 
     window.addEventListener('resize', function () {
       lastStageSizeKey = '';
@@ -2412,34 +2497,288 @@
     setInterval(Astral.saveGame, 15000);
   }
 
+  // ---------------- 新世界首次进入：独立开荒初始契约选择 ----------------
+  Astral.openWorldStarterModal = function (worldId, targetRegionId, prevChapterId) {
+    const modal = document.getElementById('modal-world-starter');
+    const body = document.getElementById('world-starter-body');
+    if (!modal || !body) return;
+    const wDef = Astral.getWorldDef(worldId || 'w02_shinobi');
+    const starters = wDef.starters || [201, 204, 207];
+    const prevCh = Astral.getChapterById(prevChapterId || 'ch1');
+    const prevWid = (prevCh && prevCh.worldId) || 'w01_azure';
+
+    const cardsHtml = starters.map(function (sid) {
+      const sp = Astral.getSpecies(sid);
+      const typesHtml = (sp.types || []).map(function (tid) {
+        const t = Astral.TYPES[tid] || Astral.TYPES.normal;
+        return '<span class="type-badge" style="background:' + t.bg + ';color:' + t.color + ';">' + t.name + '</span>';
+      }).join('');
+      return '<button type="button" class="world-starter-card" data-pick-wstarter="' + sid + '">' +
+        '<div class="wsc-img-wrap"><img src="' + Astral.getSpriteUrl(sid, false) + '" alt="" /></div>' +
+        '<strong>' + sp.name + '</strong>' +
+        '<div class="wsc-types">' + typesHtml + '</div>' +
+        '<div class="wsc-meta">Lv.5 起航 · 种族值 ' + sp.bst + ' · ' + (sp.roleLabel || '均衡型') + '</div>' +
+        '<span class="btn-astral btn-gold wsc-cta">缔结初始契约</span>' +
+      '</button>';
+    }).join('');
+
+    body.innerHTML =
+      '<div class="modal-head">' +
+        '<div>' +
+          '<h3 style="margin:0;color:#ff8db8;">踏入新世界 · ' + wDef.code + ' ' + wDef.name + '</h3>' +
+          '<small class="small-muted">选择一名初始破魔少女开启独立开荒之旅</small>' +
+        '</div>' +
+      '</div>' +
+      '<div class="world-isolation-banner is-isolated" style="margin-bottom:14px;">' +
+        '<span class="wib-badge">⚠ 资产暂时隔离</span>' +
+        '<p>苍蓝星海的魔力少女、星币、游戏币与道具已安全封存（星海后宅空位全万界通用）。在绯月忍都你将从 <strong>Lv.5 · 3,000 星币 · 0 游戏币 · LvCap 20</strong> 重新出发；通关 <strong>「绯月冠位通行证」</strong> 后两个世界将永久联通共享！</p>' +
+      '</div>' +
+      '<div class="world-starter-grid">' + cardsHtml + '</div>' +
+      '<div class="modal-foot" style="justify-content:flex-start;margin-top:14px;">' +
+        '<button type="button" class="btn-astral btn-glass" id="btn-cancel-world-starter">暂不进入，返回原世界</button>' +
+      '</div>';
+
+    modal.classList.remove('hidden');
+
+    body.querySelectorAll('[data-pick-wstarter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const sid = parseInt(btn.getAttribute('data-pick-wstarter'), 10);
+        Astral.initIsolatedWorldStarter(wDef.id, sid);
+        modal.classList.add('hidden');
+        Astral.switchTab('voyage');
+        Astral.startChapter(targetRegionId || Astral.getLatestCruiseChapterId(wDef.id), true, { skipPoolSwap: true });
+        const sp = Astral.getSpecies(sid);
+        Astral.pushLog('已与 ' + sp.name + ' 缔结契约，开启 ' + wDef.code + ' ' + wDef.name + ' 独立开荒！', 'contract');
+        Astral.toast('✦ 已与 ' + sp.name + ' 启航 ' + wDef.name, 'ok');
+      });
+    });
+
+    const cancelBtn = document.getElementById('btn-cancel-world-starter');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', function () {
+        modal.classList.add('hidden');
+        Astral.activateWorldPool(prevWid);
+        Astral.refreshHud();
+        if (Astral.runtime.activeTab === 'map') Astral.renderStarChart();
+      });
+    }
+  };
+
+  // ---------------- Boss 挑战活动：队伍整备界面（仅限已通关/联通世界角色 + 一键推荐） ----------------
+  Astral.openRaidPrepModal = function (eventId) {
+    const modal = document.getElementById('modal-raid-prep');
+    const body = document.getElementById('raid-prep-body');
+    if (!modal || !body) return;
+    const bossSpId = 9001;
+    const bossLv = 100;
+    const bossSp = Astral.getSpecies(bossSpId);
+    const bEff = Astral.getEffectiveBaseStats(bossSp, false, 0);
+    const bossStats = Astral.computeOfficialStats(bEff, bossLv, 1.0);
+    const roster = Astral.getClearedWorldsRoster ? Astral.getClearedWorldsRoster() : Astral.getAllOwned();
+    const linkedWorldNames = (Astral.MULTIVERSE_WORLDS || [])
+      .filter(function (w) { return w.id !== 'otherworld' && w.unlocked && Astral.isWorldLinked(w.id); })
+      .map(function (w) { return w.code + ' ' + w.name; })
+      .join('、') || 'W-01 苍蓝星海';
+
+    const evalMap = {};
+    const evaluated = roster.map(function (m) {
+      const ev = Astral.evaluateMaidenVsRaidBoss
+        ? Astral.evaluateMaidenVsRaidBoss(m, bossSp, bossLv, bossStats)
+        : { maiden: m, score: m.level, dps: m.level, tankScore: m.level, pEff: 1, eEff: 1, tag: '主力输出' };
+      evalMap[m.uid] = ev;
+      return ev;
+    }).sort(function (a, b) { return b.score - a.score; });
+
+    // 初始化默认阵容：优先上次保存的 Raid 阵容，否则取已联通池当前队伍（最多 6 人）
+    const rosterByUid = {};
+    roster.forEach(function (m) { rosterByUid[m.uid] = m; });
+    const saved = Array.isArray(Astral.state.lastRaidUids) ? Astral.state.lastRaidUids : [];
+    let selectedUids = saved.filter(function (uid) { return !!rosterByUid[uid]; }).slice(0, 6);
+    if (selectedUids.length === 0) {
+      const linkedPool = Astral.getLinkedPoolRef ? Astral.getLinkedPoolRef().pool : Astral.state;
+      const defaultSrc = (linkedPool.team && linkedPool.team.length ? linkedPool.team : roster);
+      const seenKeys = {};
+      for (let i = 0; i < defaultSrc.length && selectedUids.length < 6; i++) {
+        const m = defaultSrc[i];
+        const k = m.speciesId + '_' + (m.isShiny ? '1' : '0');
+        if (seenKeys[k]) continue;
+        seenKeys[k] = true;
+        selectedUids.push(m.uid);
+      }
+    }
+
+    function renderPrep() {
+      const slotLabels = ['前排 1', '前排 2', '前排 3', '后排 4', '后排 5', '后排 6'];
+      const slotsHtml = slotLabels.map(function (lbl, idx) {
+        const uid = selectedUids[idx];
+        const m = uid !== undefined ? rosterByUid[uid] : null;
+        if (!m) {
+          return '<div class="raid-prep-slot empty"><span class="rps-lbl">' + lbl + '</span><small>空位</small></div>';
+        }
+        const sp = Astral.getSpecies(m.speciesId);
+        const ev = evalMap[m.uid];
+        return '<button type="button" class="raid-prep-slot filled' + (m.isShiny ? ' shiny-ring' : '') + '" data-rp-remove="' + idx + '" title="点击移出此位">' +
+          '<span class="rps-lbl">' + lbl + '</span>' +
+          '<img src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" />' +
+          '<strong>' + Astral.formatMaidenName(sp, m.isShiny) + '</strong>' +
+          '<small>Lv.' + m.level + (ev && ev.pEff >= 2 ? ' · 克制' : '') + '</small>' +
+        '</button>';
+      }).join('');
+
+      const rosterHtml = evaluated.length
+        ? evaluated.map(function (ev) {
+            const m = ev.maiden;
+            const sp = Astral.getSpecies(m.speciesId);
+            const selIdx = selectedUids.indexOf(m.uid);
+            const isSel = selIdx >= 0;
+            const effCls = ev.pEff >= 2 ? 'is-super' : (ev.eEff <= 0.5 ? 'is-resist' : (ev.pEff === 0 ? 'is-immune' : ''));
+            const effTxt = ev.pEff >= 4 ? '4× 克制' : (ev.pEff >= 2 ? '2× 克制' : (ev.pEff === 0 ? '无效' : (ev.eEff <= 0.5 ? '抗性' : ev.tag)));
+            return '<button type="button" class="raid-prep-card' + (isSel ? ' is-selected' : '') + (m.isShiny ? ' shiny-card' : '') + '" data-rp-toggle="' + m.uid + '">' +
+              (isSel ? ('<span class="rp-slot-badge">' + (selIdx + 1) + '</span>') : '') +
+              '<span class="rp-lv">Lv.' + m.level + '</span>' +
+              '<img src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" />' +
+              '<strong>' + Astral.formatMaidenName(sp, m.isShiny) + '</strong>' +
+              '<div class="rp-types">' + typePillsHtml(sp.types) + '</div>' +
+              '<span class="rp-eff-tag ' + effCls + '">' + effTxt + '</span>' +
+            '</button>';
+          }).join('')
+        : '<div class="small-muted" style="grid-column:1/-1;text-align:center;padding:24px;">已联通世界暂无可出战角色</div>';
+
+      body.innerHTML =
+        '<div class="raid-prep-hero">' +
+          '<img class="raid-prep-boss-img" src="' + Astral.getSpriteUrl(bossSpId, false) + '" alt="" />' +
+          '<div class="raid-prep-boss-meta">' +
+            '<div class="rpb-eyebrow">高难挑战 · 队伍整备（不影响当前巡航编队）</div>' +
+            '<h3>星穹神域 · 远神降临 <small>Lv.' + bossLv + '</small></h3>' +
+            '<div class="rpb-tags">' +
+              typePillsHtml(bossSp.types) +
+              '<span class="rpb-weak">弱点：毒 / 钢 · 免疫：龙</span>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="icon-close" id="btn-close-raid-prep">✕</button>' +
+        '</div>' +
+        '<div class="raid-prep-notice">' +
+          '<span>可用范围：<strong>' + linkedWorldNames + '</strong>（未通关的独立世界角色暂不可上阵；战利品与捕获均归入已联通世界）</span>' +
+        '</div>' +
+        '<div class="raid-prep-toolbar">' +
+          '<span class="rpt-title">出战阵型（2×3 · 点击槽位下阵）</span>' +
+          '<div class="rpt-actions">' +
+            '<button type="button" class="btn-astral btn-cyan" id="btn-raid-recommend">✦ 一键推荐</button>' +
+            '<button type="button" class="btn-astral btn-glass" id="btn-raid-clear">清空阵容</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="raid-prep-slots">' + slotsHtml + '</div>' +
+        '<div class="section-label" style="margin:10px 0 6px;">候选角色（共 ' + evaluated.length + ' 位 · 同名同态限 1 位 · 按实战推荐度排序）</div>' +
+        '<div class="raid-prep-roster">' + rosterHtml + '</div>' +
+        '<div class="modal-foot" style="justify-content:space-between;margin-top:12px;">' +
+          '<button type="button" class="btn-astral btn-glass" id="btn-raid-cancel">取消</button>' +
+          '<button type="button" class="btn-astral btn-gold" id="btn-raid-confirm"' + (selectedUids.length === 0 ? ' disabled' : '') + '>确定开始挑战 (' + selectedUids.length + '/6)</button>' +
+        '</div>';
+
+      const closeFn = function () { modal.classList.add('hidden'); };
+      document.getElementById('btn-close-raid-prep').addEventListener('click', closeFn);
+      document.getElementById('btn-raid-cancel').addEventListener('click', closeFn);
+
+      document.getElementById('btn-raid-recommend').addEventListener('click', function () {
+        if (!Astral.recommendBestRaidSquad) return;
+        const rec = Astral.recommendBestRaidSquad(bossSpId, bossLv);
+        if (!rec.uids || rec.uids.length === 0) {
+          Astral.toast('暂无可推荐的出战角色', 'warn');
+          return;
+        }
+        selectedUids = rec.uids.slice(0, 6);
+        const topNames = rec.items.slice(0, 3).map(function (it) { return Astral.formatMaidenName(it.maiden.speciesId, it.maiden.isShiny); }).join(' / ');
+        Astral.toast('✦ 已按属性克制与战力推荐 ' + selectedUids.length + ' 人阵容（核心：' + topNames + '）', 'ok');
+        renderPrep();
+      });
+
+      document.getElementById('btn-raid-clear').addEventListener('click', function () {
+        selectedUids = [];
+        renderPrep();
+      });
+
+      body.querySelectorAll('[data-rp-remove]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const idx = parseInt(btn.getAttribute('data-rp-remove'), 10);
+          selectedUids.splice(idx, 1);
+          renderPrep();
+        });
+      });
+
+      body.querySelectorAll('[data-rp-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const uid = parseInt(btn.getAttribute('data-rp-toggle'), 10);
+          const pos = selectedUids.indexOf(uid);
+          if (pos >= 0) {
+            selectedUids.splice(pos, 1);
+            renderPrep();
+            return;
+          }
+          if (selectedUids.length >= 6) {
+            Astral.toast('最多上阵 6 位魔力少女', 'warn');
+            return;
+          }
+          const cand = rosterByUid[uid];
+          if (!cand) return;
+          const cKey = cand.speciesId + '_' + (cand.isShiny ? '1' : '0');
+          const hasDup = selectedUids.some(function (suid) {
+            const sm = rosterByUid[suid];
+            return sm && (sm.speciesId + '_' + (sm.isShiny ? '1' : '0')) === cKey;
+          });
+          if (hasDup) {
+            Astral.toast('同队同名同态限 1 位', 'warn');
+            return;
+          }
+          selectedUids.push(uid);
+          renderPrep();
+        });
+      });
+
+      const confirmBtn = document.getElementById('btn-raid-confirm');
+      if (confirmBtn && !confirmBtn.disabled) {
+        confirmBtn.addEventListener('click', function () {
+          modal.classList.add('hidden');
+          Astral.enterYuanshenRaid(selectedUids.slice());
+        });
+      }
+    }
+
+    renderPrep();
+    modal.classList.remove('hidden');
+  };
+
   // ---------------- 玩家信息卡（结晶按世界分类）与装扮工坊 ----------------
   Astral.runtime.contractorModalMode = 'profile';
   Astral.runtime.wardrobeTab = 'avatar';
 
   function buildWorldCrystalsHtml() {
     const worlds = (Astral.MULTIVERSE_WORLDS || []).filter(function (w) { return w.id !== 'otherworld'; });
+    const crystalMap = Astral.WORLD_CRYSTAL_IDS || {};
     return worlds.map(function (w) {
-      if (w.id === 'w01_azure') {
-        const ids = Astral.MAIN_CRYSTAL_IDS || [];
+      const ids = crystalMap[w.id];
+      if (ids && ids.length) {
+        const unlocked = Astral.isWorldUnlocked(w.id);
+        const linked = Astral.isWorldLinked(w.id);
         let got = 0;
         const slotsHtml = ids.map(function (cid) {
           const ch = Astral.getChapterById(cid);
           const owned = !!Astral.state.crystals[cid];
           if (owned) got += 1;
           return '<div class="crystal-slot ' + (owned ? 'obtained' : 'locked') + '">' +
-            '<img src="' + ch.crystalIcon + '" alt="" />' +
-            '<strong>' + ch.badgeName + '</strong>' +
-            '<small>' + (owned ? '✦ 已获得' : '未获得') + '</small>' +
+            '<img src="' + (ch ? ch.crystalIcon : w.icon) + '" alt="" />' +
+            '<strong>' + (ch ? ch.badgeName : cid) + '</strong>' +
+            '<small>' + (owned ? '✦ 已获得' : (unlocked ? '未获得' : '界门未开')) + '</small>' +
           '</div>';
         }).join('');
-        return '<div class="world-crystal-card" style="--wc-accent:' + (w.accent || '#5ce6ff') + '">' +
+        const pillText = !unlocked ? '待解锁' : (linked ? ('已联通 · ' + got + '/' + ids.length) : ('独立 · ' + got + '/' + ids.length));
+        return '<div class="world-crystal-card' + (unlocked ? '' : ' wc-locked') + '" style="--wc-accent:' + (w.accent || '#5ce6ff') + '">' +
           '<div class="wc-head">' +
             '<div class="wc-title-group">' +
               '<span class="wc-code">' + w.code + '</span>' +
               '<strong>' + w.name + '</strong>' +
               '<small>' + (w.enName || '') + '</small>' +
             '</div>' +
-            '<span class="wc-count-pill">已收集 ' + got + ' / ' + ids.length + '</span>' +
+            '<span class="wc-count-pill' + (unlocked ? '' : ' locked') + '">' + pillText + '</span>' +
           '</div>' +
           '<div class="crystal-slot-grid">' + slotsHtml + '</div>' +
         '</div>';
@@ -2482,8 +2821,10 @@
     const av = Astral.getPlayerAvatar();
     const app = Astral.getPlayerAppearance();
     const fr = Astral.getPlayerFrame();
-    const crystalCount = Astral.getCrystalCount();
-    const totalCrystals = (Astral.MAIN_CRYSTAL_IDS || []).length;
+    const crystalCount = Astral.getTotalCrystalCount ? Astral.getTotalCrystalCount() : Astral.getCrystalCount();
+    const totalCrystals = Object.keys(Astral.WORLD_CRYSTAL_IDS || { w01_azure: Astral.MAIN_CRYSTAL_IDS || [] }).reduce(function (s, k) {
+      return s + (Astral.WORLD_CRYSTAL_IDS[k] ? Astral.WORLD_CRYSTAL_IDS[k].length : 0);
+    }, 0);
     const codexCount = Object.keys(Astral.state.pokedex || {}).filter(function (k) { return Astral.state.pokedex[k]; }).length;
     const safeName = String(c.name || '星海旅人').replace(/"/g, '&quot;');
 
@@ -2575,28 +2916,7 @@
           '</button>';
         }).join('');
 
-        // 编队中少女头像快速可选
-        const seen = {};
-        const teamAvatars = (Astral.state.team || []).filter(function (m) {
-          const key = m.speciesId + (m.isShiny ? '_s' : '');
-          if (seen[key]) return false;
-          seen[key] = true;
-          return true;
-        }).map(function (m) {
-          const sp = Astral.getSpecies(m.speciesId);
-          const id = 'species_' + m.speciesId + (m.isShiny ? '_s' : '');
-          const eq = c.avatarId === id;
-          return '<button type="button" class="cosmetic-card ' + (eq ? 'equipped' : '') + '" data-equip-kind="avatar" data-equip-id="' + id + '">' +
-            '<span class="cosmetic-tag-badge">' + (m.isShiny ? '闪光' : '编队') + '</span>' +
-            (eq ? '<span class="cosmetic-equipped-badge">已佩戴</span>' : '') +
-            '<div class="cosmetic-preview-avatar"><img class="is-sprite" src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" /></div>' +
-            '<strong>' + Astral.formatMaidenName(sp, m.isShiny) + '</strong>' +
-            '<small>当前出战编队少女</small>' +
-          '</button>';
-        }).join('');
-
-        gridHtml = '<div class="wardrobe-grid">' + presetCards + '</div>' +
-          (teamAvatars ? ('<div class="wardrobe-sub-heading">当前出战编队少女头像</div><div class="wardrobe-grid">' + teamAvatars + '</div>') : '');
+        gridHtml = '<div class="wardrobe-grid">' + presetCards + '</div>';
       } else if (wTab === 'appearance') {
         gridHtml = '<div class="wardrobe-grid">' + (Astral.COSMETIC_APPEARANCES || []).map(function (item) {
           const eq = c.appearanceId === item.id;
@@ -2694,6 +3014,8 @@
     if (rImg) rImg.src = rival.portrait || 'art/icons/contractor_rival.png';
     const pRoleEl = ov.querySelector('.vs-label-left .vs-role');
     if (pRoleEl && Astral.getPlayerTitle) pRoleEl.textContent = Astral.getPlayerTitle().name;
+    const rRoleEl = ov.querySelector('.vs-label-right .vs-role');
+    if (rRoleEl) rRoleEl.textContent = rival.roleTag || '对方契约师';
     const pName = document.getElementById('vs-player-name');
     if (pName) pName.textContent = (Astral.state.contractor && Astral.state.contractor.name) || '星海旅人';
     const pSub = document.getElementById('vs-player-sub');

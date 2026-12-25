@@ -6,16 +6,21 @@
   const Astral = (window.Astral = window.Astral || {});
 
   const SHEET_PATHS = {
-    slash:    'art/vfx/vfx_slash_impact.png',   // 384x96 (4x1) 中性白银青斩击与冲击波
-    fire:     'art/vfx/vfx_fire_flame.png',     // 384x96 (4x1) 炽焰爆燃与火舌
-    water:    'art/vfx/vfx_water_ice.png',      // 384x96 (4x1) 海浪与冰晶爆裂
-    thunder:  'art/vfx/vfx_thunder_star.png',   // 384x96 (4x1) 雷电爆裂与金星辉光
-    arcane:   'art/vfx/vfx_arcane_nature.png',  // 384x96 (4x1) 秘法旋涡与星界冲击
-    elements: 'art/vfx/vfx_elements_atlas.png'  // 384x192 (4x2) 8大元素/状态专属像素图集
+    slash:     'art/vfx/vfx_slash_impact.png',    // 384x96 (4x1) 中性白银青斩击与冲击波
+    fire:      'art/vfx/vfx_fire_flame.png',      // 384x96 (4x1) 炽焰爆燃与火舌
+    water:     'art/vfx/vfx_water_ice.png',       // 384x96 (4x1) 海浪与冰晶爆裂
+    thunder:   'art/vfx/vfx_thunder_star.png',    // 384x96 (4x1) 雷电爆裂与金星辉光
+    arcane:    'art/vfx/vfx_arcane_nature.png',   // 384x96 (4x1) 秘法旋涡与星界冲击
+    shadow:    'art/vfx/vfx_shadow_dragon.png',   // 384x96 (4x1) 暗影龙焰与紫金爆裂
+    elements:  'art/vfx/vfx_elements_atlas.png',  // 384x192 (4x2) 8大元素/状态专属像素图集
+    particles: 'art/vfx/vfx_particles_atlas.png'  // 384x192 (4x2) 8大高精像素粒子光效图集
   };
   // elements 4x2 图集格索引：
   // 0=(0,0)星芒  1=(1,0)声纳波  2=(2,0)利齿獠牙  3=(3,0)冰晶牢笼
   // 4=(0,1)毒泡泡 5=(1,1)天雷柱  6=(2,1)岩石晶刺  7=(3,1)睡眠Zzz
+  // particles 4x2 图集格索引：
+  // 0=(0,0)金星芒  1=(1,0)青钻光  2=(2,0)樱花瓣  3=(3,0)冰晶碎
+  // 4=(0,1)火余烬  5=(1,1)紫烟团  6=(2,1)金冲击环 7=(3,1)青彗尾
 
   const SHEETS = {};
   Object.keys(SHEET_PATHS).forEach(function (k) {
@@ -74,6 +79,10 @@
     return drawFrame(ctx, 'elements', idx % 4, Math.floor(idx / 4), cx, cy, size, opts);
   }
 
+  function drawParticle(ctx, idx, cx, cy, size, opts) {
+    return drawFrame(ctx, 'particles', idx % 4, Math.floor(idx / 4), cx, cy, size, opts);
+  }
+
   // 18 属性默认着染与推荐图集
   const TYPE_STYLE = {
     normal:   { sheet: 'slash',   tint: null,      tStr: 0,    c2: '#e2e8f0' },
@@ -89,9 +98,9 @@
     psychic:  { sheet: 'arcane',  tint: '#f472b6', tStr: 0.66, c2: '#ff6ea3' },
     bug:      { sheet: 'arcane',  tint: '#a3e635', tStr: 0.62, c2: '#afd138' },
     rock:     { sheet: 'slash',   tint: '#d6c38d', tStr: 0.55, c2: '#cfc593' },
-    ghost:    { sheet: 'arcane',  tint: '#8b5cf6', tStr: 0.68, c2: '#9670c2' },
-    dragon:   { sheet: 'arcane',  tint: '#6366f1', tStr: 0.64, c2: '#7382ff' },
-    dark:     { sheet: 'slash',   tint: '#7c5c99', tStr: 0.68, c2: '#8c7788' },
+    ghost:    { sheet: 'shadow',  tint: null,      tStr: 0,    c2: '#9670c2' },
+    dragon:   { sheet: 'shadow',  tint: '#818cf8', tStr: 0.28, c2: '#7382ff' },
+    dark:     { sheet: 'shadow',  tint: null,      tStr: 0,    c2: '#8c7788' },
     steel:    { sheet: 'slash',   tint: '#94d6ea', tStr: 0.38, c2: '#83c7de' },
     fairy:    { sheet: 'thunder', tint: '#f9a8d4', tStr: 0.55, c2: '#f78ef0' }
   };
@@ -236,31 +245,31 @@
     meteor_beam:    { kind: 'beam_chain', sheet: 'thunder', tint: '#e9d5ff', tStr: 0.45, count: 6, life: 0.56, sz: 90, shake: 7.6 },
 
     // 幽灵 Ghost (7)
-    shadow_sneak:   { kind: 'afterimage_dash', sheet: 'arcane', tint: '#7c3aed', tStr: 0.72, count: 4, life: 0.38, sz: 88, shake: 3.8 },
-    shadow_claw:    { kind: 'x_slash', sheet: 'slash', tint: '#8b5cf6', tStr: 0.70, life: 0.40, sz: 102, shake: 5.0 },
-    phantom_force:  { kind: 'afterimage_dash', sheet: 'arcane', tint: '#6d28d9', tStr: 0.75, count: 5, life: 0.52, sz: 112, shake: 6.6 },
+    shadow_sneak:   { kind: 'afterimage_dash', sheet: 'shadow', tint: '#7c3aed', tStr: 0.24, count: 4, life: 0.38, sz: 88, shake: 3.8 },
+    shadow_claw:    { kind: 'x_slash', sheet: 'shadow', tint: null, tStr: 0, life: 0.40, sz: 104, shake: 5.0 },
+    phantom_force:  { kind: 'afterimage_dash', sheet: 'shadow', tint: null, tStr: 0, count: 5, life: 0.52, sz: 114, shake: 6.6 },
     shadow_punch:   { kind: 'dash_burst', sheet: 'arcane', tint: '#7c3aed', tStr: 0.70, life: 0.38, sz: 90, shake: 4.4 },
-    hex:            { kind: 'impact_burst', sheet: 'arcane', tint: '#9333ea', tStr: 0.70, life: 0.46, sz: 98, shake: 4.6 },
-    shadow_ball:    { kind: 'orb_stream', sheet: 'arcane', tint: '#6d28d9', tStr: 0.72, count: 3, life: 0.48, sz: 92, shake: 5.2 },
+    hex:            { kind: 'impact_burst', sheet: 'shadow', tint: null, tStr: 0, life: 0.46, sz: 100, shake: 4.6 },
+    shadow_ball:    { kind: 'orb_stream', sheet: 'shadow', tint: null, tStr: 0, count: 3, life: 0.48, sz: 96, shake: 5.2 },
     astral_barrage: { kind: 'star_barrage', el: 0, tint: '#c084fc', tStr: 0.55, count: 12, life: 0.58, sz: 38, shake: 7.4 },
 
     // 龙 Dragon (6)
-    dragon_claw:    { kind: 'x_slash', sheet: 'slash', tint: '#6366f1', tStr: 0.65, life: 0.40, sz: 106, shake: 5.2 },
-    dragon_rush:    { kind: 'leap_slam', sheet: 'arcane', tint: '#4f46e5', tStr: 0.65, life: 0.50, sz: 118, shake: 7.4 },
-    outrage:        { kind: 'giga_spiral', sheet: 'fire', hitSheet: 'arcane', tint: '#f43f5e', tStr: 0.45, life: 0.56, sz: 122, shake: 8.4 },
+    dragon_claw:    { kind: 'x_slash', sheet: 'shadow', tint: '#818cf8', tStr: 0.26, life: 0.40, sz: 108, shake: 5.2 },
+    dragon_rush:    { kind: 'leap_slam', sheet: 'shadow', tint: '#6366f1', tStr: 0.28, life: 0.50, sz: 120, shake: 7.4 },
+    outrage:        { kind: 'giga_spiral', sheet: 'shadow', hitSheet: 'fire', tint: '#f43f5e', tStr: 0.22, life: 0.56, sz: 124, shake: 8.4 },
     twister:        { kind: 'storm_seq', sheet: 'arcane', tint: '#818cf8', tStr: 0.55, count: 3, life: 0.46, sz: 88, shake: 3.8 },
     dragon_pulse:   { kind: 'sonar_wave', el: 1, tint: '#6366f1', tStr: 0.62, count: 4, life: 0.50, sz: 94, shake: 5.6 },
     draco_meteor:   { kind: 'sky_drop_seq', el: 0, sheet: 'fire', count: 5, life: 0.62, sz: 116, shake: 8.8 },
 
     // 恶 Dark (8)
-    sucker_punch:   { kind: 'afterimage_dash', sheet: 'slash', tint: '#6b4c80', tStr: 0.72, count: 3, life: 0.34, sz: 92, shake: 5.0 },
+    sucker_punch:   { kind: 'afterimage_dash', sheet: 'shadow', tint: null, tStr: 0, count: 3, life: 0.34, sz: 94, shake: 5.0 },
     bite:           { kind: 'bite_fang', sheet: 'slash', tint: '#94a3b8', tStr: 0.45, life: 0.38, sz: 88, shake: 4.0 },
-    night_slash:    { kind: 'slash_seq', sheet: 'slash', tint: '#7c5c99', tStr: 0.70, life: 0.38, sz: 104, shake: 5.0 },
+    night_slash:    { kind: 'slash_seq', sheet: 'shadow', tint: null, tStr: 0, life: 0.38, sz: 106, shake: 5.0 },
     crunch:         { kind: 'bite_fang', sheet: 'slash', tint: '#a855f7', tStr: 0.55, life: 0.44, sz: 104, shake: 5.6 },
-    knock_off:      { kind: 'dash_burst', sheet: 'slash', tint: '#6b4c80', tStr: 0.68, life: 0.38, sz: 96, shake: 5.2 },
+    knock_off:      { kind: 'dash_burst', sheet: 'shadow', tint: null, tStr: 0, life: 0.38, sz: 98, shake: 5.2 },
     snarl:          { kind: 'sonar_wave', el: 1, tint: '#9333ea', tStr: 0.68, count: 4, life: 0.46, sz: 88, shake: 4.0 },
-    dark_pulse:     { kind: 'sonar_wave', el: 1, tint: '#581c87', tStr: 0.75, count: 4, life: 0.50, sz: 98, shake: 5.4 },
-    fiery_wrath:    { kind: 'storm_seq', sheet: 'fire', tint: '#9d174d', tStr: 0.55, count: 4, life: 0.56, sz: 112, shake: 6.8 },
+    dark_pulse:     { kind: 'sonar_wave', sheet: 'shadow', el: 1, tint: '#581c87', tStr: 0.45, count: 4, life: 0.50, sz: 98, shake: 5.4 },
+    fiery_wrath:    { kind: 'storm_seq', sheet: 'shadow', tint: '#f43f5e', tStr: 0.24, count: 4, life: 0.56, sz: 114, shake: 6.8 },
 
     // 钢 Steel (8)
     bullet_punch:   { kind: 'afterimage_dash', sheet: 'slash', tint: '#cbd5e1', tStr: 0.32, count: 3, life: 0.34, sz: 88, shake: 4.4 },
@@ -304,6 +313,7 @@
   Astral.MoveVfx = {
     drawFrame: drawFrame,
     drawElement: drawElement,
+    drawParticle: drawParticle,
     getSheet: function (k) { return SHEETS[k]; },
 
     getSpec: function (moveOrId, typeId, isCrit) {

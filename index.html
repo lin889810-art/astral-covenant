@@ -92,8 +92,7 @@
         <button id="btn-open-types" class="hud-chip">18属性</button>
         <button id="btn-open-guide" class="hud-chip">指南</button>
         <button id="btn-open-settings" class="hud-chip hud-chip-ico" title="设置"><img src="art/icons/ico_settings.png" alt="设置" /></button>
-        <button id="btn-open-debug" class="hud-chip">调试</button>
-      </div>
+</div>
     </header>
 
     <!-- 全屏 HD-2D 主舞台 -->
@@ -149,7 +148,6 @@
         <div id="plate-enemy" class="fighter-plate plate-right hidden">
           <div class="plate-types-row">
             <div id="pe-types" class="plate-types"></div>
-            <span id="pe-caught" class="caught-mark hidden">✦</span>
             <span id="pe-status" class="status-chip hidden"></span>
             <span id="pe-confuse" class="status-chip hidden"></span>
           </div>
@@ -335,7 +333,7 @@
           <div id="tab-dorm" class="tab-pane hidden">
             <div class="dorm-canvas-frame" id="dorm-canvas-drop">
               <canvas id="dorm-canvas" width="1280" height="440"></canvas>
-              <div class="dorm-overlay-tip">露台漫步 · 共享同家族经验 · 每 25 步唤醒新生结晶</div>
+              <div class="dorm-overlay-tip">全万界通用露台 · 漫步共享同家族经验 · 每 25 步唤醒新生结晶</div>
             </div>
             <div id="dorm-slots-grid" class="dorm-slots-grid"></div>
             <div class="dorm-roster-zone" id="dorm-roster-zone">
@@ -372,6 +370,7 @@
             <div class="events-filter-row" id="events-filter-row">
               <button class="hud-chip chip-on" data-evt-filter="all">全部</button>
               <button class="hud-chip" data-evt-filter="challenge">高难挑战</button>
+              <button class="hud-chip" data-evt-filter="arcade">游乐常驻</button>
               <button class="hud-chip" data-evt-filter="checkin">福利签到</button>
               <button class="hud-chip" data-evt-filter="limited">限时海域</button>
               <button class="hud-chip" data-evt-filter="buff">增益庆典</button>
@@ -413,6 +412,7 @@
   <div id="modal-contractor" class="modal-backdrop hidden"><div class="modal-glass modal-lg contractor-modal-box"><div id="contractor-modal-body"></div></div></div>
   <div id="modal-chapter" class="modal-backdrop hidden"><div class="modal-glass modal-md"><div id="chapter-body"></div></div></div>
   <div id="modal-codex-detail" class="modal-backdrop hidden"><div class="modal-glass modal-codex-card"><div id="codex-detail-body"></div></div></div>
+  <div id="modal-arcade" class="modal-backdrop hidden"><div class="modal-glass modal-arcade-shell"><div id="arcade-body"></div></div></div>
   <div id="modal-new-codex" class="modal-backdrop hidden"><div class="modal-glass modal-sm"><div id="new-codex-body"></div></div></div>
   <div id="modal-item-target" class="modal-backdrop hidden"><div class="modal-glass modal-sm"><div id="item-target-body"></div></div></div>
   <div id="modal-confirm" class="modal-backdrop hidden">
@@ -487,23 +487,15 @@
     </div>
   </div>
 
-  <div id="modal-debug" class="modal-backdrop hidden">
-    <div class="modal-glass modal-sm">
-      <div class="modal-head"><h3>测试工具</h3><button id="btn-close-debug" class="icon-close">✕</button></div>
-      <div class="debug-grid">
-        <button id="dbg-shiny" class="btn-astral btn-gold">★ 下次必闪光</button>
-        <button id="dbg-coins" class="btn-astral btn-glass">+50,000 星币</button>
-        <button id="dbg-items" class="btn-astral btn-glass">补满道具</button>
-        <button id="dbg-crystals" class="btn-astral btn-glass">解锁全结晶</button>
-        <button id="dbg-dex" class="btn-astral btn-glass">点亮全图鉴</button>
-        <button id="dbg-offline" class="btn-astral btn-glass">模拟 1 小时离线</button>
-        <button id="dbg-boss" class="btn-astral btn-glass">直达地域镇灵使</button>
-        <button id="dbg-contractor" class="btn-astral btn-cyan">遭遇对方契约师</button>
-        <button id="dbg-chest" class="btn-astral btn-gold">发现星海宝箱</button>
-        <button id="dbg-zone-shift" class="btn-astral btn-cyan">跃迁探索区域</button>
-        <button id="dbg-raid-catch" class="btn-astral btn-gold">远神挑战必捕</button>
-        <button id="dbg-status-demo" class="btn-astral btn-cyan">测试异常特效</button>
-      </div>
+  <div id="modal-world-starter" class="modal-backdrop hidden">
+    <div class="modal-glass modal-lg">
+      <div id="world-starter-body"></div>
+    </div>
+  </div>
+
+  <div id="modal-raid-prep" class="modal-backdrop hidden">
+    <div class="modal-glass modal-lg">
+      <div id="raid-prep-body"></div>
     </div>
   </div>
 
@@ -511,11 +503,13 @@
   <script src="src/core/config.js"></script>
   <script src="src/data/types_moves.js"></script>
   <script src="src/data/world_azure.js"></script>
+  <script src="src/data/world_shinobi.js"></script>
   <script src="src/engine/store.js"></script>
   <script src="src/engine/move_vfx.js"></script>
   <script src="src/engine/stage.js"></script>
   <script src="src/engine/combat.js"></script>
   <script src="src/ui/starchart.js"></script>
+  <script src="src/ui/arcade.js"></script>
   <script src="src/ui/app.js"></script>
 </body>
 </html>

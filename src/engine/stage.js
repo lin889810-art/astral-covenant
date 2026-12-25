@@ -153,6 +153,24 @@
     particles.push(Object.assign({ life: 0.6, age: 0, ax: 0, ay: 0, size: 2, color: '#5ce6ff' }, p));
   }
 
+  function particleSpriteForType(typeId, isCrit, i) {
+    if (isCrit && i % 3 === 0) return 0;
+    switch (typeId) {
+      case 'fire': return i % 4 === 0 ? 0 : 4;
+      case 'ice':
+      case 'water': return 3;
+      case 'fairy':
+      case 'psychic': return i % 4 === 0 ? 0 : 2;
+      case 'ghost':
+      case 'dark':
+      case 'poison': return 5;
+      case 'electric': return 0;
+      case 'steel':
+      case 'normal': return 1;
+      default: return i % 2 === 0 ? 1 : 0;
+    }
+  }
+
   // 5×7 原生高清像素点阵字模（在 1280×720 物理像素坐标系下锐利绘制，杜绝缩放模糊）
   const PIXEL_FONT = {
     '0': ['01110','10001','10011','10101','11001','10001','01110'],
@@ -657,6 +675,8 @@
         spawnParticle({
           x: tx, y: ty, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 14,
           ay: 56, size: i % 3 === 0 ? 3 : 2,
+          spriteIdx: particleSpriteForType(typeId, isCrit, i),
+          spriteSize: i % 3 === 0 ? 14 : 10,
           color: (isCrit && i % 2 === 0) ? '#ffd94a' : (spec ? (i % 2 === 0 ? spec.c1 : spec.c2) : t.fx), life: 0.44
         });
       }
@@ -667,7 +687,7 @@
     },
     emitRaidSendOutBursts: function () {
       const an = this.getRaidAnchors();
-      Astral.state.team.forEach(function (m, idx) {
+      Astral.getRaidTeam().forEach(function (m, idx) {
         const slot = an.allySlots[idx];
         if (!slot) return;
         for (let i = 0; i < 10; i++) {
@@ -732,6 +752,8 @@
         spawnParticle({
           x: tx, y: ty, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 16,
           ay: 62, size: i % 3 === 0 ? 4 : 2,
+          spriteIdx: particleSpriteForType(typeId, isCrit, i),
+          spriteSize: i % 3 === 0 ? 16 : 11,
           color: (isCrit && i % 2 === 0) ? '#ffd94a' : (spec ? (i % 2 === 0 ? spec.c1 : spec.c2) : t.fx), life: 0.50
         });
       }
@@ -757,7 +779,7 @@
         const ran = this.getRaidAnchors();
         const sl = ran.allySlots[target.raidSlotIdx] || ran.allySlots[0];
         cx = sl.x; footY = sl.footY;
-        const m = Astral.state.team[target.raidSlotIdx];
+        const m = Astral.getRaidTeam()[target.raidSlotIdx];
         offObj = (m && Astral.runtime.raidState && Astral.runtime.raidState.allyOffsets) ? Astral.runtime.raidState.allyOffsets[m.uid] : null;
       } else {
         const an = this.getBattleAnchors();
@@ -805,7 +827,7 @@
         const ran = this.getRaidAnchors();
         const sl = ran.allySlots[target.raidSlotIdx] || ran.allySlots[0];
         cx = sl.x; footY = sl.footY;
-        const m = Astral.state.team[target.raidSlotIdx];
+        const m = Astral.getRaidTeam()[target.raidSlotIdx];
         offObj = (m && Astral.runtime.raidState && Astral.runtime.raidState.allyOffsets) ? Astral.runtime.raidState.allyOffsets[m.uid] : null;
       } else {
         const an = this.getBattleAnchors();
@@ -878,7 +900,10 @@
         const a = (Math.PI * 2 * i) / (isShiny ? 32 : 18);
         spawnParticle({
           x: cx, y: 242, vx: Math.cos(a) * 74, vy: Math.sin(a) * 48 - 22,
-          ay: 45, size: isShiny ? 4 : 3, color: isShiny ? '#ffd966' : '#5ce6ff', life: 0.72
+          ay: 45, size: isShiny ? 4 : 3,
+          spriteIdx: isShiny ? 0 : 1,
+          spriteSize: isShiny ? 15 : 12,
+          color: isShiny ? '#ffd966' : '#5ce6ff', life: 0.72
         });
       }
     },
@@ -895,6 +920,51 @@
           vy: -38 - Math.random() * 32,
           ay: 0, size: i % 2 === 0 ? 3 : 2,
           color: i % 3 === 0 ? '#ffffff' : '#5ce6ff', life: 0.42
+        });
+      }
+    },
+    emitDefeatRecallFx: function (isPlayer) {
+      const an = this.getBattleAnchors();
+      const cx = isPlayer ? an.pX : an.eX;
+      const cy = an.footY - Math.round(36 * an.spriteScale);
+      const edgeX = isPlayer ? Math.max(8, cx - 102) : Math.min(LW - 8, cx + 102);
+      const col = isPlayer ? '#7eeeff' : '#ff8fb8';
+      effects.push({ kind: 'recall_beam', sx: cx, sy: cy, tx: edgeX, ty: 204, color: col, age: 0, life: 0.58 });
+      effects.push({ kind: 'ring', x: cx, y: an.footY - 6, r0: 8, r1: 44 * an.spriteScale, color: col, age: 0, life: 0.42 });
+      for (let i = 0; i < 24; i++) {
+        spawnParticle({
+          x: cx + (Math.random() - 0.5) * 34 * an.spriteScale,
+          y: an.footY - Math.random() * 68 * an.spriteScale,
+          vx: (Math.random() - 0.5) * 28,
+          vy: -18 - Math.random() * 24,
+          ay: 0,
+          size: i % 3 === 0 ? 4 : (i % 2 === 0 ? 3 : 2),
+          spriteIdx: isPlayer ? (i % 3 === 0 ? 7 : 1) : 2,
+          spriteSize: i % 3 === 0 ? 15 : 11,
+          color: i % 3 === 0 ? '#ffffff' : col,
+          life: 0.56 + Math.random() * 0.16,
+          homing: { tx: edgeX, ty: 204, pull: 16, swirl: (Math.random() < 0.5 ? 1 : -1) * 18 }
+        });
+      }
+    },
+    emitRaidAllyRecallFx: function (sx, sFootY) {
+      const edgeX = Math.max(8, sx - 96);
+      const cy = sFootY - 30;
+      const col = '#7eeeff';
+      effects.push({ kind: 'recall_beam', sx: sx, sy: cy, tx: edgeX, ty: 196, color: col, age: 0, life: 0.54 });
+      for (let i = 0; i < 16; i++) {
+        spawnParticle({
+          x: sx + (Math.random() - 0.5) * 24,
+          y: sFootY - Math.random() * 52,
+          vx: (Math.random() - 0.5) * 22,
+          vy: -16 - Math.random() * 18,
+          ay: 0,
+          size: i % 2 === 0 ? 3 : 2,
+          spriteIdx: i % 3 === 0 ? 7 : 1,
+          spriteSize: i % 2 === 0 ? 13 : 10,
+          color: i % 3 === 0 ? '#ffffff' : col,
+          life: 0.48 + Math.random() * 0.14,
+          homing: { tx: edgeX, ty: 196, pull: 17, swirl: (Math.random() < 0.5 ? 1 : -1) * 16 }
         });
       }
     },
@@ -1019,7 +1089,8 @@
         const rs = rt.raidState;
         const ran = this.getRaidAnchors();
         // 衰减偏移与受击闪白/染色/颤抖
-        Astral.state.team.forEach(function (m) {
+        const rTeam = Astral.getRaidTeam();
+        rTeam.forEach(function (m) {
           const o = rs.allyOffsets && rs.allyOffsets[m.uid];
           if (o) {
             o.x *= Math.pow(0.02, dt);
@@ -1038,7 +1109,7 @@
         // 画家顺序：先绘制后排 (index 3..5)，再绘制前排 (index 0..2)
         const drawOrder = [3, 4, 5, 0, 1, 2];
         drawOrder.forEach(function (idx) {
-          const m = Astral.state.team[idx];
+          const m = rTeam[idx];
           const slot = ran.allySlots[idx];
           if (!m || !slot) return;
           const alive = m.hp > 0;
@@ -1047,12 +1118,40 @@
           const ps = Astral.CUSTOM_SPRITES[m.speciesId];
           const baseSz = ps ? (ps.stageSize || 90) : 76;
           const sz = Math.round(baseSz * slot.scale);
-          const bob = alive ? Math.sin(timeSec * 2.4 + idx * 0.9) * -1.2 : 0;
+          if (!alive) {
+            const rec = rs.allyRecallAnims && rs.allyRecallAnims[m.uid];
+            if (!rec || rec.done) return;
+            if (rec.hpWait > 0) {
+              drawMaidenOnStage(ctx, m.speciesId, m.isShiny, slot.x + o.x + shX, slot.footY, sz, {
+                showRing: true, ringDir: idx % 2 === 0 ? 1 : -1,
+                flash: o.flash, tintAlpha: Math.max(o.tintAlpha || 0, 0.16), tintColor: '#b7c9ff'
+              });
+            } else if (rec.progress < 0.34) {
+              const u = rec.progress / 0.34;
+              const kShX = rec.progress < 0.16 ? Math.sin(timeSec * 68 + idx) * 3.2 * (1 - rec.progress / 0.16) : 0;
+              drawMaidenOnStage(ctx, m.speciesId, m.isShiny, slot.x + kShX, slot.footY + Math.pow(u, 1.5) * 9, sz, {
+                showRing: rec.progress < 0.20, ringDir: idx % 2 === 0 ? 1 : -1,
+                flash: rec.progress < 0.10 ? 0.55 : 0, tintAlpha: u * 0.36, tintColor: '#b7c9ff'
+              });
+            } else {
+              const u = (rec.progress - 0.34) / 0.66;
+              const ease = Math.pow(u, 1.8);
+              const edgeX = Math.max(8, slot.x - 96);
+              const pullX = slot.x + (edgeX - slot.x) * ease * 0.55;
+              const pullY = (slot.footY + 9) + (196 - (slot.footY + 9)) * ease * 0.35;
+              drawMaidenOnStage(ctx, m.speciesId, m.isShiny, pullX, pullY, sz, {
+                showRing: false, scale: Math.max(0.10, 1 - ease * 0.90),
+                alpha: Math.max(0, 1 - Math.pow(u, 1.6) * 1.05), flash: Math.min(1, u * 1.6)
+              });
+            }
+            return;
+          }
+          const bob = Math.sin(timeSec * 2.4 + idx * 0.9) * -1.2;
           drawMaidenOnStage(ctx, m.speciesId, m.isShiny, slot.x + o.x + shX, slot.footY + bob, sz, {
-            showRing: alive, ringDir: idx % 2 === 0 ? 1 : -1,
-            flash: o.flash, tintAlpha: o.tintAlpha, tintColor: o.tintColor, alpha: alive ? 1 : 0.25
+            showRing: true, ringDir: idx % 2 === 0 ? 1 : -1,
+            flash: o.flash, tintAlpha: o.tintAlpha, tintColor: o.tintColor, alpha: 1
           });
-          if (alive) drawStatusOverlay(ctx, m, slot.x + o.x + shX, slot.footY + bob, sz);
+          drawStatusOverlay(ctx, m, slot.x + o.x + shX, slot.footY + bob, sz);
         });
 
         // 绘制右侧 Lv.100 远神（压迫感神域光晕 + 放大尺寸）
@@ -1204,6 +1303,28 @@
               const fIdx = Math.min(3, Math.floor(p * 4));
               Astral.MoveVfx.drawFrame(ctx, 'thunder', fIdx, 0, ef.x, ef.y, 72, {});
             }
+          } else if (ef.kind === 'recall_beam') {
+            const flare = p < 0.24 ? (p / 0.24) : (p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1);
+            ctx.globalAlpha = Math.max(0, flare * 0.92);
+            const dx = ef.sx - ef.tx, dy = ef.sy - ef.ty;
+            const len = Math.max(1, Math.hypot(dx, dy));
+            const nx = -dy / len, ny = dx / len;
+            const wNear = 2.5 * flare, wFar = 22 * flare;
+            const bg = ctx.createLinearGradient(ef.tx, ef.ty, ef.sx, ef.sy);
+            bg.addColorStop(0, '#ffffff');
+            bg.addColorStop(0.32, ef.color);
+            bg.addColorStop(1, 'rgba(255,255,255,0.08)');
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.moveTo(ef.tx + nx * wNear, ef.ty + ny * wNear);
+            ctx.lineTo(ef.sx + nx * wFar, ef.sy + ny * wFar);
+            ctx.lineTo(ef.sx - nx * wFar, ef.sy - ny * wFar);
+            ctx.lineTo(ef.tx - nx * wNear, ef.ty - ny * wNear);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(1, 3 * flare);
+            ctx.beginPath(); ctx.moveTo(ef.tx, ef.ty); ctx.lineTo(ef.sx, ef.sy); ctx.stroke();
           } else if (ef.kind === 'slash') {
             ctx.globalAlpha = 1 - p;
             ctx.strokeStyle = ef.color; ctx.lineWidth = Math.max(1, 5 * (1 - p));
@@ -1241,8 +1362,10 @@
             p.x += p.vx * dt; p.y += p.vy * dt;
             ctx.globalAlpha = 1 - p.age / p.life;
           }
-          ctx.fillStyle = p.color;
-          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+          if (p.spriteIdx === undefined || !(Astral.MoveVfx && Astral.MoveVfx.drawParticle && Astral.MoveVfx.drawParticle(ctx, p.spriteIdx, p.x, p.y, p.spriteSize || (p.size * 4), {}))) {
+            ctx.fillStyle = p.color;
+            ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+          }
         }
         ctx.globalAlpha = 1;
         ctx.restore();
@@ -1287,10 +1410,34 @@
       // 巡航行走时主角少女微幅弹跳
       const travelBob = rt.phase === 'travel' ? Math.abs(Math.sin(timeSec * 6.5)) * -4 : Math.sin(timeSec * 2.2) * -1.5;
 
-      // 绘制我方主战少女（支持收回光束 → 投射星光球 → 弹性登场）
+      // 绘制我方主战少女（支持阵亡下沉收回 → 投射星光球 → 弹性登场）
       const pFighter = Astral.getDisplayFighter ? Astral.getDisplayFighter() : Astral.state.team[0];
       const sw = rt.switchAnim;
-      if (sw && sw.side === 'player') {
+      const fr = rt.phase === 'faint_recall' ? rt.faintRecallState : null;
+      if (fr && fr.side === 'player') {
+        const pr = Math.max(0, Math.min(1, fr.progress));
+        const edgeX = Math.max(10, pX - 102);
+        const fSp = Astral.CUSTOM_SPRITES[fr.speciesId];
+        const fSz = Math.round((fSp ? (fSp.stageSize || 90) : 76) * spScale);
+        if (pr < 0.34) {
+          const u = pr / 0.34;
+          const shX = pr < 0.16 ? Math.sin(timeSec * 68) * 3.5 * (1 - pr / 0.16) : 0;
+          const dropY = Math.pow(u, 1.5) * 11;
+          drawMaidenOnStage(ctx, fr.speciesId, fr.isShiny, pX + shX, footY + dropY, fSz, {
+            showRing: pr < 0.22, ringDir: 1,
+            flash: pr < 0.12 ? 0.55 : 0, tintAlpha: u * 0.35, tintColor: '#b7c9ff'
+          });
+        } else {
+          const u = (pr - 0.34) / 0.66;
+          const ease = Math.pow(u, 1.8);
+          const pullX = pX + (edgeX - pX) * ease * 0.58;
+          const pullY = (footY + 11) + (208 - (footY + 11)) * ease * 0.36;
+          drawMaidenOnStage(ctx, fr.speciesId, fr.isShiny, pullX, pullY, fSz, {
+            showRing: false, scale: Math.max(0.10, 1 - ease * 0.90),
+            alpha: Math.max(0, 1 - Math.pow(u, 1.6) * 1.05), flash: Math.min(1, u * 1.6)
+          });
+        }
+      } else if (sw && sw.side === 'player') {
         const pr = Math.max(0, Math.min(1, sw.progress));
         const edgeX = Math.max(10, pX - 102);
         if (sw.hasRecall && pr < 0.44) {
@@ -1606,6 +1753,29 @@
         }
       } else if (rt.phase === 'contractor_vs') {
         // VS 亮相过场期间暂不显示敌方精灵，退出后由敌方派出动画接管
+      } else if (fr && fr.side === 'enemy') {
+        const pr = Math.max(0, Math.min(1, fr.progress));
+        const edgeX = Math.min(LW - 10, eX + 102);
+        const fSp = Astral.CUSTOM_SPRITES[fr.speciesId];
+        const fSz = Math.round((fSp ? (fSp.stageSize || 90) : 76) * spScale);
+        if (pr < 0.34) {
+          const u = pr / 0.34;
+          const shX = pr < 0.16 ? Math.sin(timeSec * 68) * 3.5 * (1 - pr / 0.16) : 0;
+          const dropY = Math.pow(u, 1.5) * 11;
+          drawMaidenOnStage(ctx, fr.speciesId, fr.isShiny, eX + shX, footY + dropY, fSz, {
+            showRing: pr < 0.22, ringDir: -1,
+            flash: pr < 0.12 ? 0.55 : 0, tintAlpha: u * 0.35, tintColor: '#ff9ec4', flipX: true
+          });
+        } else {
+          const u = (pr - 0.34) / 0.66;
+          const ease = Math.pow(u, 1.8);
+          const pullX = eX + (edgeX - eX) * ease * 0.58;
+          const pullY = (footY + 11) + (208 - (footY + 11)) * ease * 0.36;
+          drawMaidenOnStage(ctx, fr.speciesId, fr.isShiny, pullX, pullY, fSz, {
+            showRing: false, scale: Math.max(0.10, 1 - ease * 0.90),
+            alpha: Math.max(0, 1 - Math.pow(u, 1.6) * 1.05), flash: Math.min(1, u * 1.6), flipX: true
+          });
+        }
       } else if (sw && sw.side === 'enemy' && rt.enemy) {
         const pr = Math.max(0, Math.min(1, sw.progress));
         const edgeX = Math.min(LW - 10, eX + 102);
@@ -1687,6 +1857,28 @@
             const fIdx = Math.min(3, Math.floor(p * 4));
             Astral.MoveVfx.drawFrame(ctx, 'thunder', fIdx, 0, ef.x, ef.y, 90, {});
           }
+        } else if (ef.kind === 'recall_beam') {
+          const flare = p < 0.24 ? (p / 0.24) : (p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1);
+          ctx.globalAlpha = Math.max(0, flare * 0.92);
+          const dx = ef.sx - ef.tx, dy = ef.sy - ef.ty;
+          const len = Math.max(1, Math.hypot(dx, dy));
+          const nx = -dy / len, ny = dx / len;
+          const wNear = 2.5 * flare, wFar = 22 * flare;
+          const bg = ctx.createLinearGradient(ef.tx, ef.ty, ef.sx, ef.sy);
+          bg.addColorStop(0, '#ffffff');
+          bg.addColorStop(0.32, ef.color);
+          bg.addColorStop(1, 'rgba(255,255,255,0.08)');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.moveTo(ef.tx + nx * wNear, ef.ty + ny * wNear);
+          ctx.lineTo(ef.sx + nx * wFar, ef.sy + ny * wFar);
+          ctx.lineTo(ef.sx - nx * wFar, ef.sy - ny * wFar);
+          ctx.lineTo(ef.tx - nx * wNear, ef.ty - ny * wNear);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = Math.max(1, 3 * flare);
+          ctx.beginPath(); ctx.moveTo(ef.tx, ef.ty); ctx.lineTo(ef.sx, ef.sy); ctx.stroke();
         } else if (ef.kind === 'slash') {
           ctx.globalAlpha = 1 - p;
           ctx.strokeStyle = ef.color;
@@ -1745,8 +1937,10 @@
           p.x += p.vx * dt; p.y += p.vy * dt;
           ctx.globalAlpha = 1 - p.age / p.life;
         }
-        ctx.fillStyle = p.color;
-        ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        if (p.spriteIdx === undefined || !(Astral.MoveVfx && Astral.MoveVfx.drawParticle && Astral.MoveVfx.drawParticle(ctx, p.spriteIdx, p.x, p.y, p.spriteSize || (p.size * 4), {}))) {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        }
       }
       ctx.globalAlpha = 1;
 
@@ -1812,7 +2006,7 @@
           a.tx = 72 + Math.random() * (DLW - 144);
           a.walking = true;
         }
-        const m = Astral.findOwnedByUid(a.uid);
+        const m = Astral.findMaidenForDorm ? Astral.findMaidenForDorm(a.uid) : Astral.findOwnedByUid(a.uid);
         if (!m) return;
         drawMaidenOnStage(ctx, m.speciesId, m.isShiny, a.x, a.y, 72, {
           flipX: a.facing < 0, walk: a.walking, dorm: !a.walking
