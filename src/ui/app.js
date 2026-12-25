@@ -659,7 +659,7 @@
       center: '星光补给泉休整恢复', boss_intro: '镇灵使试炼开始！',
       gauntlet_restart: '冠位连战重整 · 返回第一殿起点'
     };
-    if (rt.phase === 'contractor_vs') {
+    if (rt.phase === 'contractor_vs' || rt.phase === 'wipeout_transition') {
       banner.classList.add('hidden');
     } else if (rt.phase === 'wild_appear' && rt.enemy) {
       bTxt.textContent = rt.enemy.isShiny
@@ -1257,6 +1257,7 @@
       : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2.5 14.9 8.7 21.7 9.6 16.7 14.3 18 21 12 17.7 6 21 7.3 14.3 2.3 9.6 9.1 8.7 12 2.5"/></svg>';
     const trashSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>';
 
+    const zoomIconSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
     const body = document.getElementById('profile-body');
     body.innerHTML =
       '<div class="prof-header">' +
@@ -1272,8 +1273,9 @@
       '</div>' +
       '<div class="prof-scroll-body">' +
         '<div class="prof-hero">' +
-          '<div class="prof-portrait' + (m.isShiny ? ' is-shiny' : '') + '">' +
+          '<div class="prof-portrait is-zoomable' + (m.isShiny ? ' is-shiny' : '') + '" id="btn-prof-portrait-zoom" title="点击查看角色整体高清大图">' +
             (inDorm ? '<span class="prof-dorm-pill">后宅中</span>' : '') +
+            '<span class="portrait-zoom-hint" aria-hidden="true">' + zoomIconSvg + '</span>' +
             '<img class="prof-portrait-img" src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" />' +
             '<button type="button" class="prof-loc-pill' + (inTeam ? ' is-team' : '') + '" id="btn-prof-loc-toggle" title="' + (inTeam ? '点击下阵归档' : '点击上阵出战') + '">' + (inTeam ? '出战中' : '档案库') + '</button>' +
             '<button type="button" class="prof-trash-btn" id="btn-prof-release" title="解除契约">' + trashSvg + '</button>' +
@@ -1340,7 +1342,16 @@
       Astral.refreshHud();
     };
     document.getElementById('btn-prof-toggle-team').addEventListener('click', handleToggleTeam);
-    document.getElementById('btn-prof-loc-toggle').addEventListener('click', handleToggleTeam);
+    document.getElementById('btn-prof-loc-toggle').addEventListener('click', function (e) {
+      e.stopPropagation();
+      handleToggleTeam();
+    });
+    const profZoomEl = document.getElementById('btn-prof-portrait-zoom');
+    if (profZoomEl) {
+      profZoomEl.addEventListener('click', function () {
+        if (Astral.openHdPortraitModal) Astral.openHdPortraitModal(m.speciesId, !!m.isShiny, { canToggleShiny: false, level: m.level });
+      });
+    }
 
     document.getElementById('btn-prof-toggle-fav').addEventListener('click', function () {
       if (!isLiveOwned) { Astral.toast('跨世界查看中，暂不可变更收藏状态', 'warn'); return; }
@@ -1350,7 +1361,8 @@
       if (Astral.runtime.activeTab === 'squad') Astral.renderSquadView();
     });
 
-    document.getElementById('btn-prof-release').addEventListener('click', function () {
+    document.getElementById('btn-prof-release').addEventListener('click', function (e) {
+      e.stopPropagation();
       if (!isLiveOwned) { Astral.toast('跨世界查看中，无法在此解除契约', 'warn'); return; }
       if (m.isFavorite) {
         Astral.toast('已收藏的少女无法解除契约，请先取消星标', 'warn');
@@ -1853,8 +1865,9 @@
       '</div>' +
       '<div class="cdex-scroll-body">' +
         '<div class="cdex-hero">' +
-          '<div class="cdex-portrait' + (isShiny ? ' is-shiny' : '') + '">' +
+          '<div class="cdex-portrait' + (caught ? ' is-zoomable' : '') + (isShiny ? ' is-shiny' : '') + '" id="btn-cdex-portrait-zoom" title="' + (caught ? '点击查看角色整体高清大图' : '尚未收录该少女') + '">' +
             (caught ? '<img class="cdex-caught-mark" src="art/icons/ico_grimoire.png" alt="" />' : '') +
+            (caught ? '<span class="portrait-zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></span>' : '') +
             '<img class="cdex-portrait-img" src="' + Astral.getSpriteUrl(sp.id, isShiny) + '" alt="" style="' + (caught ? '' : 'filter:brightness(0.18);') + '" />' +
             '<button type="button" class="cdex-shiny-btn' + (isShiny ? ' is-shiny' : '') + '" id="btn-toggle-dex-shiny" title="切换常规 / ★星辉闪光预览">' + sparkleSvg + '</button>' +
           '</div>' +
@@ -1902,9 +1915,20 @@
     document.getElementById('btn-close-cdex').addEventListener('click', function () {
       modal.classList.add('hidden');
     });
-    document.getElementById('btn-toggle-dex-shiny').addEventListener('click', function () {
+    document.getElementById('btn-toggle-dex-shiny').addEventListener('click', function (e) {
+      e.stopPropagation();
       Astral.openCodexDetail(speciesId, !isShiny);
     });
+    const cdexZoomEl = document.getElementById('btn-cdex-portrait-zoom');
+    if (cdexZoomEl) {
+      cdexZoomEl.addEventListener('click', function () {
+        if (!caught) {
+          Astral.toast('尚未收录该少女，缔结契约后即可查看高清大图', 'info');
+          return;
+        }
+        if (Astral.openHdPortraitModal) Astral.openHdPortraitModal(sp.id, !!isShiny, { canToggleShiny: true });
+      });
+    }
     document.getElementById('btn-cdex-moves-toggle').addEventListener('click', function () {
       Astral.runtime.codexMovesOpen = !Astral.runtime.codexMovesOpen;
       Astral.openCodexDetail(speciesId, isShiny);
@@ -2487,6 +2511,11 @@
       const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden');
       Astral.toast('已切换异常测试：' + Astral.STATUS_META[st].name + ' + 混乱', 'info');
     });
+    onDbg('dbg-wipeout', function () {
+      const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden');
+      if (Astral.switchTab) Astral.switchTab('voyage');
+      if (Astral.triggerWipeoutTransition) Astral.triggerWipeoutTransition();
+    });
 
     window.addEventListener('resize', function () {
       lastStageSizeKey = '';
@@ -2562,6 +2591,125 @@
         if (Astral.runtime.activeTab === 'map') Astral.renderStarChart();
       });
     }
+  };
+
+  // ---------------- 角色整体高清大图展示灯箱 ----------------
+  let hdEscBound = false;
+  Astral.openHdPortraitModal = function (speciesId, isShiny, opts) {
+    opts = opts || {};
+    const modal = document.getElementById('modal-hd-portrait');
+    const body = document.getElementById('hd-portrait-body');
+    const dialog = document.getElementById('hd-portrait-dialog');
+    if (!modal || !body || !dialog) return;
+
+    const sp = Astral.getSpecies(speciesId);
+    const pType = Astral.TYPES[(sp.types && sp.types[0]) || 'normal'] || Astral.TYPES.normal;
+    const rarMeta = Astral.RARITY_META[sp.rarity || 1] || Astral.RARITY_META[1];
+    const noText = 'No.' + (sp.id >= 1000 ? String(sp.id) : String(sp.id).padStart(3, '0'));
+    const hasHd = !!(Astral.HD_PORTRAITS && Astral.HD_PORTRAITS[speciesId]);
+    const canToggleShiny = !!opts.canToggleShiny;
+
+    let curShiny = !!isShiny;
+    let viewMode = (opts.preferredMode === 'pixel' || !hasHd || curShiny) ? 'pixel' : 'hd';
+    const zoomSteps = [1, 1.4, 1.8];
+    let zoomIdx = 0;
+
+    dialog.style.setProperty('--hd-accent', pType.color || '#5ce6ff');
+
+    function closeHd() {
+      modal.classList.add('hidden');
+    }
+
+    function renderHd() {
+      const useHd = hasHd && viewMode === 'hd' && !curShiny;
+      const imgUrl = useHd ? Astral.HD_PORTRAITS[speciesId] : Astral.getSpriteUrl(speciesId, curShiny);
+      const zoom = zoomSteps[zoomIdx];
+      const modeBadge = useHd
+        ? '高清立绘大图 · 512px'
+        : (curShiny ? '★ 星辉闪光 · 动态像素' : '动态像素立绘');
+
+      body.innerHTML =
+        '<div class="hd-portrait-head">' +
+          '<div class="hd-portrait-title-group">' +
+            '<span class="hd-portrait-no">' + noText + '</span>' +
+            '<h3 class="hd-portrait-name' + (curShiny ? ' is-shiny' : '') + '">' + Astral.formatMaidenName(sp, curShiny) + '</h3>' +
+            (opts.level ? ('<span class="hd-portrait-lv">Lv.' + opts.level + '</span>') : '') +
+            typePillsHtml(sp.types) +
+            '<span class="prof-rarity-pill" style="color:' + rarMeta.color + ';border-color:' + rarMeta.color + ';">' + (rarMeta.symbol || '◆') + ' ' + rarMeta.name + '</span>' +
+          '</div>' +
+          '<button type="button" class="prof-close-btn" id="btn-close-hd-portrait" aria-label="关闭">✕</button>' +
+        '</div>' +
+        '<div class="hd-portrait-stage">' +
+          '<img class="hd-portrait-img' + (useHd ? '' : ' is-pixel') + (zoom > 1 ? ' is-zoomed' : '') + '" id="hd-portrait-img" src="' + imgUrl + '" alt="' + sp.name + '" style="transform:scale(' + zoom + ');" />' +
+          '<span class="hd-portrait-mode-pill">' + modeBadge + '</span>' +
+        '</div>' +
+        '<div class="hd-portrait-controls">' +
+          '<div class="hd-ctrl-group">' +
+            (hasHd
+              ? ('<button type="button" class="hd-ctrl-btn' + (useHd ? ' active' : '') + '" id="btn-hd-mode-hd">高清大图</button>' +
+                 '<button type="button" class="hd-ctrl-btn' + (!useHd ? ' active' : '') + '" id="btn-hd-mode-px">像素动态</button>')
+              : '<span class="small-muted">当前角色暂无独立高清大图，已展示放大动态像素</span>') +
+            (canToggleShiny
+              ? ('<button type="button" class="hd-ctrl-btn is-shiny' + (curShiny ? ' active' : '') + '" id="btn-hd-toggle-shiny">★ 星辉闪光</button>')
+              : '') +
+          '</div>' +
+          '<div class="hd-ctrl-group">' +
+            '<button type="button" class="hd-ctrl-btn" id="btn-hd-zoom-out" title="缩小">−</button>' +
+            '<button type="button" class="hd-ctrl-btn" id="btn-hd-zoom-reset" title="重置缩放"><span class="hd-zoom-val">' + Math.round(zoom * 100) + '%</span></button>' +
+            '<button type="button" class="hd-ctrl-btn" id="btn-hd-zoom-in" title="放大">＋</button>' +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('btn-close-hd-portrait').addEventListener('click', closeHd);
+      document.getElementById('hd-portrait-img').addEventListener('click', function () {
+        zoomIdx = (zoomIdx + 1) % zoomSteps.length;
+        renderHd();
+      });
+      const bHd = document.getElementById('btn-hd-mode-hd');
+      if (bHd) bHd.addEventListener('click', function () {
+        viewMode = 'hd';
+        curShiny = false;
+        renderHd();
+      });
+      const bPx = document.getElementById('btn-hd-mode-px');
+      if (bPx) bPx.addEventListener('click', function () {
+        viewMode = 'pixel';
+        renderHd();
+      });
+      const bSh = document.getElementById('btn-hd-toggle-shiny');
+      if (bSh) bSh.addEventListener('click', function () {
+        curShiny = !curShiny;
+        viewMode = curShiny ? 'pixel' : (hasHd ? 'hd' : 'pixel');
+        renderHd();
+      });
+      document.getElementById('btn-hd-zoom-out').addEventListener('click', function () {
+        zoomIdx = Math.max(0, zoomIdx - 1);
+        renderHd();
+      });
+      document.getElementById('btn-hd-zoom-reset').addEventListener('click', function () {
+        zoomIdx = 0;
+        renderHd();
+      });
+      document.getElementById('btn-hd-zoom-in').addEventListener('click', function () {
+        zoomIdx = Math.min(zoomSteps.length - 1, zoomIdx + 1);
+        renderHd();
+      });
+    }
+
+    modal.onclick = function (e) {
+      if (e.target === modal) closeHd();
+    };
+    if (!hdEscBound) {
+      hdEscBound = true;
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+          modal.classList.add('hidden');
+        }
+      });
+    }
+
+    renderHd();
+    modal.classList.remove('hidden');
   };
 
   // ---------------- Boss 挑战活动：队伍整备界面（仅限已通关/联通世界角色 + 一键推荐） ----------------

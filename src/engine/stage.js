@@ -1964,6 +1964,137 @@
       }
       ctx.globalAlpha = 1;
       ctx.restore();
+      this.renderWipeoutTransition();
+    },
+
+    renderWipeoutTransition: function () {
+      const cv = document.getElementById('wipeout-transition-canvas');
+      if (!cv) return;
+      const anim = Astral.runtime && Astral.runtime.wipeoutAnim;
+      if (!anim) {
+        if (!cv.classList.contains('hidden')) cv.classList.add('hidden');
+        return;
+      }
+      if (cv.classList.contains('hidden')) cv.classList.remove('hidden');
+      const w = Math.max(1, Math.round(cv.clientWidth || 640));
+      const h = Math.max(1, Math.round(cv.clientHeight || 360));
+      if (cv.width !== w || cv.height !== h) {
+        cv.width = w;
+        cv.height = h;
+      }
+      const ctx = cv.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, w, h);
+
+      const tile = w <= 500 ? 14 : 18;
+      const cols = Math.ceil(w / tile);
+      const rows = Math.ceil(h / tile);
+      const maxDiag = Math.max(1, (cols - 1) + (rows - 1));
+      const closeDur = anim.closeDur || 0.72;
+      const holdDur = anim.holdDur || 0.62;
+      const openDur = anim.openDur || 0.72;
+      const elapsed = anim.elapsed || 0;
+
+      if (elapsed < closeDur) {
+        // 阶段一：左上角 → 右下角 像素阶梯变黑蔓延
+        const t = Math.max(0, Math.min(1, elapsed / closeDur));
+        const waveFront = t * 1.28;
+        const inset = Math.max(2, Math.floor(tile * 0.25));
+        const small = Math.max(2, tile - inset * 2);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const diag = (c + r) / maxDiag;
+            const jit = (((c * 17 + r * 31 + (c ^ r) * 13) & 15) / 15) * 0.10;
+            const local = (waveFront - diag - jit) / 0.22;
+            if (local <= 0) continue;
+            const x = c * tile, y = r * tile;
+            if (local < 0.36) {
+              ctx.fillStyle = '#15122b';
+              ctx.fillRect(x + inset, y + inset, small, small);
+            } else if (local < 0.72) {
+              ctx.fillStyle = '#0a0818';
+              ctx.fillRect(x, y, tile, tile);
+              if (local < 0.56) {
+                ctx.fillStyle = '#5d4b96';
+                ctx.fillRect(x, y, tile, 2);
+                ctx.fillRect(x, y, 2, tile);
+              }
+            } else {
+              ctx.fillStyle = '#05040a';
+              ctx.fillRect(x, y, tile, tile);
+            }
+          }
+        }
+      } else if (elapsed < closeDur + holdDur) {
+        // 阶段二：全黑屏定格 + 像素风返回重整提示
+        ctx.fillStyle = '#05040a';
+        ctx.fillRect(0, 0, w, h);
+        const ht = (elapsed - closeDur) / holdDur;
+        const alpha = ht < 0.18 ? (ht / 0.18) : (ht > 0.80 ? ((1 - ht) / 0.20) : 1);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        const cx = Math.round(w / 2);
+        const cy = Math.round(h / 2);
+
+        // 顶部小像素四角星徽
+        const sy = cy - (w <= 500 ? 34 : 38);
+        ctx.fillStyle = '#f4d078';
+        ctx.fillRect(cx - 2, sy - 6, 4, 12);
+        ctx.fillRect(cx - 6, sy - 2, 12, 4);
+        ctx.fillStyle = '#fff9db';
+        ctx.fillRect(cx - 1, sy - 1, 2, 2);
+
+        // 主标题与返回区域副标题
+        const titleTxt = anim.wasGauntlet ? '冠位连战失利' : '全队失去战斗能力';
+        const subTxt = '正在返回「' + (anim.targetName || '初始区域') + '」重整…';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold ' + (w <= 500 ? 18 : 22) + 'px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = '#ff99aa';
+        ctx.fillText(titleTxt, cx, cy - 8);
+
+        // 像素分隔线
+        const lineW = Math.min(w - 64, w <= 500 ? 180 : 240);
+        ctx.fillStyle = 'rgba(244, 208, 120, 0.52)';
+        ctx.fillRect(cx - Math.round(lineW / 2), cy + 12, lineW, 2);
+
+        ctx.font = 'bold ' + (w <= 500 ? 12 : 14) + 'px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = '#a8c8f8';
+        ctx.fillText(subTxt, cx, cy + 32);
+        ctx.restore();
+      } else {
+        // 阶段三：从左上角 → 右下角 像素星光揭示初始区域
+        const t = Math.max(0, Math.min(1, (elapsed - closeDur - holdDur) / openDur));
+        const waveFront = t * 1.28;
+        const inset = Math.max(2, Math.floor(tile * 0.25));
+        const small = Math.max(2, tile - inset * 2);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const diag = (c + r) / maxDiag;
+            const jit = (((c * 17 + r * 31 + (c ^ r) * 13) & 15) / 15) * 0.10;
+            const local = (waveFront - diag - jit) / 0.22;
+            if (local >= 1) continue;
+            const x = c * tile, y = r * tile;
+            if (local > 0.64) {
+              ctx.fillStyle = '#0e1736';
+              ctx.fillRect(x + inset, y + inset, small, small);
+              if (((c + r) % 3) === 0) {
+                ctx.fillStyle = '#5ce6ff';
+                ctx.fillRect(x + Math.floor(tile / 2) - 1, y + Math.floor(tile / 2) - 1, 2, 2);
+              }
+            } else if (local > 0.28) {
+              ctx.fillStyle = '#090d20';
+              ctx.fillRect(x, y, tile, tile);
+              ctx.fillStyle = ((c ^ r) & 1) === 0 ? '#5ce6ff' : '#f4d078';
+              ctx.fillRect(x, y, tile, 2);
+              ctx.fillRect(x, y, 2, tile);
+            } else {
+              ctx.fillStyle = '#05040a';
+              ctx.fillRect(x, y, tile, tile);
+            }
+          }
+        }
+      }
     },
 
     renderAcademy: function (dt) {

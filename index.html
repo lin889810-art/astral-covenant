@@ -246,6 +246,9 @@
         </div>
       </div>
 
+      <!-- 全队失去战斗能力 · 返回起点像素风过场画布 -->
+      <canvas id="wipeout-transition-canvas" class="wipeout-transition-canvas hidden" aria-hidden="true"></canvas>
+
       <!-- 历史日志抽屉 -->
       <div id="log-drawer" class="log-drawer hidden">
         <div class="drawer-mini-head">
@@ -496,6 +499,13 @@
   <div id="modal-raid-prep" class="modal-backdrop hidden">
     <div class="modal-glass modal-lg">
       <div id="raid-prep-body"></div>
+    </div>
+  </div>
+
+  <!-- 角色整体高清大图展示灯箱 -->
+  <div id="modal-hd-portrait" class="modal-backdrop hd-portrait-backdrop hidden">
+    <div class="hd-portrait-dialog" id="hd-portrait-dialog">
+      <div id="hd-portrait-body"></div>
     </div>
   </div>
 

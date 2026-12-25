@@ -618,6 +618,17 @@
     }
   };
 
+  // 512×512 全身高清透明大图注册表（点击信息卡或图鉴头像查看；闪光/无大图角色自动回退放大像素动态图）
+  Astral.HD_PORTRAITS = {};
+  for (let _pid = 4; _pid <= 65; _pid++) Astral.HD_PORTRAITS[_pid] = 'art/portraits/p_' + _pid + '.png';
+  Astral.HD_PORTRAITS[146] = 'art/portraits/p_146.png';
+  Astral.HD_PORTRAITS[9001] = 'art/portraits/p_9001.png';
+
+  Astral.getHdPortraitUrl = function (speciesId, isShiny) {
+    if (isShiny) return null;
+    return (Astral.HD_PORTRAITS && Astral.HD_PORTRAITS[speciesId]) || null;
+  };
+
   // 第九世代 6 种累计经验曲线
   Astral.growthTotalExp = function (growth, level) {
     const n = Math.max(1, Math.min(100, level || 1));

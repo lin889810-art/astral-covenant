@@ -39,6 +39,7 @@
     faintRecallState: null,
     koWaitingHp: false,
     escapeState: null,
+    wipeoutAnim: null,
     vsSplashState: null,
     forceNextEvent: null,
     pendingMove: null,

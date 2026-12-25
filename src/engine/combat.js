@@ -231,8 +231,15 @@
     };
   }
 
+  function cancelWipeoutTransition() {
+    Astral.runtime.wipeoutAnim = null;
+    const cv = document.getElementById('wipeout-transition-canvas');
+    if (cv) cv.classList.add('hidden');
+  }
+
   Astral.startChapter = function (chId, resetHp, opts) {
     opts = opts || {};
+    cancelWipeoutTransition();
     const reg = Astral.getChapterById(chId);
     const rt = Astral.runtime;
     const targetWorldId = (reg && reg.worldId) || 'w01_azure';
@@ -368,6 +375,7 @@
     }
     document.querySelectorAll('.modal-backdrop').forEach(function (el) { el.classList.add('hidden'); });
     if (Astral.switchTab) Astral.switchTab('voyage');
+    cancelWipeoutTransition();
     const rt = Astral.runtime;
     const prevChId = Astral.state.currentChapterId || 'ch1';
     const targetWid = (reg && reg.worldId) || 'w01_azure';
@@ -637,11 +645,11 @@
     resumeEndlessTravel();
   }
 
-  function handleTeamWipeout() {
+  function applyWipeoutReset(anim) {
     const rt = Astral.runtime;
-    const reg = Astral.getCurrentRegion();
-    const wasTrial = !!rt.isRegionTrial;
-    const wasGauntlet = !!(reg && reg.isGauntlet);
+    const reg = Astral.getChapterById((anim && anim.regionId) || Astral.state.currentChapterId);
+    const wasTrial = !!(anim && anim.wasTrial);
+    const wasGauntlet = !!(anim && anim.wasGauntlet);
     rt.isRegionTrial = false;
     rt.trialWaves = [];
     rt.trialWaveIndex = 0;
@@ -649,6 +657,7 @@
     rt.trainerSlots = [];
     rt.trainerIndex = 0;
     rt.enemy = null;
+    rt.bossQueue = [];
     resetAtbState(true, true);
     Astral.healAllTeam();
     rt.zoneIndex = 0;
@@ -661,10 +670,8 @@
     rt.escapeState = null;
     if (Astral.hideVsSplash) Astral.hideVsSplash();
     if (wasGauntlet) {
-      Astral.pushLog('冠位连战失利！队伍全员失去战斗能力，已返回「冠位通行证」起点（第一殿）从头开始挑战', 'warn');
+      Astral.pushLog('冠位连战失利！队伍全员失去战斗能力，已返回「' + (reg ? reg.badgeName : '冠位通行证') + '」起点（第一殿）从头开始挑战', 'warn');
       if (Astral.toast) Astral.toast('冠位连战失利，已返回起点从头挑战', 'warn');
-      rt.phase = 'gauntlet_restart';
-      rt.phaseTimer = 1.4;
       Astral.saveGame();
       if (Astral.refreshHud) Astral.refreshHud();
       return;
@@ -673,11 +680,39 @@
     const initZone = reg && reg.zones && reg.zones[0] ? reg.zones[0].name : '初始区域';
     Astral.pushLog((wasTrial ? '试炼失利，' : '队伍全员失去战斗能力，') + '已返回「' + initZone + '」满状态重整，本地域探索步数已清空', 'warn');
     if (wasTrial && Astral.toast) Astral.toast(reg && reg.noCrystal ? '劲敌试炼失利，已返回初始区域休整' : '镇灵使试炼失利，已返回初始区域休整', 'warn');
-    rt.phase = 'travel';
     rt.travelProgress = 0;
     Astral.saveGame();
     if (Astral.refreshHud) Astral.refreshHud();
   }
+
+  function handleTeamWipeout() {
+    const rt = Astral.runtime;
+    if (rt.phase === 'wipeout_transition' && rt.wipeoutAnim) return;
+    const reg = Astral.getCurrentRegion();
+    const wasTrial = !!rt.isRegionTrial;
+    const wasGauntlet = !!(reg && reg.isGauntlet);
+    const targetName = wasGauntlet
+      ? ((reg ? reg.badgeName : '冠位通行证') + ' · 第一殿')
+      : ((reg && reg.zones && reg.zones[0]) ? reg.zones[0].name : '初始区域');
+    if (Astral.hideVsSplash) Astral.hideVsSplash();
+    rt.vsSplashState = null;
+    rt.faintRecallState = null;
+    rt.koWaitingHp = false;
+    rt.wipeoutAnim = {
+      elapsed: 0,
+      closeDur: 0.72,
+      holdDur: 0.62,
+      openDur: 0.72,
+      swapped: false,
+      wasGauntlet: wasGauntlet,
+      wasTrial: wasTrial,
+      targetName: targetName,
+      regionId: reg ? reg.id : 'ch1'
+    };
+    rt.phase = 'wipeout_transition';
+    if (Astral.refreshHud) Astral.refreshHud();
+  }
+  Astral.triggerWipeoutTransition = handleTeamWipeout;
 
   function applyMoveStatuses(atkMon, defMon, mv, defSp) {
     if (!mv) return;
@@ -1162,6 +1197,7 @@
     // 关闭弹窗并切回主舞台
     document.querySelectorAll('.modal-backdrop').forEach(function (el) { el.classList.add('hidden'); });
     if (Astral.switchTab) Astral.switchTab('voyage');
+    cancelWipeoutTransition();
     const rt = Astral.runtime;
     rt.raidMode = true;
     rt.currentTrainer = null;
@@ -1596,7 +1632,30 @@
 
   function stepSimulation(dt) {
     const rt = Astral.runtime;
-    if (!Astral.state.started || !Astral.state.settings.autoVoyage) return;
+    if (!Astral.state.started) return;
+    // 全队力竭返回起点像素风过场（独立实时推进，避免暂停或倍速导致黑屏卡住/过快）
+    if (rt.phase === 'wipeout_transition' && rt.wipeoutAnim) {
+      const anim = rt.wipeoutAnim;
+      const wDt = Math.min(0.05, dt) * Math.min(1.25, Math.max(1, (rt.speedMult || 1) * 0.5));
+      anim.elapsed += wDt;
+      if (anim.elapsed >= anim.closeDur && !anim.swapped) {
+        anim.swapped = true;
+        applyWipeoutReset(anim);
+      }
+      if (anim.elapsed >= anim.closeDur + anim.holdDur + anim.openDur) {
+        const wasGauntlet = !!anim.wasGauntlet;
+        cancelWipeoutTransition();
+        if (wasGauntlet) {
+          Astral.challengeRegionBoss(Astral.state.currentChapterId, true);
+        } else {
+          rt.phase = 'travel';
+          rt.travelProgress = 0;
+          if (Astral.refreshHud) Astral.refreshHud();
+        }
+      }
+      return;
+    }
+    if (!Astral.state.settings.autoVoyage) return;
     const sDt = dt * (rt.speedMult || 1);
     if (rt.raidMode && rt.raidState) {
       stepRaidSimulation(sDt, dt);
