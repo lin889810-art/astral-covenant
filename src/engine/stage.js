@@ -145,8 +145,8 @@
   let lightningTimer = 4.2;
   let lightningAlpha = 0;
 
-  let playerOffset = { x: 0, y: 0, scale: 1, flash: 0, alpha: 1 };
-  let enemyOffset = { x: 0, y: 0, scale: 1, flash: 0, alpha: 1 };
+  let playerOffset = { x: 0, y: 0, scale: 1, flash: 0, alpha: 1, tintAlpha: 0, tintColor: '#b95cff', shake: 0 };
+  let enemyOffset = { x: 0, y: 0, scale: 1, flash: 0, alpha: 1, tintAlpha: 0, tintColor: '#b95cff', shake: 0 };
 
   function spawnParticle(p) {
     if (particles.length > 260) particles.shift();
@@ -287,7 +287,7 @@
     ctx.translate(Math.round(cx), Math.round(footY - drawSz * 0.48));
     if (opts.flipX) ctx.scale(-1, 1);
 
-    if (opts.flash > 0.01) {
+    if (opts.flash > 0.01 || (opts.tintAlpha && opts.tintAlpha > 0.01)) {
       const bufSz = Math.max(64, drawSz + 16);
       if (FLASH_BUF.width < bufSz || FLASH_BUF.height < bufSz) {
         FLASH_BUF.width = bufSz;
@@ -302,14 +302,82 @@
       const oy = Math.floor((FLASH_BUF.height - drawSz) / 2);
       drawSpriteSourceTo(FLASH_CTX, cs, speciesId, isShiny, ox, oy, drawSz, opts);
       FLASH_CTX.globalCompositeOperation = 'source-atop';
-      FLASH_CTX.fillStyle = 'rgba(255,255,255,' + Math.min(0.82, opts.flash) + ')';
-      FLASH_CTX.fillRect(ox, oy - 8, drawSz, drawSz + 16);
+      if (opts.tintAlpha && opts.tintAlpha > 0.01) {
+        FLASH_CTX.fillStyle = opts.tintColor || 'rgba(186,85,255,0.68)';
+        FLASH_CTX.globalAlpha = Math.min(0.82, opts.tintAlpha);
+        FLASH_CTX.fillRect(ox, oy - 8, drawSz, drawSz + 16);
+        FLASH_CTX.globalAlpha = 1;
+      }
+      if (opts.flash > 0.01) {
+        FLASH_CTX.fillStyle = 'rgba(255,255,255,' + Math.min(0.82, opts.flash) + ')';
+        FLASH_CTX.fillRect(ox, oy - 8, drawSz, drawSz + 16);
+      }
       FLASH_CTX.restore();
       ctx.drawImage(FLASH_BUF, -ox - drawSz / 2, -oy - drawSz / 2);
     } else {
       drawSpriteSourceTo(ctx, cs, speciesId, isShiny, -drawSz / 2, -drawSz / 2, drawSz, opts);
     }
     ctx.restore();
+  }
+
+  // 绘制像素「Z」字模（睡眠气泡）
+  function drawPixelZ(ctx, x, y, px, color) {
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x - 1, y - 1, px * 4 + 2, px + 2);
+    ctx.fillRect(x - 1, y + px * 3 - 1, px * 4 + 2, px + 2);
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, px * 4, px);
+    ctx.fillRect(x + px * 2, y + px, px, px);
+    ctx.fillRect(x + px, y + px * 2, px, px);
+    ctx.fillRect(x, y + px * 3, px * 4, px);
+    ctx.restore();
+  }
+
+  // 角色常驻异常状态视觉层（真像素图集驱动：冰晶牢笼、Zzz 气泡、公转金星环）
+  function drawStatusOverlay(ctx, mon, cx, footY, targetSize) {
+    if (!mon || (mon.hp !== undefined && mon.hp <= 0)) return;
+    if (mon.status === 'freeze') {
+      const sz = Math.round(targetSize * 1.12);
+      ctx.save();
+      if (Astral.MoveVfx && Astral.MoveVfx.drawElement) {
+        Astral.MoveVfx.drawElement(ctx, 3, cx, footY - targetSize * 0.45, sz, { alpha: 0.72 });
+      }
+      ctx.restore();
+    } else if (mon.status === 'sleep') {
+      const baseTop = Math.round(footY - targetSize * 0.90);
+      if (Astral.MoveVfx && Astral.MoveVfx.drawElement) {
+        const phase = (timeSec * 0.75) % 1;
+        const zx = Math.round(cx + targetSize * 0.24 + Math.sin(phase * Math.PI * 2) * 3);
+        const zy = Math.round(baseTop - phase * 14);
+        const al = Math.max(0.2, 1 - Math.abs(phase - 0.5) * 1.15);
+        ctx.save();
+        Astral.MoveVfx.drawElement(ctx, 7, zx, zy, Math.round(Math.max(26, targetSize * 0.40)), { alpha: al });
+        ctx.restore();
+      }
+    }
+    if (mon.confused > 0) {
+      const orbitY = Math.round(footY - targetSize * 0.94);
+      const rx = Math.round(targetSize * 0.30);
+      const ry = Math.round(targetSize * 0.09);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 214, 112, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(cx, orbitY, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        const a = timeSec * 4.2 + (Math.PI * 2 * i) / 3;
+        const sx = cx + Math.cos(a) * rx;
+        const sy = orbitY + Math.sin(a) * ry;
+        if (Astral.MoveVfx && Astral.MoveVfx.drawElement) {
+          Astral.MoveVfx.drawElement(ctx, 0, sx, sy, Math.round(Math.max(14, targetSize * 0.22)), { rot: timeSec * 3 + i });
+        } else {
+          drawStarBurst(ctx, sx, sy, 5, i % 2 === 0 ? '#ffd670' : '#ff8ec7');
+        }
+      }
+      ctx.restore();
+    }
   }
 
   function drawHexagram(ctx, cx, cy, r, rot, color) {
@@ -486,8 +554,8 @@
 
   Astral.Stage = {
     resetOffsets: function () {
-      playerOffset = { x: 0, y: 0, scale: 1, flash: 0, alpha: 1 };
-      enemyOffset = { x: 0, y: 0, scale: 1, flash: 0, alpha: 1 };
+      playerOffset = { x: 0, y: 0, scale: 1, flash: 0, alpha: 1, tintAlpha: 0, tintColor: '#b95cff', shake: 0 };
+      enemyOffset = { x: 0, y: 0, scale: 1, flash: 0, alpha: 1, tintAlpha: 0, tintColor: '#b95cff', shake: 0 };
     },
     // 计算适配当前视口（含竖屏 object-fit: cover 裁切）的静态战斗站位锚点
     getBattleAnchors: function () {
@@ -564,24 +632,35 @@
         boss: { x: Math.round(bossX), footY: 296, scale: 1.06 * mobScale }
       };
     },
-    emitRaidAttackFx: function (sx, sy, tx, ty, typeId, isCrit, isAoe) {
+    emitRaidAttackFx: function (sx, sy, tx, ty, typeId, isCrit, isAoe, move, atkMon) {
       const t = Astral.TYPES[typeId] || Astral.TYPES.normal;
-      effects.push({ kind: 'slash', sx: sx, sy: sy, tx: tx, ty: ty, color: isCrit ? '#ffd94a' : t.fx, age: 0, life: 0.25 });
-      effects.push({ kind: 'ring', x: tx, y: ty + 4, r0: 6, r1: isCrit ? 52 : (isAoe ? 32 : 38), color: isCrit ? '#ffd94a' : t.fx, age: 0, life: 0.30 });
+      const spec = Astral.MoveVfx ? Astral.MoveVfx.getSpec(move, typeId, isCrit) : null;
+      if (spec) {
+        effects.push({
+          kind: 'move_vfx', spec: spec, seed: Math.floor(Math.random() * 9999),
+          sx: sx, sy: sy, tx: tx, ty: ty, color: isCrit ? '#ffd94a' : t.fx,
+          atkSpeciesId: atkMon ? atkMon.speciesId : null,
+          atkShiny: atkMon ? !!atkMon.isShiny : false,
+          atkSize: 48,
+          age: 0, life: spec.life || 0.36
+        });
+      } else {
+        effects.push({ kind: 'slash', sx: sx, sy: sy, tx: tx, ty: ty, color: isCrit ? '#ffd94a' : t.fx, age: 0, life: 0.25 });
+      }
       if (isCrit) {
         effects.push({ kind: 'starburst', x: tx, y: ty, r: 26, color: '#fff3bf', age: 0, life: 0.28 });
       }
-      const pCount = isAoe ? 10 : (isCrit ? 22 : 16);
+      const pCount = isAoe ? 8 : (isCrit ? 18 : 12);
       for (let i = 0; i < pCount; i++) {
         const a = Math.random() * Math.PI * 2;
-        const spd = (isCrit ? 52 : 38) + Math.random() * 68;
+        const spd = (isCrit ? 48 : 34) + Math.random() * 60;
         spawnParticle({
-          x: tx, y: ty, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 16,
-          ay: 60, size: i % 3 === 0 ? 3 : 2,
-          color: (isCrit && i % 2 === 0) ? '#ffd94a' : (i % 3 === 0 ? '#fff9db' : t.fx), life: 0.48
+          x: tx, y: ty, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 14,
+          ay: 56, size: i % 3 === 0 ? 3 : 2,
+          color: (isCrit && i % 2 === 0) ? '#ffd94a' : (spec ? (i % 2 === 0 ? spec.c1 : spec.c2) : t.fx), life: 0.44
         });
       }
-      shakeAmp = Math.max(shakeAmp, isCrit ? 5.2 : (isAoe ? 2.8 : 3.6));
+      shakeAmp = Math.max(shakeAmp, Math.min(isAoe ? 4.2 : 8.5, spec ? spec.shake : (isCrit ? 5.2 : 3.6)));
     },
     emitRaidHitNumber: function (lx, ly, text, color, pxSize, dir) {
       spawnFloatText(lx * 2, ly * 2, text, color, pxSize || 2, dir || 0);
@@ -620,34 +699,137 @@
       const offsetY = (h - dispH) / 2;
       return { x: offsetX + lx * scale, y: offsetY + ly * scale, width: w, height: h };
     },
-    emitAttackFx: function (isPlayerAttacker, typeId, isCrit) {
+    emitAttackFx: function (isPlayerAttacker, typeId, isCrit, move, atkMon) {
       const an = this.getBattleAnchors();
       const sx = isPlayerAttacker ? (an.pX + 26) : (an.eX - 26);
-      const sy = 234;
+      const sy = 248;
       const tx = isPlayerAttacker ? an.eX : an.pX;
-      const ty = 228;
+      const ty = 246;
       const t = Astral.TYPES[typeId] || Astral.TYPES.normal;
-      // 技能斩击光弧与命中冲击环
-      effects.push({ kind: 'slash', sx: sx, sy: sy, tx: tx, ty: ty, color: isCrit ? '#ffd94a' : t.fx, age: 0, life: 0.26 });
-      effects.push({ kind: 'ring', x: tx, y: ty + 6, r0: 8, r1: isCrit ? 62 : 44, color: isCrit ? '#ffd94a' : t.fx, age: 0, life: 0.34 });
+      const spec = Astral.MoveVfx ? Astral.MoveVfx.getSpec(move, typeId, isCrit) : null;
+      const ps = atkMon && Astral.CUSTOM_SPRITES[atkMon.speciesId];
+      const atkSz = Math.round((ps ? (ps.stageSize || 90) : 76) * (an.spriteScale || 1));
+
+      if (spec) {
+        effects.push({
+          kind: 'move_vfx', spec: spec, seed: Math.floor(Math.random() * 9999),
+          sx: sx, sy: sy, tx: tx, ty: ty, color: isCrit ? '#ffd94a' : t.fx,
+          atkSpeciesId: atkMon ? atkMon.speciesId : null,
+          atkShiny: atkMon ? !!atkMon.isShiny : false,
+          atkSize: atkSz,
+          age: 0, life: spec.life || 0.36
+        });
+      } else {
+        effects.push({ kind: 'slash', sx: sx, sy: sy, tx: tx, ty: ty, color: isCrit ? '#ffd94a' : t.fx, age: 0, life: 0.26 });
+      }
       if (isCrit) {
         effects.push({ kind: 'starburst', x: tx, y: ty, r: 34, color: '#fff3bf', age: 0, life: 0.32 });
       }
-      for (let i = 0; i < (isCrit ? 30 : 22); i++) {
+      const pCount = isCrit ? 26 : 18;
+      for (let i = 0; i < pCount; i++) {
         const a = Math.random() * Math.PI * 2;
-        const spd = (isCrit ? 58 : 42) + Math.random() * 78;
+        const spd = (isCrit ? 58 : 40) + Math.random() * 72;
         spawnParticle({
-          x: tx, y: ty, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 18,
-          ay: 65, size: i % 3 === 0 ? 4 : 2,
-          color: (isCrit && i % 2 === 0) ? '#ffd94a' : (i % 3 === 0 ? '#fff9db' : t.fx), life: 0.56
+          x: tx, y: ty, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 16,
+          ay: 62, size: i % 3 === 0 ? 4 : 2,
+          color: (isCrit && i % 2 === 0) ? '#ffd94a' : (spec ? (i % 2 === 0 ? spec.c1 : spec.c2) : t.fx), life: 0.50
         });
       }
+      const atkPush = spec && spec.kind === 'afterimage_dash' ? 68 : (spec && spec.style === 'giga_spiral' ? 54 : 34);
+      const jumpY = spec && spec.style === 'leap_slam' ? -18 : 0;
       if (isPlayerAttacker) {
-        playerOffset.x = 34; enemyOffset.flash = 1.0; enemyOffset.x = 12;
+        playerOffset.x = atkPush; playerOffset.y = jumpY;
+        enemyOffset.flash = 1.0; enemyOffset.x = 12;
       } else {
-        enemyOffset.x = -34; playerOffset.flash = 1.0; playerOffset.x = -12;
+        enemyOffset.x = -atkPush; enemyOffset.y = jumpY;
+        playerOffset.flash = 1.0; playerOffset.x = -12;
       }
-      shakeAmp = isCrit ? 6.2 : 4.2;
+      shakeAmp = Math.max(shakeAmp, spec ? spec.shake : (isCrit ? 6.2 : 4.2));
+    },
+    // 异常状态结算特效（灼伤火焰粒子 / 中毒短暂染紫+毒泡）
+    emitStatusTickFx: function (target, statusId) {
+      let cx, footY, offObj;
+      if (target && target.isRaidBoss) {
+        const ran = this.getRaidAnchors();
+        cx = ran.boss.x; footY = ran.boss.footY;
+        offObj = Astral.runtime.raidState && Astral.runtime.raidState.bossOffset;
+      } else if (target && target.raidSlotIdx !== undefined) {
+        const ran = this.getRaidAnchors();
+        const sl = ran.allySlots[target.raidSlotIdx] || ran.allySlots[0];
+        cx = sl.x; footY = sl.footY;
+        const m = Astral.state.team[target.raidSlotIdx];
+        offObj = (m && Astral.runtime.raidState && Astral.runtime.raidState.allyOffsets) ? Astral.runtime.raidState.allyOffsets[m.uid] : null;
+      } else {
+        const an = this.getBattleAnchors();
+        cx = target && target.isEnemy ? an.eX : an.pX;
+        footY = an.footY;
+        offObj = target && target.isEnemy ? enemyOffset : playerOffset;
+      }
+      if (statusId === 'burn') {
+        effects.push({ kind: 'status_burn', x: cx, y: footY - 36, age: 0, life: 0.44 });
+        for (let i = 0; i < 14; i++) {
+          spawnParticle({
+            x: cx + (Math.random() - 0.5) * 34,
+            y: footY - 12 - Math.random() * 26,
+            vx: (Math.random() - 0.5) * 24,
+            vy: -42 - Math.random() * 34,
+            ay: -12, size: i % 3 === 0 ? 4 : 3,
+            color: i % 3 === 0 ? '#fff3bf' : (i % 2 === 0 ? '#ff6b4a' : '#ffd43b'),
+            life: 0.44
+          });
+        }
+      } else if (statusId === 'poison') {
+        if (offObj) { offObj.tintAlpha = 0.72; offObj.tintColor = 'rgba(176, 76, 255, 1)'; }
+        effects.push({ kind: 'status_poison_bubbles', x: cx, y: footY - 26, age: 0, life: 0.52 });
+        for (let i = 0; i < 10; i++) {
+          spawnParticle({
+            x: cx + (Math.random() - 0.5) * 32,
+            y: footY - 10 - Math.random() * 28,
+            vx: (Math.random() - 0.5) * 18,
+            vy: -26 - Math.random() * 22,
+            ay: -8, size: i % 2 === 0 ? 4 : 3,
+            color: i % 2 === 0 ? '#e879f9' : '#9333ea',
+            life: 0.46
+          });
+        }
+      }
+    },
+    // 异常状态行动受控特效（麻痹电弧颤抖 / 冰冻挣扎颤动 / 混乱自伤）
+    emitStatusActionFx: function (target, kind) {
+      let cx, footY, offObj;
+      if (target && target.isRaidBoss) {
+        const ran = this.getRaidAnchors();
+        cx = ran.boss.x; footY = ran.boss.footY;
+        offObj = Astral.runtime.raidState && Astral.runtime.raidState.bossOffset;
+      } else if (target && target.raidSlotIdx !== undefined) {
+        const ran = this.getRaidAnchors();
+        const sl = ran.allySlots[target.raidSlotIdx] || ran.allySlots[0];
+        cx = sl.x; footY = sl.footY;
+        const m = Astral.state.team[target.raidSlotIdx];
+        offObj = (m && Astral.runtime.raidState && Astral.runtime.raidState.allyOffsets) ? Astral.runtime.raidState.allyOffsets[m.uid] : null;
+      } else {
+        const an = this.getBattleAnchors();
+        cx = target && target.isEnemy ? an.eX : an.pX;
+        footY = an.footY;
+        offObj = target && target.isEnemy ? enemyOffset : playerOffset;
+      }
+      if (kind === 'para_shock') {
+        if (offObj) offObj.shake = 0.34;
+        effects.push({ kind: 'status_para', x: cx, y: footY - 38, age: 0, life: 0.38 });
+        for (let i = 0; i < 12; i++) {
+          const a = Math.random() * Math.PI * 2;
+          spawnParticle({ x: cx, y: footY - 36, vx: Math.cos(a) * 52, vy: Math.sin(a) * 40, ay: 30, size: 2, color: i % 2 === 0 ? '#fff9db' : '#ffd43b', life: 0.32 });
+        }
+      } else if (kind === 'freeze_struggle') {
+        if (offObj) offObj.shake = 0.36;
+        for (let i = 0; i < 10; i++) {
+          spawnParticle({ x: cx + (Math.random() - 0.5) * 32, y: footY - 22 - Math.random() * 28, vx: (Math.random() - 0.5) * 46, vy: -22 - Math.random() * 18, ay: 90, size: 3, color: i % 2 === 0 ? '#ffffff' : '#7dd3fc', life: 0.36 });
+        }
+      } else if (kind === 'confuse_hit') {
+        if (offObj) { offObj.flash = 0.85; offObj.shake = 0.28; }
+        effects.push({ kind: 'ring', x: cx, y: footY - 40, r0: 6, r1: 36, color: '#ffd670', age: 0, life: 0.30 });
+        effects.push({ kind: 'starburst', x: cx, y: footY - 48, r: 18, color: '#ff8ec7', age: 0, life: 0.28 });
+      }
     },
     emitHealBurst: function () {
       const an = this.getBattleAnchors();
@@ -812,11 +994,17 @@
         shakeAmp = Math.max(0, shakeAmp - dt * 22);
       }
 
-      // 回弹衰减
+      // 回弹与状态染色/颤抖衰减
       playerOffset.x *= Math.pow(0.02, dt);
+      playerOffset.y *= Math.pow(0.02, dt);
       playerOffset.flash = Math.max(0, playerOffset.flash - dt * 4.5);
+      playerOffset.tintAlpha = Math.max(0, (playerOffset.tintAlpha || 0) - dt * 1.9);
+      playerOffset.shake = Math.max(0, (playerOffset.shake || 0) - dt);
       enemyOffset.x *= Math.pow(0.02, dt);
+      enemyOffset.y *= Math.pow(0.02, dt);
       enemyOffset.flash = Math.max(0, enemyOffset.flash - dt * 4.5);
+      enemyOffset.tintAlpha = Math.max(0, (enemyOffset.tintAlpha || 0) - dt * 1.9);
+      enemyOffset.shake = Math.max(0, (enemyOffset.shake || 0) - dt);
 
       const rt = Astral.runtime;
       if (rt.raidMode && rt.raidState) {
@@ -830,14 +1018,21 @@
 
         const rs = rt.raidState;
         const ran = this.getRaidAnchors();
-        // 衰减偏移与受击闪白
+        // 衰减偏移与受击闪白/染色/颤抖
         Astral.state.team.forEach(function (m) {
           const o = rs.allyOffsets && rs.allyOffsets[m.uid];
-          if (o) { o.x *= Math.pow(0.02, dt); o.flash = Math.max(0, o.flash - dt * 4.5); }
+          if (o) {
+            o.x *= Math.pow(0.02, dt);
+            o.flash = Math.max(0, o.flash - dt * 4.5);
+            o.tintAlpha = Math.max(0, (o.tintAlpha || 0) - dt * 1.9);
+            o.shake = Math.max(0, (o.shake || 0) - dt);
+          }
         });
         if (rs.bossOffset) {
           rs.bossOffset.x *= Math.pow(0.02, dt);
           rs.bossOffset.flash = Math.max(0, rs.bossOffset.flash - dt * 4.5);
+          rs.bossOffset.tintAlpha = Math.max(0, (rs.bossOffset.tintAlpha || 0) - dt * 1.9);
+          rs.bossOffset.shake = Math.max(0, (rs.bossOffset.shake || 0) - dt);
         }
 
         // 画家顺序：先绘制后排 (index 3..5)，再绘制前排 (index 0..2)
@@ -847,15 +1042,17 @@
           const slot = ran.allySlots[idx];
           if (!m || !slot) return;
           const alive = m.hp > 0;
-          const o = (rs.allyOffsets && rs.allyOffsets[m.uid]) || { x: 0, flash: 0 };
+          const o = (rs.allyOffsets && rs.allyOffsets[m.uid]) || { x: 0, flash: 0, tintAlpha: 0, tintColor: '#b95cff', shake: 0 };
+          const shX = (o.shake || 0) > 0 ? Math.sin(timeSec * 58 + idx) * 3.5 : 0;
           const ps = Astral.CUSTOM_SPRITES[m.speciesId];
           const baseSz = ps ? (ps.stageSize || 90) : 76;
           const sz = Math.round(baseSz * slot.scale);
           const bob = alive ? Math.sin(timeSec * 2.4 + idx * 0.9) * -1.2 : 0;
-          drawMaidenOnStage(ctx, m.speciesId, m.isShiny, slot.x + o.x, slot.footY + bob, sz, {
+          drawMaidenOnStage(ctx, m.speciesId, m.isShiny, slot.x + o.x + shX, slot.footY + bob, sz, {
             showRing: alive, ringDir: idx % 2 === 0 ? 1 : -1,
-            flash: o.flash, alpha: alive ? 1 : 0.25
+            flash: o.flash, tintAlpha: o.tintAlpha, tintColor: o.tintColor, alpha: alive ? 1 : 0.25
           });
+          if (alive) drawStatusOverlay(ctx, m, slot.x + o.x + shX, slot.footY + bob, sz);
         });
 
         // 绘制右侧 Lv.100 远神（压迫感神域光晕 + 放大尺寸）
@@ -963,31 +1160,64 @@
             drawCaptureGrimoire(ctx, curBx, curBy, openAmt, glowCol, fluttering);
           } else {
             const enterX = rt.phase === 'raid_intro' ? Math.max(0, Math.min(1, rt.phaseTimer / 0.5)) * 60 : 0;
-            drawMaidenOnStage(ctx, rt.enemy.speciesId, rt.enemy.isShiny, bx + bo.x + enterX, bFootY + Math.sin(timeSec * 1.9) * -2, bSz, {
-              showRing: false, flash: bo.flash, flipX: true
+            const bShX = (bo.shake || 0) > 0 ? Math.sin(timeSec * 56) * 4.2 : 0;
+            const bDrawX = bx + bo.x + enterX + bShX;
+            const bDrawY = bFootY + Math.sin(timeSec * 1.9) * -2;
+            drawMaidenOnStage(ctx, rt.enemy.speciesId, rt.enemy.isShiny, bDrawX, bDrawY, bSz, {
+              showRing: false, flash: bo.flash, tintAlpha: bo.tintAlpha, tintColor: bo.tintColor, flipX: true
             });
+            drawStatusOverlay(ctx, rt.enemy, bDrawX, bDrawY, bSz);
           }
         }
 
-        // 复用共享光弧/冲击环/粒子/高清像素跳字管线
+        // 复用共享光弧/定制技能VFX/异常状态特效/粒子/高清像素跳字管线
         for (let i = effects.length - 1; i >= 0; i--) {
           const ef = effects[i];
           ef.age += dt;
           if (ef.age >= ef.life) { effects.splice(i, 1); continue; }
           const p = ef.age / ef.life;
           ctx.save();
-          ctx.globalAlpha = 1 - p;
-          if (ef.kind === 'slash') {
+          if (ef.kind === 'move_vfx' && Astral.MoveVfx) {
+            Astral.MoveVfx.drawEffect(ctx, ef, {
+              drawStarBurst: function (cx, cy, r, col) { drawStarBurst(ctx, cx, cy, r, col); },
+              drawHexagram: function (cx, cy, r, rot, col) { drawHexagram(ctx, cx, cy, r, rot, col); },
+              drawGhost: function (gx, gy, spId, shiny, gsz, gopts) {
+                drawMaidenOnStage(ctx, spId, shiny, gx, gy, gsz, {
+                  showRing: false, alpha: gopts.alpha, tintAlpha: 0.72, tintColor: gopts.tint, flipX: gopts.flipX
+                });
+              }
+            });
+          } else if (ef.kind === 'status_burn') {
+            ctx.globalAlpha = p < 0.78 ? 1 : (1 - (p - 0.78) / 0.22);
+            if (Astral.MoveVfx && Astral.MoveVfx.drawFrame) {
+              const fIdx = Math.min(3, Math.floor(p * 4));
+              Astral.MoveVfx.drawFrame(ctx, 'fire', fIdx, 0, ef.x, ef.y - 2, 66, {});
+            }
+          } else if (ef.kind === 'status_poison_bubbles') {
+            ctx.globalAlpha = p < 0.72 ? 1 : (1 - (p - 0.72) / 0.28);
+            if (Astral.MoveVfx && Astral.MoveVfx.drawElement) {
+              Astral.MoveVfx.drawElement(ctx, 4, ef.x, ef.y - p * 18, 52, {});
+            }
+          } else if (ef.kind === 'status_para') {
+            ctx.globalAlpha = p < 0.75 ? 1 : (1 - (p - 0.75) / 0.25);
+            if (Astral.MoveVfx && Astral.MoveVfx.drawFrame) {
+              const fIdx = Math.min(3, Math.floor(p * 4));
+              Astral.MoveVfx.drawFrame(ctx, 'thunder', fIdx, 0, ef.x, ef.y, 72, {});
+            }
+          } else if (ef.kind === 'slash') {
+            ctx.globalAlpha = 1 - p;
             ctx.strokeStyle = ef.color; ctx.lineWidth = Math.max(1, 5 * (1 - p));
             ctx.beginPath(); ctx.moveTo(ef.sx, ef.sy);
             ctx.quadraticCurveTo((ef.sx + ef.tx) / 2, Math.min(ef.sy, ef.ty) - 28, ef.tx, ef.ty);
             ctx.stroke();
             ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, 2 * (1 - p)); ctx.stroke();
           } else if (ef.kind === 'ring') {
+            ctx.globalAlpha = 1 - p;
             const r = ef.r0 + (ef.r1 - ef.r0) * (1 - Math.pow(1 - p, 2));
             ctx.strokeStyle = ef.color; ctx.lineWidth = Math.max(1, 3.2 * (1 - p));
             ctx.beginPath(); ctx.arc(ef.x, ef.y, r, 0, Math.PI * 2); ctx.stroke();
           } else if (ef.kind === 'starburst') {
+            ctx.globalAlpha = 1 - p;
             drawStarBurst(ctx, ef.x, ef.y, ef.r * (0.65 + p * 0.7), ef.color);
           }
           ctx.restore();
@@ -1103,9 +1333,15 @@
       } else if (pFighter) {
         const ps = Astral.CUSTOM_SPRITES[pFighter.speciesId];
         const sz = Math.round((ps ? (ps.stageSize || 90) : 76) * spScale);
-        drawMaidenOnStage(ctx, pFighter.speciesId, pFighter.isShiny, pX + playerOffset.x, footY + travelBob, sz, {
-          showRing: true, ringDir: 1, flash: playerOffset.flash, walk: rt.phase === 'travel'
+        const pShX = (playerOffset.shake || 0) > 0 ? Math.sin(timeSec * 58) * 3.8 : 0;
+        const pDrawX = pX + playerOffset.x + pShX;
+        const pDrawY = footY + travelBob + (playerOffset.y || 0);
+        drawMaidenOnStage(ctx, pFighter.speciesId, pFighter.isShiny, pDrawX, pDrawY, sz, {
+          showRing: true, ringDir: 1, flash: playerOffset.flash,
+          tintAlpha: playerOffset.tintAlpha, tintColor: playerOffset.tintColor,
+          walk: rt.phase === 'travel'
         });
+        drawStatusOverlay(ctx, pFighter, pDrawX, pDrawY, sz);
       }
 
       // 绘制对手少女 / 契约书头顶悬停向下展开收服 / 空投补给
@@ -1406,20 +1642,53 @@
         const es = Astral.CUSTOM_SPRITES[rt.enemy.speciesId];
         const esz = Math.round((es ? (es.stageSize || 90) : 76) * spScale);
         const enterX = rt.phase === 'encounter' ? (1 - Math.min(1, rt.phaseTimer / 0.45)) * 120 : 0;
-        drawMaidenOnStage(ctx, rt.enemy.speciesId, rt.enemy.isShiny, eX + enemyOffset.x + enterX, footY, esz, {
-          showRing: true, ringDir: -1, flash: enemyOffset.flash, flipX: true
+        const eShX = (enemyOffset.shake || 0) > 0 ? Math.sin(timeSec * 58) * 3.8 : 0;
+        const eDrawX = eX + enemyOffset.x + enterX + eShX;
+        const eDrawY = footY + (enemyOffset.y || 0);
+        drawMaidenOnStage(ctx, rt.enemy.speciesId, rt.enemy.isShiny, eDrawX, eDrawY, esz, {
+          showRing: true, ringDir: -1, flash: enemyOffset.flash,
+          tintAlpha: enemyOffset.tintAlpha, tintColor: enemyOffset.tintColor,
+          flipX: true
         });
+        drawStatusOverlay(ctx, rt.enemy, eDrawX, eDrawY, esz);
       }
 
-      // 技能光弧、扩散冲击环与暴击星爆
+      // 定制技能VFX、异常状态结算特效、冲击环与暴击星爆
       for (let i = effects.length - 1; i >= 0; i--) {
         const ef = effects[i];
         ef.age += dt;
         if (ef.age >= ef.life) { effects.splice(i, 1); continue; }
         const p = ef.age / ef.life;
         ctx.save();
-        ctx.globalAlpha = 1 - p;
-        if (ef.kind === 'slash') {
+        if (ef.kind === 'move_vfx' && Astral.MoveVfx) {
+          Astral.MoveVfx.drawEffect(ctx, ef, {
+            drawStarBurst: function (cx, cy, r, col) { drawStarBurst(ctx, cx, cy, r, col); },
+            drawHexagram: function (cx, cy, r, rot, col) { drawHexagram(ctx, cx, cy, r, rot, col); },
+            drawGhost: function (gx, gy, spId, shiny, gsz, gopts) {
+              drawMaidenOnStage(ctx, spId, shiny, gx, gy, gsz, {
+                showRing: false, alpha: gopts.alpha, tintAlpha: 0.72, tintColor: gopts.tint, flipX: gopts.flipX
+              });
+            }
+          });
+        } else if (ef.kind === 'status_burn') {
+          ctx.globalAlpha = p < 0.78 ? 1 : (1 - (p - 0.78) / 0.22);
+          if (Astral.MoveVfx && Astral.MoveVfx.drawFrame) {
+            const fIdx = Math.min(3, Math.floor(p * 4));
+            Astral.MoveVfx.drawFrame(ctx, 'fire', fIdx, 0, ef.x, ef.y - 2, 82, {});
+          }
+        } else if (ef.kind === 'status_poison_bubbles') {
+          ctx.globalAlpha = p < 0.72 ? 1 : (1 - (p - 0.72) / 0.28);
+          if (Astral.MoveVfx && Astral.MoveVfx.drawElement) {
+            Astral.MoveVfx.drawElement(ctx, 4, ef.x, ef.y - p * 22, 64, {});
+          }
+        } else if (ef.kind === 'status_para') {
+          ctx.globalAlpha = p < 0.75 ? 1 : (1 - (p - 0.75) / 0.25);
+          if (Astral.MoveVfx && Astral.MoveVfx.drawFrame) {
+            const fIdx = Math.min(3, Math.floor(p * 4));
+            Astral.MoveVfx.drawFrame(ctx, 'thunder', fIdx, 0, ef.x, ef.y, 90, {});
+          }
+        } else if (ef.kind === 'slash') {
+          ctx.globalAlpha = 1 - p;
           ctx.strokeStyle = ef.color;
           ctx.lineWidth = Math.max(1, 5 * (1 - p));
           ctx.beginPath();
@@ -1432,6 +1701,7 @@
           ctx.lineWidth = Math.max(1, 2 * (1 - p));
           ctx.stroke();
         } else if (ef.kind === 'ring') {
+          ctx.globalAlpha = 1 - p;
           const r = ef.r0 + (ef.r1 - ef.r0) * (1 - Math.pow(1 - p, 2));
           ctx.strokeStyle = ef.color;
           ctx.lineWidth = Math.max(1, 3.5 * (1 - p));
@@ -1439,6 +1709,7 @@
           ctx.arc(ef.x, ef.y, r, 0, Math.PI * 2);
           ctx.stroke();
         } else if (ef.kind === 'starburst') {
+          ctx.globalAlpha = 1 - p;
           drawStarBurst(ctx, ef.x, ef.y, ef.r * (0.65 + p * 0.7), ef.color);
         }
         ctx.restore();

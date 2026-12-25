@@ -570,6 +570,14 @@
           esEl.textContent = sm.short; esEl.style.background = sm.bg; esEl.style.color = sm.color;
           esEl.classList.remove('hidden');
         } else esEl.classList.add('hidden');
+        const ecEl = document.getElementById('pe-confuse');
+        if (ecEl) {
+          if (rt.enemy.confused > 0 && Astral.STATUS_META.confuse) {
+            const cm = Astral.STATUS_META.confuse;
+            ecEl.textContent = cm.short; ecEl.style.background = cm.bg; ecEl.style.color = cm.color;
+            ecEl.classList.remove('hidden');
+          } else ecEl.classList.add('hidden');
+        }
       } else {
         ePlate.classList.add('hidden');
         if (eFoot) eFoot.classList.add('hidden');
@@ -712,6 +720,14 @@
         sEl.textContent = sm.short; sEl.style.background = sm.bg; sEl.style.color = sm.color;
         sEl.classList.remove('hidden');
       } else sEl.classList.add('hidden');
+      const pcEl = document.getElementById('pp-confuse');
+      if (pcEl) {
+        if (pf.confused > 0 && Astral.STATUS_META.confuse) {
+          const cm = Astral.STATUS_META.confuse;
+          pcEl.textContent = cm.short; pcEl.style.background = cm.bg; pcEl.style.color = cm.color;
+          pcEl.classList.remove('hidden');
+        } else pcEl.classList.add('hidden');
+      }
     } else {
       pPlate.classList.add('hidden');
       if (pFoot) pFoot.classList.add('hidden');
@@ -748,6 +764,14 @@
         esEl.textContent = sm.short; esEl.style.background = sm.bg; esEl.style.color = sm.color;
         esEl.classList.remove('hidden');
       } else esEl.classList.add('hidden');
+      const ecEl = document.getElementById('pe-confuse');
+      if (ecEl) {
+        if (rt.enemy.confused > 0 && Astral.STATUS_META.confuse) {
+          const cm = Astral.STATUS_META.confuse;
+          ecEl.textContent = cm.short; ecEl.style.background = cm.bg; ecEl.style.color = cm.color;
+          ecEl.classList.remove('hidden');
+        } else ecEl.classList.add('hidden');
+      }
     } else {
       ePlate.classList.add('hidden');
       if (eFoot) eFoot.classList.add('hidden');
@@ -1801,6 +1825,25 @@
       Astral.pushLog('调试：下一次远神挑战击败后必捕捉成功', 'loot');
       Astral.toast('下次击败远神必捕捉成功', 'ok');
     });
+    const dbgStatusBtn = document.getElementById('dbg-status-demo');
+    if (dbgStatusBtn) {
+      dbgStatusBtn.addEventListener('click', function () {
+        const rt = Astral.runtime;
+        const pf = Astral.getDisplayFighter();
+        const cycle = ['burn', 'poison', 'para', 'freeze', 'sleep'];
+        rt._dbgStatusIdx = ((rt._dbgStatusIdx || 0) + 1) % cycle.length;
+        const st = cycle[rt._dbgStatusIdx];
+        if (pf) { pf.status = st; pf.sleepTurns = 3; pf.confused = 4; }
+        if (rt.enemy) { rt.enemy.status = cycle[(rt._dbgStatusIdx + 1) % cycle.length]; rt.enemy.sleepTurns = 3; rt.enemy.confused = 4; }
+        if (Astral.Stage) {
+          if (st === 'burn' || st === 'poison') Astral.Stage.emitStatusTickFx({ isEnemy: false }, st);
+          else if (st === 'para') Astral.Stage.emitStatusActionFx({ isEnemy: false }, 'para_shock');
+          else if (st === 'freeze') Astral.Stage.emitStatusActionFx({ isEnemy: false }, 'freeze_struggle');
+        }
+        document.getElementById('modal-debug').classList.add('hidden');
+        Astral.toast('已切换异常测试：' + Astral.STATUS_META[st].name + ' + 混乱', 'info');
+      });
+    }
 
     window.addEventListener('resize', function () {
       lastStageSizeKey = '';

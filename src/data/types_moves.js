@@ -54,10 +54,12 @@
   };
 
   Astral.STATUS_META = {
-    burn:   { id: 'burn',   name: '灼伤', short: '灼', color: '#ff8a5b', bg: '#73210b', desc: '每回合损失 1/16 最大HP，物理招式伤害减半；火系免疫' },
-    poison: { id: 'poison', name: '中毒', short: '毒', color: '#d082ff', bg: '#4e1669', desc: '每回合损失 1/8 最大HP；毒系、钢系免疫' },
-    para:   { id: 'para',   name: '麻痹', short: '麻', color: '#ffd43b', bg: '#694e00', desc: '速度减半，25%概率无法行动；电系免疫' },
-    freeze: { id: 'freeze', name: '冰冻', short: '冻', color: '#74e1ff', bg: '#10496e', desc: '无法行动，每回合35%解冻，受火系招式即解；冰系免疫' }
+    burn:    { id: 'burn',    name: '灼伤', short: '灼', color: '#ff8a5b', bg: '#73210b', desc: '每回合损失 6% 最大HP（团队Boss 3%），物攻 ×0.75；火系免疫' },
+    poison:  { id: 'poison',  name: '中毒', short: '毒', color: '#d082ff', bg: '#4e1669', desc: '每回合损失 6% 最大HP（团队Boss 3%），特攻 ×0.75；毒/钢系免疫' },
+    para:    { id: 'para',    name: '麻痹', short: '麻', color: '#ffd43b', bg: '#694e00', desc: '速度减半，25%概率无法行动；电系免疫' },
+    freeze:  { id: 'freeze',  name: '冰冻', short: '冻', color: '#74e1ff', bg: '#10496e', desc: '无法行动，物防 ×0.75，每回合35%解冻，受火系即解；冰系免疫' },
+    sleep:   { id: 'sleep',   name: '睡眠', short: '眠', color: '#b4c6fc', bg: '#263466', desc: '持续1~3回合无法行动，特防 ×0.75' },
+    confuse: { id: 'confuse', name: '混乱', short: '乱', color: '#ffd670', bg: '#73295d', desc: '持续2~5回合，33%概率自伤（40威力无属性物理），可与主异常叠加' }
   };
 
   //（已移除阶位觉醒系统）
@@ -71,7 +73,7 @@
     body_slam:      { name: '泰山压顶', type: 'normal',   cat: 'physical', power: 85, status: { id: 'para', chance: 0.25 } },
     extreme_speed:  { name: '神速',     type: 'normal',   cat: 'physical', power: 80, priority: 2 },
     giga_impact:    { name: '终极冲击', type: 'normal',   cat: 'physical', power: 115 },
-    echo_voice:     { name: '回声',     type: 'normal',   cat: 'special',  power: 45 },
+    echo_voice:     { name: '回声',     type: 'normal',   cat: 'special',  power: 45, status: { id: 'sleep', chance: 0.12 } },
     swift:          { name: '高速星星', type: 'normal',   cat: 'special',  power: 60 },
     hyper_voice:    { name: '巨声',     type: 'normal',   cat: 'special',  power: 90 },
     tri_attack:     { name: '三重攻击', type: 'normal',   cat: 'special',  power: 80, status: { id: 'burn', chance: 0.18 } },
@@ -94,7 +96,7 @@
     liquidation:    { name: '水流裂破', type: 'water',    cat: 'physical', power: 85 },
     aqua_tail:      { name: '水流尾',   type: 'water',    cat: 'physical', power: 90 },
     water_gun:      { name: '水枪',     type: 'water',    cat: 'special',  power: 40 },
-    water_pulse:    { name: '水之波动', type: 'water',    cat: 'special',  power: 60 },
+    water_pulse:    { name: '水之波动', type: 'water',    cat: 'special',  power: 60, confuseChance: 0.20 },
     scald:          { name: '热水',     type: 'water',    cat: 'special',  power: 80, status: { id: 'burn', chance: 0.30 } },
     surf:           { name: '冲浪',     type: 'water',    cat: 'special',  power: 90 },
     hydro_pump:     { name: '水炮',     type: 'water',    cat: 'special',  power: 110 },
@@ -162,13 +164,13 @@
     brave_bird:     { name: '勇鸟猛攻', type: 'flying',   cat: 'physical', power: 110 },
     air_cutter:     { name: '空气利刃', type: 'flying',   cat: 'special',  power: 60, highCrit: true },
     air_slash:      { name: '空气斩',   type: 'flying',   cat: 'special',  power: 75 },
-    hurricane:      { name: '暴风',     type: 'flying',   cat: 'special',  power: 110 },
+    hurricane:      { name: '暴风',     type: 'flying',   cat: 'special',  power: 110, confuseChance: 0.30 },
     // 超能力 Psychic (8)
     zen_headbutt:   { name: '意念头锤', type: 'psychic',  cat: 'physical', power: 80 },
     psycho_cut:     { name: '精神利刃', type: 'psychic',  cat: 'physical', power: 70, highCrit: true },
     psychic_fangs:  { name: '精神之牙', type: 'psychic',  cat: 'physical', power: 85 },
-    confusion:      { name: '念力',     type: 'psychic',  cat: 'special',  power: 50 },
-    psybeam:        { name: '幻象光线', type: 'psychic',  cat: 'special',  power: 65 },
+    confusion:      { name: '念力',     type: 'psychic',  cat: 'special',  power: 50, confuseChance: 0.15 },
+    psybeam:        { name: '幻象光线', type: 'psychic',  cat: 'special',  power: 65, confuseChance: 0.15 },
     psyshock:       { name: '精神冲击', type: 'psychic',  cat: 'special',  power: 80 },
     psychic:        { name: '精神强念', type: 'psychic',  cat: 'special',  power: 90 },
     psystrike:      { name: '精神击破', type: 'psychic',  cat: 'special',  power: 105 },
@@ -178,7 +180,7 @@
     leech_life:     { name: '吸血',     type: 'bug',      cat: 'physical', power: 80 },
     megahorn:       { name: '超级角击', type: 'bug',      cat: 'physical', power: 110 },
     silver_wind:    { name: '银色旋风', type: 'bug',      cat: 'special',  power: 60 },
-    signal_beam:    { name: '信号光束', type: 'bug',      cat: 'special',  power: 75 },
+    signal_beam:    { name: '信号光束', type: 'bug',      cat: 'special',  power: 75, confuseChance: 0.15 },
     bug_buzz:       { name: '虫鸣',     type: 'bug',      cat: 'special',  power: 90 },
     // 岩石 Rock (6)
     rock_throw:     { name: '落石',     type: 'rock',     cat: 'physical', power: 50 },
@@ -198,7 +200,7 @@
     // 龙 Dragon (6)
     dragon_claw:    { name: '龙爪',     type: 'dragon',   cat: 'physical', power: 80 },
     dragon_rush:    { name: '龙之俯冲', type: 'dragon',   cat: 'physical', power: 95 },
-    outrage:        { name: '逆鳞',     type: 'dragon',   cat: 'physical', power: 110 },
+    outrage:        { name: '逆鳞',     type: 'dragon',   cat: 'physical', power: 110, selfConfuseChance: 0.30 },
     twister:        { name: '龙卷风',   type: 'dragon',   cat: 'special',  power: 45 },
     dragon_pulse:   { name: '龙之波动', type: 'dragon',   cat: 'special',  power: 85 },
     draco_meteor:   { name: '流星群',   type: 'dragon',   cat: 'special',  power: 115 },
@@ -223,7 +225,7 @@
     // 妖精 Fairy (7)
     spirit_break:   { name: '灵魂冲击', type: 'fairy',    cat: 'physical', power: 75 },
     play_rough:     { name: '嬉闹',     type: 'fairy',    cat: 'physical', power: 90 },
-    disarm_voice:   { name: '魅惑之声', type: 'fairy',    cat: 'special',  power: 45 },
+    disarm_voice:   { name: '魅惑之声', type: 'fairy',    cat: 'special',  power: 45, status: { id: 'sleep', chance: 0.18 } },
     draining_kiss:  { name: '吸取之吻', type: 'fairy',    cat: 'special',  power: 55 },
     dazzling_gleam: { name: '魔法闪耀', type: 'fairy',    cat: 'special',  power: 80 },
     moonblast:      { name: '月亮之力', type: 'fairy',    cat: 'special',  power: 95 },
@@ -312,8 +314,15 @@
     const weather = params.weather || 'clear';
 
     const isPhysical = move.cat === 'physical';
-    const A = isPhysical ? aStats.atk : aStats.spa;
-    const D = Math.max(1, isPhysical ? dStats.def : dStats.spd);
+    const atkStatus = params.attackerStatus || null;
+    const defStatus = params.defenderStatus || null;
+    // 按策划清单：灼伤物攻×0.75、中毒特攻×0.75、冰冻物防×0.75、睡眠特防×0.75
+    const atkEff = atkStatus === 'burn' ? Math.max(1, Math.floor(aStats.atk * 0.75)) : aStats.atk;
+    const spaEff = atkStatus === 'poison' ? Math.max(1, Math.floor(aStats.spa * 0.75)) : aStats.spa;
+    const defEff = defStatus === 'freeze' ? Math.max(1, Math.floor(dStats.def * 0.75)) : dStats.def;
+    const spdEff = defStatus === 'sleep' ? Math.max(1, Math.floor(dStats.spd * 0.75)) : dStats.spd;
+    const A = isPhysical ? atkEff : spaEff;
+    const D = Math.max(1, isPhysical ? defEff : spdEff);
     const effectiveness = move.isTypelessStruggle ? 1.0 : Astral.getTypeEffectiveness(move.type, defSp.types);
 
     if (effectiveness === 0) {
@@ -336,7 +345,7 @@
     }
 
     const stab = (!move.isTypelessStruggle && atkSp.types.indexOf(move.type) !== -1) ? 1.5 : 1.0;
-    const burnMod = (params.attackerStatus === 'burn' && isPhysical && !move.isTypelessStruggle) ? 0.5 : 1.0;
+    const burnMod = 1.0; // 已改为直接影响物攻能力值 ×0.75
     const isCrit = (!params.forceNoCrit && !move.isTypelessStruggle) && (Math.random() < (move.highCrit ? 0.125 : 0.042));
     const critMod = isCrit ? 1.5 : 1.0;
     const randomRoll = (params.fixedRandom !== undefined ? params.fixedRandom : (85 + Math.floor(Math.random() * 16))) / 100;
@@ -349,6 +358,18 @@
       effectiveness: effectiveness, weatherMod: weatherMod, burnMod: burnMod,
       isCrit: isCrit, critMod: critMod, recoilDamage: recoilDamage
     };
+  };
+
+  // 混乱自伤：40 威力无属性物理伤害（同样受自身灼伤物攻×0.75与冰冻物防×0.75影响）
+  Astral.calculateConfusionSelfDamage = function (mon, stats) {
+    const lv = Math.max(1, Math.min(100, (mon && mon.level) || 1));
+    const st = stats || Astral.getMaidenStats(mon);
+    const A = mon && mon.status === 'burn' ? Math.max(1, Math.floor(st.atk * 0.75)) : st.atk;
+    const D = mon && mon.status === 'freeze' ? Math.max(1, Math.floor(st.def * 0.75)) : Math.max(1, st.def);
+    const levelFactor = Math.floor((2 * lv) / 5) + 2;
+    const baseDamage = Math.floor(Math.floor(levelFactor * 40 * (A / D)) / 50) + 2;
+    const roll = (85 + Math.floor(Math.random() * 16)) / 100;
+    return Math.max(1, Math.floor(baseDamage * roll));
   };
 
   Astral.pickBestMove = function (params) {

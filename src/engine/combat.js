@@ -29,7 +29,7 @@
     const pPick = Astral.pickBestMove({
       attackerSpecies: pSp, defenderSpecies: eSp,
       attackerLevel: m.level, attackerStats: pStats, defenderStats: enemy.stats,
-      attackerStatus: m.status, weather: rt.weather, preferredMoveId: m.lockedMoveId
+      attackerStatus: m.status, defenderStatus: enemy.status, weather: rt.weather, preferredMoveId: m.lockedMoveId
     });
     const pDmg = pPick && pPick.preview ? (pPick.preview.damage || 0) : 0;
     const pEff = pPick && pPick.preview ? (pPick.preview.effectiveness !== undefined ? pPick.preview.effectiveness : 1) : 1;
@@ -38,7 +38,7 @@
     const ePick = Astral.pickBestMove({
       attackerSpecies: eSp, defenderSpecies: pSp,
       attackerLevel: enemy.level, attackerStats: enemy.stats, defenderStats: pStats,
-      attackerStatus: enemy.status, weather: rt.weather, preferredMoveId: null
+      attackerStatus: enemy.status, defenderStatus: m.status, weather: rt.weather, preferredMoveId: null
     });
     const eDmg = ePick && ePick.preview ? (ePick.preview.damage || 0) : 0;
     const eEff = ePick && ePick.preview ? (ePick.preview.effectiveness !== undefined ? ePick.preview.effectiveness : 1) : 1;
@@ -77,7 +77,7 @@
     // 血量健康度与异常状态
     score += hpRatio * 24;
     if (hpRatio < 0.25) score -= 28;
-    if (m.status === 'freeze') score -= 30;
+    if (m.status === 'freeze' || m.status === 'sleep') score -= 30;
     else if (m.status === 'para') score -= 16;
     else if (m.status === 'burn' || m.status === 'poison') score -= 8;
 
@@ -107,6 +107,7 @@
 
   function triggerSwitchAnim(side, prevMon, nextMon) {
     if (!nextMon) return;
+    if (prevMon) prevMon.confused = 0;
     const isP = side === 'player';
     Astral.runtime.switchAnim = {
       side: side,
@@ -567,11 +568,37 @@
     if (Astral.refreshHud) Astral.refreshHud();
   }
 
+  function applyMoveStatuses(atkMon, defMon, mv, defSp) {
+    if (!mv) return;
+    if (mv.status && !defMon.status && defMon.hp > 0 && Math.random() < mv.status.chance) {
+      const sId = mv.status.id;
+      const immune = (sId === 'burn' && defSp.types.indexOf('fire') >= 0) ||
+        (sId === 'poison' && (defSp.types.indexOf('poison') >= 0 || defSp.types.indexOf('steel') >= 0)) ||
+        (sId === 'para' && defSp.types.indexOf('electric') >= 0) ||
+        (sId === 'freeze' && defSp.types.indexOf('ice') >= 0);
+      if (!immune) {
+        defMon.status = sId;
+        if (sId === 'sleep') defMon.sleepTurns = 1 + Math.floor(Math.random() * 3);
+      }
+    }
+    if (mv.confuseChance && !(defMon.confused > 0) && defMon.hp > 0 && Math.random() < mv.confuseChance) {
+      defMon.confused = 2 + Math.floor(Math.random() * 4);
+      Astral.pushLog(defSp.name + ' 陷入混乱！', 'warn');
+    }
+    if (mv.selfConfuseChance && !(atkMon.confused > 0) && atkMon.hp > 0 && Math.random() < mv.selfConfuseChance) {
+      atkMon.confused = 2 + Math.floor(Math.random() * 4);
+      Astral.pushLog(Astral.getSpecies(atkMon.speciesId).name + ' 因反噬陷入混乱！', 'warn');
+    }
+  }
+
   function applyStatusTick(mon, maxHp, isEnemy) {
     if (!mon.status || mon.hp <= 0) return;
     if (mon.status === 'burn' || mon.status === 'poison') {
-      const dmg = Math.max(1, Math.floor(maxHp / (mon.status === 'burn' ? 16 : 8)));
+      const dmg = Math.max(1, Math.round(maxHp * 0.06));
       mon.hp = Math.max(0, mon.hp - dmg);
+      if (Astral.Stage && Astral.Stage.emitStatusTickFx) {
+        Astral.Stage.emitStatusTickFx({ isEnemy: isEnemy }, mon.status);
+      }
       Astral.Stage.emitHitNumber(isEnemy, String(dmg), mon.status === 'burn' ? '#ff9a62' : '#c97aff', 2);
     }
   }
@@ -604,6 +631,7 @@
       attackerLevel: isPlayer ? player.level : rt.enemy.level,
       attackerStats: aStats, defenderStats: dStats,
       attackerStatus: isPlayer ? player.status : rt.enemy.status,
+      defenderStatus: isPlayer ? rt.enemy.status : player.status,
       weather: rt.weather,
       preferredMoveId: isPlayer ? player.lockedMoveId : null
     });
@@ -613,6 +641,7 @@
       attackerLevel: isPlayer ? player.level : rt.enemy.level,
       attackerStats: aStats, defenderStats: dStats,
       attackerStatus: isPlayer ? player.status : rt.enemy.status,
+      defenderStatus: isPlayer ? rt.enemy.status : player.status,
       move: pick.move, weather: rt.weather
     });
     rt.phase = 'windup';
@@ -631,13 +660,53 @@
     const res = rt.pendingResult;
     const mv = rt.pendingMove;
 
-    // 异常控制判定
+    const pSt = Astral.getMaidenStats(player);
+    const atkStats = isP ? pSt : rt.enemy.stats;
+    const atkTargetSpec = { isEnemy: !isP };
+
+    // 异常控制判定（冰冻 / 睡眠 / 麻痹 / 混乱）
     if (atkMon.status === 'freeze') {
       if (Math.random() < 0.35) { atkMon.status = null; Astral.pushLog(atkSp.name + ' 解除冰冻', 'battle'); }
-      else { Astral.pushLog(atkSp.name + ' 因冰冻无法行动', 'warn'); rt.phase = 'recover'; rt.phaseTimer = 0.35; return; }
+      else {
+        if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx(atkTargetSpec, 'freeze_struggle');
+        Astral.pushLog(atkSp.name + ' 因冰冻无法行动', 'warn');
+        applyStatusTick(atkMon, atkStats.maxHp, !isP);
+        rt.phase = 'recover'; rt.phaseTimer = 0.38; return;
+      }
+    }
+    if (atkMon.status === 'sleep') {
+      if (!atkMon.sleepTurns || atkMon.sleepTurns <= 0) atkMon.sleepTurns = 1;
+      atkMon.sleepTurns -= 1;
+      if (atkMon.sleepTurns <= 0) {
+        atkMon.status = null;
+        Astral.pushLog(atkSp.name + ' 从沉睡中醒来了！', 'battle');
+      } else {
+        Astral.pushLog(atkSp.name + ' 正在沉睡中无法行动', 'warn');
+        applyStatusTick(atkMon, atkStats.maxHp, !isP);
+        rt.phase = 'recover'; rt.phaseTimer = 0.36; return;
+      }
     }
     if (atkMon.status === 'para' && Math.random() < 0.25) {
-      Astral.pushLog(atkSp.name + ' 因麻痹无法行动', 'warn'); rt.phase = 'recover'; rt.phaseTimer = 0.35; return;
+      if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx(atkTargetSpec, 'para_shock');
+      Astral.pushLog(atkSp.name + ' 因麻痹无法行动', 'warn');
+      applyStatusTick(atkMon, atkStats.maxHp, !isP);
+      rt.phase = 'recover'; rt.phaseTimer = 0.38; return;
+    }
+    if (atkMon.confused > 0) {
+      atkMon.confused -= 1;
+      if (atkMon.confused <= 0) {
+        Astral.pushLog(atkSp.name + ' 解除混乱', 'battle');
+      } else if (Math.random() < 0.33) {
+        const selfDmg = Astral.calculateConfusionSelfDamage(atkMon, atkStats);
+        atkMon.hp = Math.max(0, atkMon.hp - selfDmg);
+        if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx(atkTargetSpec, 'confuse_hit');
+        Astral.Stage.emitHitNumber(!isP, String(selfDmg), '#ffd670', 2);
+        Astral.pushLog(atkSp.name + ' 陷入混乱，攻击了自己（-' + selfDmg + '）', 'warn');
+        applyStatusTick(atkMon, atkStats.maxHp, !isP);
+        rt.phase = 'recover'; rt.phaseTimer = 0.38;
+        if (Astral.refreshHud) Astral.refreshHud();
+        return;
+      }
     }
 
     if (res.isImmune) {
@@ -645,7 +714,7 @@
     } else {
       defMon.hp = Math.max(0, defMon.hp - res.damage);
       if (mv.type === 'fire' && defMon.status === 'freeze') defMon.status = null;
-      Astral.Stage.emitAttackFx(isP, mv.type, res.isCrit);
+      Astral.Stage.emitAttackFx(isP, mv.type, res.isCrit, mv, atkMon);
       // 纯颜色区分伤害类型（暴击金 / 4倍赤红 / 2倍橙红 / 抵抗淡蓝灰 / 普通白），无文字前缀
       let col = '#ffffff';
       let pxSize = 2;
@@ -661,18 +730,10 @@
       }
       Astral.Stage.emitHitNumber(isP, String(res.damage), col, pxSize);
       if (res.recoilDamage > 0) atkMon.hp = Math.max(0, atkMon.hp - res.recoilDamage);
-      // 附加异常状态
-      if (mv.status && !defMon.status && defMon.hp > 0 && Math.random() < mv.status.chance) {
-        const sId = mv.status.id;
-        const immune = (sId === 'burn' && defSp.types.indexOf('fire') >= 0) ||
-          (sId === 'poison' && (defSp.types.indexOf('poison') >= 0 || defSp.types.indexOf('steel') >= 0)) ||
-          (sId === 'para' && defSp.types.indexOf('electric') >= 0) ||
-          (sId === 'freeze' && defSp.types.indexOf('ice') >= 0);
-        if (!immune) defMon.status = sId;
-      }
+      // 附加异常状态（含睡眠 / 混乱）
+      applyMoveStatuses(atkMon, defMon, mv, defSp);
     }
 
-    const pSt = Astral.getMaidenStats(player);
     applyStatusTick(defMon, isP ? rt.enemy.maxHp : pSt.maxHp, isP);
 
     rt.phase = 'recover';
@@ -902,15 +963,39 @@
       const m = Astral.state.team[rs.pendingAllyIdx];
       if (!m || m.hp <= 0) { rt.phase = 'raid_recover'; rt.phaseTimer = 0.2; return; }
       const slot = bossAn.allySlots[rs.pendingAllyIdx] || bossAn.allySlots[0];
-      const off = rs.allyOffsets[m.uid] || (rs.allyOffsets[m.uid] = { x: 0, y: 0, flash: 0 });
+      const off = rs.allyOffsets[m.uid] || (rs.allyOffsets[m.uid] = { x: 0, y: 0, flash: 0, tintAlpha: 0, tintColor: '#b95cff', shake: 0 });
       const mv = rs.pendingMove;
       const res = rs.pendingResults[0];
+      const mTarget = { raidSlotIdx: rs.pendingAllyIdx };
+      const mSt = Astral.getMaidenStats(m);
       if (m.status === 'freeze') {
         if (Math.random() < 0.35) { m.status = null; Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 解除冰冻', 'battle'); }
-        else { Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 因冰冻无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return; }
+        else {
+          if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx(mTarget, 'freeze_struggle');
+          Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 因冰冻无法行动', 'warn');
+          rt.phase = 'raid_recover'; rt.phaseTimer = 0.26; return;
+        }
+      }
+      if (m.status === 'sleep') {
+        if (!m.sleepTurns || m.sleepTurns <= 0) m.sleepTurns = 1;
+        m.sleepTurns -= 1;
+        if (m.sleepTurns <= 0) { m.status = null; Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 醒来了！', 'battle'); }
+        else { Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 正在沉睡中', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return; }
       }
       if (m.status === 'para' && Math.random() < 0.25) {
-        Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 因麻痹无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return;
+        if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx(mTarget, 'para_shock');
+        Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 因麻痹无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.26; return;
+      }
+      if (m.confused > 0) {
+        m.confused -= 1;
+        if (m.confused <= 0) Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 解除混乱', 'battle');
+        else if (Math.random() < 0.33) {
+          const selfDmg = Astral.calculateConfusionSelfDamage(m, mSt);
+          m.hp = Math.max(0, m.hp - selfDmg);
+          if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx(mTarget, 'confuse_hit');
+          Astral.Stage.emitRaidHitNumber(slot.x - 28, slot.footY - 46, String(selfDmg), '#ffd670', 2, -1);
+          rt.phase = 'raid_recover'; rt.phaseTimer = 0.26; return;
+        }
       }
       off.x = 24;
       if (res.isImmune) {
@@ -920,33 +1005,47 @@
         if (mv.type === 'fire' && rt.enemy.status === 'freeze') rt.enemy.status = null;
         rs.bossOffset.flash = 1.0;
         rs.bossOffset.x = 10;
-        Astral.Stage.emitRaidAttackFx(slot.x + 18, slot.y - 30, bossAn.boss.x, bossAn.boss.footY - 64, mv.type, res.isCrit, false);
+        Astral.Stage.emitRaidAttackFx(slot.x + 18, slot.y - 30, bossAn.boss.x, bossAn.boss.footY - 64, mv.type, res.isCrit, false, mv, m);
         const dc = getRaidDamageColor(res);
         Astral.Stage.emitRaidHitNumber(bossAn.boss.x + 36, bossAn.boss.footY - 94, String(res.damage), dc.color, dc.px, 1);
         if (res.recoilDamage > 0) m.hp = Math.max(0, m.hp - res.recoilDamage);
-        if (mv.status && !rt.enemy.status && rt.enemy.hp > 0 && Math.random() < mv.status.chance) {
-          const eSp = Astral.getSpecies(rt.enemy.speciesId);
-          const sId = mv.status.id;
-          const imm = (sId === 'burn' && eSp.types.indexOf('fire') >= 0) ||
-            (sId === 'poison' && (eSp.types.indexOf('poison') >= 0 || eSp.types.indexOf('steel') >= 0)) ||
-            (sId === 'para' && eSp.types.indexOf('electric') >= 0) ||
-            (sId === 'freeze' && eSp.types.indexOf('ice') >= 0);
-          if (!imm) rt.enemy.status = sId;
-        }
+        applyMoveStatuses(m, rt.enemy, mv, Astral.getSpecies(rt.enemy.speciesId));
       }
       if (rt.enemy.status && (rt.enemy.status === 'burn' || rt.enemy.status === 'poison') && rt.enemy.hp > 0) {
-        const tick = Math.max(1, Math.floor(rt.enemy.maxHp / (rt.enemy.status === 'burn' ? 24 : 12)));
+        const tick = Math.max(1, Math.round(rt.enemy.maxHp * 0.03));
         rt.enemy.hp = Math.max(0, rt.enemy.hp - tick);
+        if (Astral.Stage && Astral.Stage.emitStatusTickFx) Astral.Stage.emitStatusTickFx({ isRaidBoss: true }, rt.enemy.status);
         Astral.Stage.emitRaidHitNumber(bossAn.boss.x + 36, bossAn.boss.footY - 78, String(tick), rt.enemy.status === 'burn' ? '#ff9a62' : '#c97aff', 2, 1);
       }
     } else {
       const mv = rs.pendingMove;
       if (rt.enemy.status === 'freeze') {
         if (Math.random() < 0.35) { rt.enemy.status = null; Astral.pushLog('远神 解除冰冻', 'battle'); }
-        else { Astral.pushLog('远神 因冰冻无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return; }
+        else {
+          if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx({ isRaidBoss: true }, 'freeze_struggle');
+          Astral.pushLog('远神 因冰冻无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.26; return;
+        }
+      }
+      if (rt.enemy.status === 'sleep') {
+        if (!rt.enemy.sleepTurns || rt.enemy.sleepTurns <= 0) rt.enemy.sleepTurns = 1;
+        rt.enemy.sleepTurns -= 1;
+        if (rt.enemy.sleepTurns <= 0) { rt.enemy.status = null; Astral.pushLog('远神 醒来了！', 'battle'); }
+        else { Astral.pushLog('远神 正在沉睡中', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return; }
       }
       if (rt.enemy.status === 'para' && Math.random() < 0.25) {
-        Astral.pushLog('远神 因麻痹无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return;
+        if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx({ isRaidBoss: true }, 'para_shock');
+        Astral.pushLog('远神 因麻痹无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.26; return;
+      }
+      if (rt.enemy.confused > 0) {
+        rt.enemy.confused -= 1;
+        if (rt.enemy.confused <= 0) Astral.pushLog('远神 解除混乱', 'battle');
+        else if (Math.random() < 0.33) {
+          const selfDmg = Astral.calculateConfusionSelfDamage(rt.enemy, rt.enemy.stats);
+          rt.enemy.hp = Math.max(0, rt.enemy.hp - selfDmg);
+          if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx({ isRaidBoss: true }, 'confuse_hit');
+          Astral.Stage.emitRaidHitNumber(bossAn.boss.x + 36, bossAn.boss.footY - 94, String(selfDmg), '#ffd670', 2, 1);
+          rt.phase = 'raid_recover'; rt.phaseTimer = 0.26; return;
+        }
       }
       rs.bossOffset.x = -26;
       for (let i = 0; i < rs.pendingTargets.length; i++) {
@@ -954,7 +1053,7 @@
         const m = Astral.state.team[tIdx];
         if (!m || m.hp <= 0) continue;
         const slot = bossAn.allySlots[tIdx] || bossAn.allySlots[0];
-        const off = rs.allyOffsets[m.uid] || (rs.allyOffsets[m.uid] = { x: 0, y: 0, flash: 0 });
+        const off = rs.allyOffsets[m.uid] || (rs.allyOffsets[m.uid] = { x: 0, y: 0, flash: 0, tintAlpha: 0, tintColor: '#b95cff', shake: 0 });
         const res = rs.pendingResults[i];
         const dmg = res.isImmune ? 0 : (rs.isBossAoe ? Math.max(1, Math.round(res.damage * 0.55)) : res.damage);
         if (res.isImmune) {
@@ -963,14 +1062,16 @@
           m.hp = Math.max(0, m.hp - dmg);
           off.flash = 1.0;
           off.x = -10;
-          Astral.Stage.emitRaidAttackFx(bossAn.boss.x - 24, bossAn.boss.footY - 64, slot.x, slot.footY - 26, mv.type, res.isCrit, rs.isBossAoe);
+          Astral.Stage.emitRaidAttackFx(bossAn.boss.x - 24, bossAn.boss.footY - 64, slot.x, slot.footY - 26, mv.type, res.isCrit, rs.isBossAoe, mv, rt.enemy);
           const dc = getRaidDamageColor(res);
           Astral.Stage.emitRaidHitNumber(slot.x - 28, slot.footY - 46, String(dmg), dc.color, dc.px, -1);
+          applyMoveStatuses(rt.enemy, m, mv, Astral.getSpecies(m.speciesId));
         }
         if (m.status && (m.status === 'burn' || m.status === 'poison') && m.hp > 0) {
           const mst = Astral.getMaidenStats(m);
-          const tick = Math.max(1, Math.floor(mst.maxHp / (m.status === 'burn' ? 16 : 8)));
+          const tick = Math.max(1, Math.round(mst.maxHp * 0.06));
           m.hp = Math.max(0, m.hp - tick);
+          if (Astral.Stage && Astral.Stage.emitStatusTickFx) Astral.Stage.emitStatusTickFx({ raidSlotIdx: tIdx }, m.status);
           Astral.Stage.emitRaidHitNumber(slot.x - 28, slot.footY - 34, String(tick), m.status === 'burn' ? '#ff9a62' : '#c97aff', 2, -1);
         }
       }

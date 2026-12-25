@@ -472,6 +472,8 @@
       const st = Astral.getMaidenStats(m);
       m.hp = st.maxHp;
       m.status = null;
+      m.sleepTurns = 0;
+      m.confused = 0;
     });
   };
 
