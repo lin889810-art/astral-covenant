@@ -16,8 +16,8 @@
       idleFps: 4.8, stageSize: 88
     },
     2: {
-      normal: 'art/sprites/laffey_mk2.png',
-      shiny: 'art/sprites/laffey_mk2_shiny.png',
+      normal: 'art/sprites/laffey_mk2_idle.gif',
+      shiny: 'art/sprites/laffey_mk2_idle_shiny.gif',
       sheet: 'art/sprites/laffey_mk2_sheet.png',
       shinySheet: 'art/sprites/laffey_mk2_sheet_shiny.png',
       frameSize: 128, frameCount: 16,
@@ -25,8 +25,8 @@
       idleFps: 4.8, stageSize: 92
     },
     3: {
-      normal: 'art/sprites/laffey_ii.png',
-      shiny: 'art/sprites/laffey_ii_shiny.png',
+      normal: 'art/sprites/laffey_ii_idle.gif',
+      shiny: 'art/sprites/laffey_ii_idle_shiny.gif',
       sheet: 'art/sprites/laffey_ii_sheet.png',
       shinySheet: 'art/sprites/laffey_ii_sheet_shiny.png',
       frameSize: 128, frameCount: 16,
@@ -34,49 +34,71 @@
       idleFps: 4.8, stageSize: 96
     },
     4: {
-      normal: 'art/sprites/javelin.png', shiny: 'art/sprites/javelin_shiny.png',
-      sheet: 'art/sprites/javelin_sheet.png', shinySheet: 'art/sprites/javelin_sheet_shiny.png',
-      frameSize: 128, frameCount: 9, stageSize: 88
+      normal: 'art/sprites/javelin_idle.gif',
+      shiny: 'art/sprites/javelin_idle_shiny.gif',
+      sheet: 'art/sprites/javelin_sheet.png',
+      shinySheet: 'art/sprites/javelin_sheet_shiny.png',
+      frameSize: 160, frameCount: 16,
+      idleSeq: [0,1,2,1,0,3, 0,1,2,1, 9,10,11,11,12, 0,1,2,1, 13,14,15, 0,3],
+      idleFps: 4.8, stageSize: 94
     },
     5: {
-      normal: 'art/sprites/javelin_mk2.png', shiny: 'art/sprites/javelin_mk2_shiny.png',
-      sheet: 'art/sprites/javelin_mk2_sheet.png', shinySheet: 'art/sprites/javelin_mk2_sheet_shiny.png',
-      frameSize: 128, frameCount: 9, stageSize: 92
+      normal: 'art/sprites/javelin_mk2_idle.gif',
+      shiny: 'art/sprites/javelin_mk2_idle_shiny.gif',
+      sheet: 'art/sprites/javelin_mk2_sheet.png',
+      shinySheet: 'art/sprites/javelin_mk2_sheet_shiny.png',
+      frameSize: 160, frameCount: 16,
+      idleSeq: [0,1,2,1,0,3, 0,1,2,1, 9,10,11,11,12, 0,1,2,1, 13,14,15, 0,3],
+      idleFps: 4.8, stageSize: 96
     },
     6: {
-      normal: 'art/sprites/javelin_oath.png', shiny: 'art/sprites/javelin_oath_shiny.png',
-      sheet: 'art/sprites/javelin_oath_sheet.png', shinySheet: 'art/sprites/javelin_oath_sheet_shiny.png',
-      frameSize: 128, frameCount: 9, stageSize: 96
+      normal: 'art/sprites/javelin_oath_idle.gif',
+      shiny: 'art/sprites/javelin_oath_idle_shiny.gif',
+      sheet: 'art/sprites/javelin_oath_sheet.png',
+      shinySheet: 'art/sprites/javelin_oath_sheet_shiny.png',
+      frameSize: 160, frameCount: 48,
+      idleSeq: [
+        0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
+        16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
+        32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47
+      ],
+      idleFps: 6.0, stageSize: 98
     },
     7: {
-      normal: 'art/sprites/ayanami.png', shiny: 'art/sprites/ayanami_shiny.png',
-      sheet: 'art/sprites/ayanami_sheet.png', shinySheet: 'art/sprites/ayanami_sheet_shiny.png',
-      frameSize: 128, frameCount: 9, stageSize: 88
+      normal: 'art/sprites/ayanami_idle.gif',
+      shiny: 'art/sprites/ayanami_idle_shiny.gif',
+      sheet: 'art/sprites/ayanami_sheet.png',
+      shinySheet: 'art/sprites/ayanami_sheet_shiny.png',
+      frameSize: 160, frameCount: 16,
+      idleSeq: [0,1,2,1,0,3, 0,1,2,1, 9,10,11,11,12, 0,1,2,1, 13,14,15, 0,3],
+      idleFps: 4.8, stageSize: 94
     },
     8: {
-      normal: 'art/sprites/ayanami_mk2.png', shiny: 'art/sprites/ayanami_mk2_shiny.png',
-      sheet: 'art/sprites/ayanami_mk2_sheet.png', shinySheet: 'art/sprites/ayanami_mk2_sheet_shiny.png',
-      frameSize: 128, frameCount: 9, stageSize: 92
+      normal: 'art/sprites/ayanami_mk2_idle.gif',
+      shiny: 'art/sprites/ayanami_mk2_idle_shiny.gif',
+      sheet: 'art/sprites/ayanami_mk2_sheet.png',
+      shinySheet: 'art/sprites/ayanami_mk2_sheet_shiny.png',
+      frameSize: 160, frameCount: 16,
+      idleSeq: [0,1,2,1,0,3, 0,1,2,1, 9,10,11,11,12, 0,1,2,1, 13,14,15, 0,3],
+      idleFps: 4.8, stageSize: 96
     },
     9: {
-      normal: 'art/sprites/ayanami_oni.png', shiny: 'art/sprites/ayanami_oni_shiny.png',
-      sheet: 'art/sprites/ayanami_oni_sheet.png', shinySheet: 'art/sprites/ayanami_oni_sheet_shiny.png',
-      frameSize: 128, frameCount: 9, stageSize: 96
+      normal: 'art/sprites/ayanami_oath_idle.gif',
+      shiny: 'art/sprites/ayanami_oath_idle_shiny.gif',
+      sheet: 'art/sprites/ayanami_oath_sheet.png',
+      shinySheet: 'art/sprites/ayanami_oath_sheet_shiny.png',
+      frameSize: 160, frameCount: 16,
+      idleSeq: [0,1,2,1,0,3, 0,1,2,1, 9,10,11,11,12, 0,1,2,1, 13,14,15, 0,3],
+      idleFps: 4.8, stageSize: 98
     },
-    10: {
-      normal: 'art/sprites/z23.png', shiny: 'art/sprites/z23_shiny.png',
-      sheet: 'art/sprites/z23_sheet.png', shinySheet: 'art/sprites/z23_sheet_shiny.png',
-      frameSize: 128, frameCount: 9, stageSize: 88
-    },
-    11: {
-      normal: 'art/sprites/z23_mk2.png', shiny: 'art/sprites/z23_mk2_shiny.png',
-      sheet: 'art/sprites/z23_mk2_sheet.png', shinySheet: 'art/sprites/z23_mk2_sheet_shiny.png',
-      frameSize: 128, frameCount: 9, stageSize: 92
-    },
-    12: {
-      normal: 'art/sprites/z23_cmdr.png', shiny: 'art/sprites/z23_cmdr_shiny.png',
-      sheet: 'art/sprites/z23_cmdr_sheet.png', shinySheet: 'art/sprites/z23_cmdr_sheet_shiny.png',
-      frameSize: 128, frameCount: 9, stageSize: 96
+    146: {
+      normal: 'art/sprites/enterprise_idle.gif',
+      shiny: 'art/sprites/enterprise_idle_shiny.gif',
+      sheet: 'art/sprites/enterprise_sheet.png',
+      shinySheet: 'art/sprites/enterprise_sheet_shiny.png',
+      frameSize: 160, frameCount: 16,
+      idleSeq: [0,1,2,1,0,3, 0,1,2,1, 9,10,11,11,12, 0,1,2,1, 13,14,15, 0,3],
+      idleFps: 4.8, stageSize: 102
     },
     9001: {
       normal: 'art/sprites/yuanshen_idle.gif', shiny: 'art/sprites/yuanshen_idle_shiny.gif',
@@ -176,6 +198,7 @@
     4:  [{lv:1,id:'aqua_jet'},{lv:1,id:'peck'},{lv:8,id:'water_pulse'},{lv:15,id:'aerial_ace'},{lv:24,id:'waterfall'},{lv:34,id:'acrobatics'},{lv:44,id:'brave_bird'},{lv:54,id:'hydro_pump'}],
     7:  [{lv:1,id:'spark'},{lv:1,id:'bite'},{lv:9,id:'sucker_punch'},{lv:16,id:'night_slash'},{lv:25,id:'wild_charge'},{lv:34,id:'knock_off'},{lv:45,id:'volt_tackle'},{lv:55,id:'dark_pulse'}],
     10: [{lv:1,id:'metal_claw'},{lv:1,id:'ember'},{lv:10,id:'mirror_shot'},{lv:18,id:'iron_head'},{lv:26,id:'flame_burst'},{lv:36,id:'flash_cannon'},{lv:46,id:'flamethrower'},{lv:56,id:'meteor_mash'}],
+    146:[{lv:1,id:'ember'},{lv:1,id:'peck'},{lv:12,id:'flame_burst'},{lv:20,id:'air_slash'},{lv:30,id:'flamethrower'},{lv:40,id:'heat_wave'},{lv:50,id:'hurricane'},{lv:60,id:'fire_blast'}],
     149:[{lv:1,id:'confusion'},{lv:1,id:'water_pulse'},{lv:18,id:'psyshock'},{lv:28,id:'surf'},{lv:40,id:'psychic'},{lv:50,id:'hydro_pump'},{lv:60,id:'psystrike'},{lv:70,id:'starlight_nova'}],
     150:[{lv:1,id:'twister'},{lv:1,id:'ember'},{lv:18,id:'dragon_pulse'},{lv:28,id:'flamethrower'},{lv:40,id:'dragon_rush'},{lv:50,id:'fire_blast'},{lv:60,id:'draco_meteor'},{lv:70,id:'outrage'}],
     9001:[{lv:1,id:'disarm_voice'},{lv:1,id:'swift'},{lv:16,id:'draining_kiss'},{lv:26,id:'dazzling_gleam'},{lv:36,id:'play_rough'},{lv:46,id:'moonblast'},{lv:56,id:'psychic'},{lv:66,id:'starlight_nova'}]
@@ -187,18 +210,18 @@
 
   // [id, name, types, factionKey(仅占位配色), rarity, [HP,Atk,Def,SpA,SpD,Spe], evoLv, evoTo, familyId, growth, baseExp]
   const CORE = [
-    [1,  '拉菲',           ['fire','steel'],     'eagle',     3, [58,64,54,72,58,76],   16, 2,  1,  'medium_slow', 92],
-    [2,  '拉菲·改',        ['fire','steel'],     'eagle',     4, [72,78,68,92,72,94],   36, 3,  1,  'medium_slow', 158],
-    [3,  '拉菲 II',        ['fire','steel'],     'eagle',     5, [88,92,82,118,90,112], null, null, 1,'medium_slow', 245],
-    [4,  '标枪',           ['water','flying'],   'royal',     3, [56,66,52,58,60,88],   16, 5,  4,  'medium_slow', 92],
-    [5,  '标枪·改',        ['water','flying'],   'royal',     4, [70,84,64,74,72,106],  36, 6,  4,  'medium_slow', 158],
-    [6,  '标枪·星穹誓约',  ['water','flying'],   'royal',     5, [84,104,76,92,86,126], null, null, 4,'medium_slow', 245],
-    [7,  '绫波',           ['electric','dark'],  'sakura',    3, [50,86,44,64,48,84],   16, 8,  7,  'medium_slow', 92],
-    [8,  '绫波·改',        ['electric','dark'],  'sakura',    4, [62,108,54,80,58,100], 36, 9,  7,  'medium_slow', 158],
-    [9,  '绫波·鬼神觉醒',  ['electric','dark'],  'sakura',    5, [76,132,66,98,70,118], null, null, 7,'medium_slow', 245],
-    [10, 'Z23',            ['steel','fire'],     'ironblood', 3, [60,72,62,68,60,62],   16, 11, 10, 'medium_slow', 94],
+    [1,  '拉菲',           ['fire','steel'],     'eagle',     4, [58,64,54,72,58,76],   16, 2,  1,  'medium_slow', 92],
+    [2,  '拉菲·改造',      ['fire','steel'],     'eagle',     4, [72,78,68,92,72,94],   36, 3,  1,  'medium_slow', 158],
+    [3,  '拉菲·誓约',      ['fire','steel'],     'eagle',     4, [88,92,82,118,90,112], null, null, 1,'medium_slow', 245],
+    [4,  '标枪',           ['water','flying'],   'royal',     4, [56,66,52,58,60,88],   16, 5,  4,  'medium_slow', 92],
+    [5,  '标枪·改造',      ['water','flying'],   'royal',     4, [70,84,64,74,72,106],  36, 6,  4,  'medium_slow', 158],
+    [6,  '标枪·誓约',      ['water','flying'],   'royal',     4, [84,104,76,92,86,126], null, null, 4,'medium_slow', 245],
+    [7,  '绫波',           ['electric','dark'],  'sakura',    4, [50,86,44,64,48,84],   16, 8,  7,  'medium_slow', 92],
+    [8,  '绫波·改造',      ['electric','dark'],  'sakura',    4, [62,108,54,80,58,100], 36, 9,  7,  'medium_slow', 158],
+    [9,  '绫波·誓约',      ['electric','dark'],  'sakura',    4, [76,132,66,98,70,118], null, null, 7,'medium_slow', 245],
+    [10, 'Z23',            ['steel','fire'],     'ironblood', 4, [60,72,62,68,60,62],   16, 11, 10, 'medium_slow', 94],
     [11, 'Z23·改',         ['steel','fire'],     'ironblood', 4, [76,90,78,86,74,76],   36, 12, 10, 'medium_slow', 160],
-    [12, 'Z23·铁血统帅',   ['steel','fire'],     'ironblood', 5, [90,110,94,106,88,92], null, null, 10,'medium_slow', 248],
+    [12, 'Z23·铁血统帅',   ['steel','fire'],     'ironblood', 4, [90,110,94,106,88,92], null, null, 10,'medium_slow', 248],
     [13, '伊丽莎白女王',   ['steel','fairy'],    'royal',     4, [96,82,92,104,98,64],  null, null, 13, 'slow', 210],
     [14, '圣地亚哥',       ['electric','flying'],'eagle',     4, [78,74,76,106,96,102], null, null, 14, 'medium_fast', 200],
     [15, '高雄',           ['dark','steel'],     'sakura',    4, [82,114,82,78,72,94],  null, null, 15, 'medium_fast', 198],
@@ -215,9 +238,10 @@
     [26, '加贺',           ['ice','flying'],     'sakura',    5, [86,92,82,120,90,104], null, null, 26, 'slow', 265],
     [27, '俾斯麦',         ['steel','dark'],     'ironblood', 5, [112,118,108,98,96,74],null, null, 27, 'slow', 272],
     [28, '新泽西',         ['dragon','electric'],'eagle',     5, [106,112,96,126,96,94],null, null, 28, 'slow', 280],
-    [29, '企业',           ['flying','steel'],   'eagle',     5, [96,124,86,114,96,116],null, null, 29, 'slow', 295],
-    [149,'观察者·零',      ['psychic','water'],  'law',       5, [116,96,104,142,122,100],null, null, 149,'slow', 310],
-    [150,'花园',           ['dragon','fire'],    'law',       5, [110,126,96,138,100,110],null, null, 150,'slow', 310]
+    [29, '海圻',           ['water','normal'],   'dragon',    2, [66,62,60,72,64,66],   null, null, 29, 'medium_fast', 98],
+    [146,'企业',           ['fire','flying'],    'eagle',     5, [90,100,85,125,85,95], null, null, 146,'slow', 295],
+    [149,'观察者·零',      ['psychic','water'],  'law',       6, [116,96,104,142,122,100],null, null, 149,'slow', 310],
+    [150,'花园',           ['dragon','fire'],    'law',       6, [110,126,96,138,100,110],null, null, 150,'slow', 310]
   ];
 
   const EXTRA = [
@@ -262,11 +286,11 @@
     ['鞍山',['dragon','fire'],'dragon',3], ['抚顺',['fire','bug'],'dragon',2], ['长春',['dragon','steel'],'dragon',3],
     ['太原',['grass','dragon'],'dragon',2], ['应瑞',['fairy','grass'],'dragon',3], ['肇和',['fire','fairy'],'dragon',3],
     ['哈尔滨',['dragon','water'],'dragon',4], ['镇海',['psychic','water'],'dragon',3], ['海天',['grass','psychic'],'dragon',3],
-    ['海圻',['water','normal'],'dragon',2], ['华甲',['ghost','flying'],'dragon',3], ['飞云',['flying','fighting'],'dragon',2]
+    null, ['华甲',['ghost','flying'],'dragon',3], ['飞云',['flying','fighting'],'dragon',2]
   ];
 
   function makeBalancedStats(rarity, idSeed, types) {
-    const bstByR = { 1: 315, 2: 390, 3: 465, 4: 530, 5: 600 };
+    const bstByR = { 1: 315, 2: 390, 3: 465, 4: 530, 5: 600, 6: 660 };
     const target = bstByR[rarity] || 420;
     const w = [1.0, 1.0, 0.95, 1.0, 0.95, 1.0];
     if (types.indexOf('steel') >= 0 || types.indexOf('rock') >= 0) { w[0] += 0.14; w[2] += 0.22; w[5] -= 0.18; }
@@ -283,13 +307,14 @@
 
   const RAW_ALL = CORE.slice();
   EXTRA.forEach(function (f, idx) {
+    if (!f) return;
     const id = 30 + idx, rar = f[3];
     const bs = makeBalancedStats(rar, id, f[1]);
     const growth = rar >= 5 ? 'slow' : (rar === 1 ? 'fast' : 'medium_fast');
     const baseExp = rar >= 5 ? 260 : (rar === 4 ? 195 : (rar === 3 ? 145 : (rar === 2 ? 98 : 62)));
     RAW_ALL.push([id, f[0], f[1], f[2], rar, bs, null, null, id, growth, baseExp]);
   });
-  RAW_ALL.push([9001, '远神', ['fairy'], 'otherworld', 5, [110,110,110,110,110,110], null, null, 9001, 'slow', 306]);
+  RAW_ALL.push([9001, '远神', ['fairy'], 'otherworld', 6, [110,110,110,110,110,110], null, null, 9001, 'slow', 306]);
   RAW_ALL.sort(function (a, b) { return a[0] - b[0]; });
 
   Astral.SPECIES_BASE_EXP = {};
@@ -510,7 +535,7 @@
       zones: [
         { id: 'ch8_z0', name: '东煌云雾群岛', tier: 0, tierLabel: '初始区域', theme: 'azure_harbor', minLv: 49, maxLv: 55, minStepsToAdvance: 4,
           ecologyDesc: '晨雾缭绕的青峰岛链，东煌守卫少女于此值守。',
-          spawns: [{id:138,weight:26},{id:140,weight:26},{id:146,weight:24},{id:148,weight:24}] },
+          spawns: [{id:138,weight:26},{id:140,weight:26},{id:29,weight:24},{id:148,weight:24}] },
         { id: 'ch8_z1', name: '磐石关隘海门', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', minLv: 53, maxLv: 58, minStepsToAdvance: 5,
           ecologyDesc: '赤红灯影映照的古海门，活跃着东煌阵法少女。',
           spawns: [{id:145,weight:24},{id:137,weight:26},{id:139,weight:26},{id:141,weight:24}] },
@@ -550,7 +575,7 @@
           { name: '四天王 · 赤城 & 加贺', quote: '漫天机影已遮蔽苍穹，迎接先手空袭吧！', team: [{id:25,lv:66},{id:26,lv:67}] },
           { name: '四天王 · 俾斯麦', quote: '铁血的意志绝不屈服，证明你的资格吧！', healBefore: true, team: [{id:83,lv:67},{id:27,lv:69}] },
           { name: '四天王 · 新泽西', quote: '最大最强的黑龙来啦！全弹发射！', team: [{id:41,lv:68},{id:28,lv:71}] },
-          { name: '世界冠军 · 企业', quote: '终于来到这里了，契约师。以幸运 E 之名，全力一战！', team: [{id:24,lv:70},{id:27,lv:72},{id:29,lv:75}] }
+          { name: '世界冠军 · 企业', quote: '终于来到这里了，契约师。以幸运 E 之名，全力一战！', team: [{id:24,lv:70},{id:27,lv:72},{id:146,lv:75}] }
         ]
       }
     },
@@ -616,10 +641,10 @@
           spawns: [{id:65,weight:22},{id:66,weight:22},{id:86,weight:20},{id:87,weight:18},{id:88,weight:18}] },
         { id: 'sp_ms_z1', name: '奇点裂隙 · 星辉回廊', tier: 1, tierLabel: '深层区域', theme: 'mirror_sanctum', minLv: 74, maxLv: 81, minStepsToAdvance: 5,
           ecologyDesc: '时空交错的裂隙边缘，现身世界顶级传说少女。',
-          spawns: [{id:28,weight:26},{id:29,weight:26},{id:149,weight:24},{id:150,weight:24}] },
+          spawns: [{id:28,weight:26},{id:146,weight:26},{id:149,weight:24},{id:150,weight:24}] },
         { id: 'sp_ms_z2', name: '双法则核心镜域', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 78, maxLv: 86, minStepsToAdvance: 6,
           ecologyDesc: '万界法则交汇之处，极低概率可感应天外古神「远神」。',
-          spawns: [{id:149,weight:28},{id:150,weight:28},{id:29,weight:24},{id:9001,weight:20}] }
+          spawns: [{id:149,weight:28},{id:150,weight:28},{id:146,weight:24},{id:9001,weight:20}] }
       ],
       trialBoss: {
         name: '法则少女 · 观察者·零 & 花园', roleLabel: '法则终极试炼',

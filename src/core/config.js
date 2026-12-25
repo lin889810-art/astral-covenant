@@ -9,6 +9,7 @@
     OFFLINE_MAX_SEC: 8 * 3600,
     DORM_CRYSTAL_STEPS: 25,
     MAX_TEAM_SIZE: 6,
+    MAX_CAPTURE_RATE: 0.60,
     LOG_HISTORY_MAX: 80,
     SHINY_BASE_RATE: 1 / 2048,
     STAGE_LW: 640,
@@ -104,11 +105,12 @@
   };
 
   Astral.RARITY_META = {
-    1: { name: '常规', color: '#aeb9d6', catchBase: 0.62 },
-    2: { name: '罕见', color: '#5ce085', catchBase: 0.50 },
-    3: { name: '稀有', color: '#56b4ff', catchBase: 0.38 },
-    4: { name: '史诗', color: '#c48aff', catchBase: 0.25 },
-    5: { name: '传说', color: '#ffd966', catchBase: 0.14 }
+    1: { name: '常规', color: '#aeb9d6', symbol: '●', catchBase: 0.45 },
+    2: { name: '少见', color: '#5ce085', symbol: '◆', catchBase: 0.30 },
+    3: { name: '稀有', color: '#56b4ff', symbol: '▲', catchBase: 0.18 },
+    4: { name: '史诗', color: '#c48aff', symbol: '★', catchBase: 0.10 },
+    5: { name: '传奇', color: '#ffd966', symbol: '✦', catchBase: 0.04 },
+    6: { name: '神话', color: '#ff6b9d', symbol: '❖', catchBase: 0.01 }
   };
 
   Astral.ELIXIR_ITEMS = {
@@ -139,14 +141,20 @@
 
   // 契约师装扮注册表（头像 / 形象 / 头像框）
   Astral.COSMETIC_AVATARS = [
-    { id: 'avatar_player_m', name: '星海青年', tag: '经典', img: 'art/icons/contractor_player_m.png', desc: '踏入苍蓝星海的年轻契约师。' },
-    { id: 'avatar_player_f', name: '星海少女', tag: '经典', img: 'art/icons/contractor_player_f.png', desc: '持握星图典籍的学院少女契约师。' },
-    { id: 'avatar_rival_f',  name: '绯红游侠', tag: '劲敌', img: 'art/icons/contractor_rival.png',    desc: '航道间飒爽果决的女性契约师剪影。' },
-    { id: 'avatar_laffey',   name: '拉菲',     tag: '少女', img: 'art/sprites/laffey_mk2.png',        desc: '慵懒可爱的星海初始伙伴。', isSprite: true },
-    { id: 'avatar_javelin',  name: '标枪',     tag: '少女', img: 'art/sprites/javelin.png',           desc: '元气满满的苍蓝疾风少女。', isSprite: true },
-    { id: 'avatar_ayanami',  name: '绫波',     tag: '少女', img: 'art/sprites/ayanami.png',           desc: '冷冽凌厉的鬼神少女。', isSprite: true },
-    { id: 'avatar_z23',      name: 'Z23',      tag: '少女', img: 'art/sprites/z23.png',               desc: '认真可靠的铁血优等生。', isSprite: true },
-    { id: 'avatar_yuanshen', name: '远神',     tag: '神域', img: 'art/sprites/yuanshen.png',          desc: '星穹神域的古老远神投影。', isSprite: true }
+    { id: 'avatar_player_m',     name: '星海青年',   tag: '经典', img: 'art/icons/contractor_player_m.png', desc: '踏入苍蓝星海的年轻契约师。' },
+    { id: 'avatar_player_f',     name: '星海少女',   tag: '经典', img: 'art/icons/contractor_player_f.png', desc: '持握星图典籍的学院少女契约师。' },
+    { id: 'avatar_rival_f',      name: '绯红游侠',   tag: '劲敌', img: 'art/icons/contractor_rival.png',    desc: '航道间飒爽果决的女性契约师剪影。' },
+    { id: 'avatar_laffey',       name: '拉菲',       tag: '少女', img: 'art/sprites/laffey_d.png',          desc: '慵懒可爱的星海初始伙伴。', isSprite: true },
+    { id: 'avatar_laffey_mk2',   name: '拉菲·改造',  tag: '少女', img: 'art/sprites/laffey_mk2.png',        desc: '换装近代化武装后的兔耳少女。', isSprite: true },
+    { id: 'avatar_laffey_oath',  name: '拉菲·誓约',  tag: '誓约', img: 'art/sprites/laffey_ii.png',         desc: '身着纯白花嫁礼装缔结星海誓约。', isSprite: true },
+    { id: 'avatar_javelin',      name: '标枪',       tag: '少女', img: 'art/sprites/javelin.png',           desc: '元气满满的苍蓝疾风少女。', isSprite: true },
+    { id: 'avatar_javelin_mk2',  name: '标枪·改造',  tag: '少女', img: 'art/sprites/javelin_mk2.png',       desc: '挥舞能量光枪驰骋海面的疾风少女。', isSprite: true },
+    { id: 'avatar_javelin_oath', name: '标枪·誓约',  tag: '誓约', img: 'art/sprites/javelin_oath.png',      desc: '身着纯白花嫁纱裙缔结星海誓约。', isSprite: true },
+    { id: 'avatar_ayanami',      name: '绫波',       tag: '少女', img: 'art/sprites/ayanami.png',           desc: '沉静寡言却战力凌厉的鬼神少女。', isSprite: true },
+    { id: 'avatar_ayanami_mk2',  name: '绫波·改造',  tag: '少女', img: 'art/sprites/ayanami_mk2.png',       desc: '解放鬼神巨刃之力的疾电少女。', isSprite: true },
+    { id: 'avatar_ayanami_oath', name: '绫波·誓约',  tag: '誓约', img: 'art/sprites/ayanami_oath.png',      desc: '身着红里白无垢缔结星海誓约。', isSprite: true },
+    { id: 'avatar_enterprise',   name: '企业',       tag: '传说', img: 'art/sprites/enterprise.png',        desc: '驰骋苍穹的传奇航母少女。', isSprite: true },
+    { id: 'avatar_yuanshen',     name: '远神',       tag: '神域', img: 'art/sprites/yuanshen.png',          desc: '星穹神域的古老远神投影。', isSprite: true }
   ];
 
   Astral.COSMETIC_APPEARANCES = [

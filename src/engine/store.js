@@ -72,6 +72,7 @@
       nextUid: 1,
       pokedex: {},
       pokedexShiny: {},
+      pokedexCounts: {},
       elixirs: { elixir_s: 2, elixir_m: 0, elixir_l: 0 },
       sweets: { nectar: 1, milktea: 1, soda: 0, blacktea: 0, macaron: 0 },
       activeBuffs: {},
@@ -124,6 +125,7 @@
       Astral.state.sweets = Object.assign(base.sweets, data.sweets || {});
       Astral.state.settings = Object.assign(base.settings, data.settings || {});
       if (!Astral.state.regionProgress || typeof Astral.state.regionProgress !== 'object') Astral.state.regionProgress = {};
+      if (!Astral.state.pokedexCounts || typeof Astral.state.pokedexCounts !== 'object') Astral.state.pokedexCounts = {};
       if (!Astral.state.dorm || !Array.isArray(Astral.state.dorm.slots)) Astral.state.dorm = base.dorm;
       while (Astral.state.dorm.slots.length < 4) Astral.state.dorm.slots.push({ uid: null, steps: 0 });
       Astral.reconcileDormActors();
@@ -225,6 +227,9 @@
     const c = Astral.state.contractor;
     const isFemale = c.gender === 'female';
     if (!c.avatarId) c.avatarId = isFemale ? 'avatar_player_f' : 'avatar_player_m';
+    else if (c.avatarId.indexOf('species_') !== 0 && !(Astral.COSMETIC_AVATARS || []).some(function (a) { return a.id === c.avatarId; })) {
+      c.avatarId = isFemale ? 'avatar_player_f' : 'avatar_player_m';
+    }
     if (!c.appearanceId) c.appearanceId = isFemale ? 'app_player_f' : 'app_player_m';
     if (!c.frameId) c.frameId = 'frame_astral_gold';
     const hasFrame = (Astral.COSMETIC_FRAMES || []).some(function (f) { return f.id === c.frameId; });
@@ -369,6 +374,7 @@
       exp: 0,
       isShiny: !!isShiny,
       isPartner: !!isPartner,
+      isFavorite: false,
       lockedMoveId: null,
       status: null,
       hp: 10
@@ -392,6 +398,8 @@
   Astral.markCodexCaught = function (speciesId, isShiny, silent) {
     const wasCaught = !!Astral.state.pokedex[speciesId];
     Astral.state.pokedex[speciesId] = true;
+    Astral.state.pokedexCounts = Astral.state.pokedexCounts || {};
+    Astral.state.pokedexCounts[speciesId] = (Astral.state.pokedexCounts[speciesId] || 0) + 1;
     if (isShiny) Astral.state.pokedexShiny[speciesId] = true;
     if (!wasCaught && !silent && Astral.state.settings.newCodexPopup && Astral.showNewCodexPopup) {
       const anyModalOpen = document.querySelector('.modal-backdrop:not(.hidden)');
@@ -402,6 +410,12 @@
       }
     }
     return !wasCaught;
+  };
+
+  Astral.getSpeciesCaughtCount = function (speciesId) {
+    const recorded = (Astral.state.pokedexCounts && Astral.state.pokedexCounts[speciesId]) || 0;
+    const ownedNow = Astral.getAllOwned().filter(function (m) { return m.speciesId === speciesId; }).length;
+    return Math.max(recorded, ownedNow, Astral.state.pokedex[speciesId] ? 1 : 0);
   };
 
   Astral.pushLog = function (msg, tag) {
@@ -536,6 +550,99 @@
     Astral.addExpToMaiden(m, item.exp, false);
     Astral.saveGame();
     return { ok: true, msg: '已注入 +' + item.exp.toLocaleString() + ' 经验' };
+  };
+
+  Astral.useElixirMax = function (uid) {
+    const m = Astral.findOwnedByUid(uid);
+    const cap = Math.min(100, Astral.getLevelCap());
+    if (!m) return { ok: false, msg: '无效目标' };
+    if (m.level >= cap) return { ok: false, msg: '已达当前结晶等级上限 Lv.' + cap };
+    let remainingExp = 0;
+    for (let lv = m.level; lv < cap; lv++) {
+      remainingExp += Astral.getExpToNextLevel(lv, m.speciesId);
+    }
+    remainingExp -= (m.exp || 0);
+    if (remainingExp <= 0) return { ok: false, msg: '已达当前结晶等级上限 Lv.' + cap };
+
+    let totalExp = 0;
+    let usedCount = 0;
+    const descOrder = ['elixir_l', 'elixir_m', 'elixir_s'];
+    descOrder.forEach(function (id) {
+      const item = Astral.ELIXIR_ITEMS[id];
+      if (!item) return;
+      while (remainingExp >= item.exp && (Astral.state.elixirs[id] || 0) > 0) {
+        Astral.state.elixirs[id] -= 1;
+        totalExp += item.exp;
+        remainingExp -= item.exp;
+        usedCount += 1;
+      }
+    });
+
+    const ascOrder = ['elixir_s', 'elixir_m', 'elixir_l'];
+    while (remainingExp > 0) {
+      let pickId = null;
+      for (let i = 0; i < ascOrder.length; i++) {
+        const id = ascOrder[i];
+        if (Astral.ELIXIR_ITEMS[id] && (Astral.state.elixirs[id] || 0) > 0) {
+          pickId = id;
+          break;
+        }
+      }
+      if (!pickId) break;
+      const item = Astral.ELIXIR_ITEMS[pickId];
+      Astral.state.elixirs[pickId] -= 1;
+      totalExp += item.exp;
+      remainingExp -= item.exp;
+      usedCount += 1;
+    }
+
+    if (usedCount === 0) return { ok: false, msg: '暂无可用经验补给' };
+    Astral.addExpToMaiden(m, totalExp, false);
+    Astral.saveGame();
+    return { ok: true, usedCount: usedCount, totalExp: totalExp, msg: '已消耗 ' + usedCount + ' 份补给，注入 +' + totalExp.toLocaleString() + ' 经验' };
+  };
+
+  Astral.toggleFavoriteMaiden = function (uid) {
+    const m = Astral.findOwnedByUid(uid);
+    if (!m) return { ok: false };
+    m.isFavorite = !m.isFavorite;
+    Astral.saveGame();
+    return { ok: true, isFavorite: m.isFavorite };
+  };
+
+  Astral.releaseMaiden = function (uid) {
+    const m = Astral.findOwnedByUid(uid);
+    if (!m) return { ok: false, msg: '未找到该少女' };
+    if (m.isFavorite) return { ok: false, msg: '已收藏的少女无法解除契约，请先取消星标' };
+    if (Astral.isInDorm(uid)) return { ok: false, msg: '正在星海后宅休整中，请先移出后宅' };
+
+    const teamIdx = Astral.state.team.findIndex(function (x) { return x.uid === uid; });
+    const archIdx = Astral.state.archive.findIndex(function (x) { return x.uid === uid; });
+    if (teamIdx >= 0) {
+      if (Astral.state.team.length <= 1) return { ok: false, msg: '出战编队至少保留 1 位少女' };
+      Astral.state.team.splice(teamIdx, 1);
+      if (Astral.runtime.activeIndex >= Astral.state.team.length) Astral.runtime.activeIndex = 0;
+    } else if (archIdx >= 0) {
+      Astral.state.archive.splice(archIdx, 1);
+    } else {
+      return { ok: false, msg: '未找到该少女' };
+    }
+
+    const sp = Astral.getSpecies(m.speciesId);
+    const coins = Math.max(150, m.level * 25 + (sp.rarity || 1) * 120);
+    Astral.state.coins = (Astral.state.coins || 0) + coins;
+    const hasFamilyPeer = Astral.getAllOwned().some(function (o) {
+      return Astral.getSpecies(o.speciesId).familyId === sp.familyId;
+    });
+    const famExp = hasFamilyPeer ? Astral.convertExcessToFamilyExp(m.speciesId, 0.8, true) : 0;
+    Astral.saveGame();
+    Astral.pushLog('与 ' + Astral.formatMaidenName(sp, m.isShiny) + ' 解除契约，返还 ' + coins.toLocaleString() + ' 星币', 'info');
+    return {
+      ok: true,
+      coins: coins,
+      famExp: famExp,
+      msg: '已解除契约，返还 ' + coins.toLocaleString() + ' 星币' + (famExp > 0 ? ('，同家族共享 +' + famExp + ' 经验') : '')
+    };
   };
 
   // 增益茶点

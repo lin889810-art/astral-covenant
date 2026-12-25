@@ -786,16 +786,24 @@
       return;
     }
 
-    // 野生遭遇：展开契约书六芒星收服判定
-    const sp = Astral.getSpecies(enemy.speciesId);
-    const rar = Astral.RARITY_META[sp.rarity] || Astral.RARITY_META[1];
-    let rate = rar.catchBase * (Astral.isBuffActive('nectar') ? 1.3 : 1);
-    if (!Astral.state.pokedex[sp.id]) rate = Math.min(0.95, rate + 0.14);
-    const success = enemy.isShiny ? Math.random() < Math.max(0.75, rate) : (Math.random() < rate);
+    // 野生遭遇：展开契约书六芒星收服判定（严格随稀有度递减，最高不超过 60%）
+    const rate = Astral.calcCaptureRate(enemy.speciesId, enemy.isShiny);
+    const success = Math.random() < rate;
     rt.captureState = { progress: 0, success: success, resolved: false, emittedBurst: false, particleAcc: 0 };
     rt.phase = 'capture';
     rt.phaseTimer = 1.38;
   }
+
+  Astral.calcCaptureRate = function (speciesId, isShiny) {
+    const sp = Astral.getSpecies(speciesId);
+    const rar = Astral.RARITY_META[sp.rarity] || Astral.RARITY_META[1];
+    const maxRate = (Astral.CONFIG && Astral.CONFIG.MAX_CAPTURE_RATE) || 0.60;
+    let rate = rar.catchBase;
+    if (Astral.isBuffActive('nectar')) rate *= 1.3;
+    if (!Astral.state.pokedex[sp.id]) rate *= 1.15;
+    if (isShiny) rate *= 1.25;
+    return Math.min(maxRate, Math.max(0.001, rate));
+  };
 
   Astral.runOfflineSimulation = function (elapsedSec) {
     const sec = Math.min(Astral.CONFIG.OFFLINE_MAX_SEC, Math.floor(elapsedSec || 0));
@@ -810,14 +818,16 @@
       const gain = Math.round(90 * (1 + Astral.getCrystalCount() * 0.45));
       expTotal += gain;
       Astral.state.team.forEach(function (m, idx) { Astral.addExpToMaiden(m, idx === 0 ? gain : Math.round(gain * 0.5), true); });
-      if (Math.random() < 0.08 && ch.zones && ch.zones.length) {
+      if (Math.random() < 0.22 && ch.zones && ch.zones.length) {
         const z = ch.zones[Math.floor(Math.random() * ch.zones.length)];
         if (z && z.spawns && z.spawns.length) {
           const spId = pickWeighted(z.spawns).id;
           const baseRate = (Astral.CONFIG && Astral.CONFIG.SHINY_BASE_RATE) || (1 / 2048);
           const offShiny = Math.random() < (baseRate * (Astral.isBuffActive('macaron') ? 2.5 : 1));
-          const r = Astral.tryCaptureAndAdd(spId, z.minLv, offShiny, true);
-          if (r.added) catches += 1;
+          if (Math.random() < Astral.calcCaptureRate(spId, offShiny)) {
+            const r = Astral.tryCaptureAndAdd(spId, z.minLv, offShiny, true);
+            if (r.added) catches += 1;
+          }
         }
       }
       hatched += Astral.tickDormStep(true);
@@ -1093,8 +1103,9 @@
     });
     const coins = Math.round(3500 * (Astral.isBuffActive('soda') ? 1.35 : 1));
     Astral.state.coins += coins;
-    // 严格 1% 概率捕捉
-    const success = rt.forceRaidCatch ? true : (Math.random() < 0.01);
+    // 严格引用神话基础捕获率 1%（且受全局最高捕获率约束）
+    const raidRate = Math.min((Astral.CONFIG && Astral.CONFIG.MAX_CAPTURE_RATE) || 0.60, (Astral.RARITY_META[6] && Astral.RARITY_META[6].catchBase) || 0.01);
+    const success = rt.forceRaidCatch ? true : (Math.random() < raidRate);
     rt.forceRaidCatch = false;
     rt.captureState = { progress: 0, success: success, resolved: false, emittedBurst: false, particleAcc: 0 };
     rt.phase = 'raid_capture';
