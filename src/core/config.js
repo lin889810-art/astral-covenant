@@ -10,6 +10,7 @@
     DORM_CRYSTAL_STEPS: 25,
     MAX_TEAM_SIZE: 6,
     LOG_HISTORY_MAX: 80,
+    SHINY_BASE_RATE: 1 / 2048,
     STAGE_LW: 640,
     STAGE_LH: 360,
     DORM_LW: 640,
@@ -121,23 +122,70 @@
     milktea:  { id: 'milktea',  name: '星芒奶茶',   icon: 'art/icons/ico_sweet_2.png', dur: 1800, desc: '30分钟 · 全队经验 +30%' },
     soda:     { id: 'soda',     name: '苍海苏打',   icon: 'art/icons/ico_sweet_3.png', dur: 1800, desc: '30分钟 · 航路星币 +35%' },
     blacktea: { id: 'blacktea', name: '幻境红茶',   icon: 'art/icons/ico_sweet_4.png', dur: 1800, desc: '30分钟 · 未收录遭遇率 ×3' },
-    macaron:  { id: 'macaron',  name: '星辉气泡饮', icon: 'art/icons/ico_sweet_5.png', dur: 1800, desc: '30分钟 · ✦星辉异化遭遇率 ×2.5' }
+    macaron:  { id: 'macaron',  name: '星辉气泡饮', icon: 'art/icons/ico_sweet_5.png', dur: 1800, desc: '30分钟 · ★星辉闪光遭遇率 ×2.5' }
   };
 
-  // 常规航路漫游对手契约师池（右上角以精雕星辉结晶显示剩余可战魔力少女）
+  // 常规航路漫游对手契约师池（全员女性；右上角以精雕星辉结晶显示剩余可战魔力少女）
   Astral.RIVAL_CONTRACTORS = [
-    { id: 'rival_ryan',     name: '星航见习 · 莱恩',   teamMin: 2, teamMax: 3, quote: '航道相遇也是缘分，让我见识一下你的编队吧。' },
-    { id: 'rival_lillian',  name: '海图学者 · 莉莉安', teamMin: 2, teamMax: 3, quote: '顺便记录两组新的共鸣样本。' },
-    { id: 'rival_catherine',name: '近海巡查 · 凯瑟琳', teamMin: 2, teamMax: 4, quote: '前方海域风急浪高，先通过我的例行校验。' },
-    { id: 'rival_noah',     name: '银翼契约师 · 诺亚', teamMin: 3, teamMax: 4, quote: '别大意，我的少女们正保持最佳状态。' },
-    { id: 'rival_aotsuki',  name: '绯樱游学者 · 苍月', teamMin: 2, teamMax: 4, quote: '愿这场交锋如同海上的落樱般干脆利落。' },
-    { id: 'rival_gray',     name: '铁幕观测官 · 格雷', teamMin: 3, teamMax: 4, quote: '以钢铁与纪律衡量你的航行水准。' },
-    { id: 'rival_sofia',    name: '极光旅人 · 索菲亚', teamMin: 2, teamMax: 3, quote: '北洋的寒风会筛选出真正的契约师。' },
-    { id: 'rival_eileen',   name: '星穹游侠 · 艾琳',   teamMin: 3, teamMax: 4, quote: '星轨让我们在此交汇，全力以赴吧。' }
+    { id: 'rival_rena',      name: '星航见习 · 蕾娜',   gender: 'female', portrait: 'art/icons/contractor_rival.png', teamMin: 2, teamMax: 3, quote: '航道相遇也是缘分，让我见识一下你的编队吧。' },
+    { id: 'rival_lillian',   name: '海图学者 · 莉莉安', gender: 'female', portrait: 'art/icons/contractor_rival.png', teamMin: 2, teamMax: 3, quote: '顺便记录两组新的共鸣样本。' },
+    { id: 'rival_catherine', name: '近海巡查 · 凯瑟琳', gender: 'female', portrait: 'art/icons/contractor_rival.png', teamMin: 2, teamMax: 4, quote: '前方海域风急浪高，先通过我的例行校验。' },
+    { id: 'rival_noelle',    name: '银翼契约师 · 诺艾尔', gender: 'female', portrait: 'art/icons/contractor_rival.png', teamMin: 3, teamMax: 4, quote: '别大意，我的少女们正保持最佳状态。' },
+    { id: 'rival_aotsuki',   name: '绯樱游学者 · 苍月', gender: 'female', portrait: 'art/icons/contractor_rival.png', teamMin: 2, teamMax: 4, quote: '愿这场交锋如同海上的落樱般干脆利落。' },
+    { id: 'rival_grace',     name: '铁幕观测官 · 格蕾丝', gender: 'female', portrait: 'art/icons/contractor_rival.png', teamMin: 3, teamMax: 4, quote: '以钢铁与纪律衡量你的航行水准。' },
+    { id: 'rival_sofia',     name: '极光旅人 · 索菲亚', gender: 'female', portrait: 'art/icons/contractor_rival.png', teamMin: 2, teamMax: 3, quote: '北洋的寒风会筛选出真正的契约师。' },
+    { id: 'rival_eileen',    name: '星穹游侠 · 艾琳',   gender: 'female', portrait: 'art/icons/contractor_rival.png', teamMin: 3, teamMax: 4, quote: '星轨让我们在此交汇，全力以赴吧。' }
+  ];
+
+  // 契约师装扮注册表（头像 / 形象 / 头像框）
+  Astral.COSMETIC_AVATARS = [
+    { id: 'avatar_player_m', name: '星海青年', tag: '经典', img: 'art/icons/contractor_player_m.png', desc: '踏入苍蓝星海的年轻契约师。' },
+    { id: 'avatar_player_f', name: '星海少女', tag: '经典', img: 'art/icons/contractor_player_f.png', desc: '持握星图典籍的学院少女契约师。' },
+    { id: 'avatar_rival_f',  name: '绯红游侠', tag: '劲敌', img: 'art/icons/contractor_rival.png',    desc: '航道间飒爽果决的女性契约师剪影。' },
+    { id: 'avatar_laffey',   name: '拉菲',     tag: '少女', img: 'art/sprites/laffey_mk2.png',        desc: '慵懒可爱的星海初始伙伴。', isSprite: true },
+    { id: 'avatar_javelin',  name: '标枪',     tag: '少女', img: 'art/sprites/javelin.png',           desc: '元气满满的苍蓝疾风少女。', isSprite: true },
+    { id: 'avatar_ayanami',  name: '绫波',     tag: '少女', img: 'art/sprites/ayanami.png',           desc: '冷冽凌厉的鬼神少女。', isSprite: true },
+    { id: 'avatar_z23',      name: 'Z23',      tag: '少女', img: 'art/sprites/z23.png',               desc: '认真可靠的铁血优等生。', isSprite: true },
+    { id: 'avatar_yuanshen', name: '远神',     tag: '神域', img: 'art/sprites/yuanshen.png',          desc: '星穹神域的古老远神投影。', isSprite: true }
+  ];
+
+  Astral.COSMETIC_APPEARANCES = [
+    { id: 'app_player_m',      name: '星海青年',         tag: '契约师', img: 'art/icons/contractor_player_m.png', flipForVs: false, desc: '学院星海制服（男）· 信息卡与对决亮相同步。' },
+    { id: 'app_player_f',      name: '星海少女',         tag: '契约师', img: 'art/icons/contractor_player_f.png', flipForVs: false, desc: '学院星海制服（女）· 信息卡与对决亮相同步。' },
+    { id: 'app_rival_f',       name: '绯红游侠',         tag: '劲敌',   img: 'art/icons/contractor_rival.png',    flipForVs: true,  desc: '绯红金边游侠披风 · 信息卡与对决亮相同步。' },
+    { id: 'app_yuanshen_proj', name: '星穹投影 · 远神',  tag: '异界',   img: 'art/sprites/yuanshen.png',          flipForVs: false, isSprite: true, desc: '远古星穹投影姿态 · 信息卡与对决亮相同步。' }
+  ];
+
+  Astral.COSMETIC_FRAMES = [
+    { id: 'frame_astral_gold',    name: '星海鎏金', cls: 'frame-astral-gold',    rarity: '经典', desc: '学院颁发的鎏金双环徽框，温润典雅。' },
+    { id: 'frame_azure_orbit',    name: '苍蓝星轨', cls: 'frame-azure-orbit',    rarity: '海图', desc: '如星海航道般流转清澈青蓝光环。' },
+    { id: 'frame_sakura_bloom',   name: '绯樱流光', cls: 'frame-sakura-bloom',   rarity: '风雅', desc: '绯粉与柔金交织的落樱华彩饰框。' },
+    { id: 'frame_crimson_crest',  name: '绯红战徽', cls: 'frame-crimson-crest',  rarity: '对决', desc: '为锐意交锋的契约师锻造的赤金战纹框。' },
+    { id: 'frame_polar_prism',    name: '极光霜晶', cls: 'frame-polar-prism',    rarity: '极境', desc: '北洋坚冰与极光折射出的棱面冰晶框。' },
+    { id: 'frame_celestial_void', name: '星穹神域', cls: 'frame-celestial-void', rarity: '传说', desc: '紫金神域星环呼吸微光，象征无尽万界。' }
   ];
 
   // 可拓展星海活动注册表（后续新增真实活动只需在此追加配置并挂载 onAction 回调）
   Astral.EVENTS_REGISTRY = [
+    {
+      id: 'evt_yuanshen_raid',
+      category: 'challenge',
+      categoryLabel: '高难挑战',
+      featured: true,
+      title: '星穹神域 · 远神降临',
+      subtitle: 'Lv.100 全员共斗讨伐',
+      status: '进行中',
+      period: '常驻挑战',
+      icon: 'art/icons/ico_evt_yuanshen_raid.png',
+      bgPreview: 'art/bg/bg_raid_yuanshen.png',
+      bossPortrait: 'art/sprites/yuanshen_idle.gif',
+      accent: '#f4d078',
+      tags: ['Lv.100 远神', '全员 6 人上阵', '胜利后 1% 捕捉', '失败自动重复'],
+      desc: '踏入独立星穹神域，全员 2×3 阵型合力讨伐 100 级异界古神「远神」。胜利后展开 1% 概率星穹契约，未成功将自动重整再战，直至收服后返回最新海域巡航。',
+      rewards: ['art/icons/ico_evt_yuanshen_raid.png', 'art/icons/ico_crystal_crown.png', 'art/icons/ico_starcoin.png'],
+      actionLabel: '进入挑战空间',
+      onAction: function () { if (Astral.enterYuanshenRaid) Astral.enterYuanshenRaid(); }
+    },
     {
       id: 'evt_voyage_checkin',
       category: 'checkin',
@@ -187,7 +235,7 @@
       period: '星象轮替',
       icon: 'art/icons/ico_crystal_crown.png',
       accent: '#c48aff',
-      desc: '星海极光强盛之期，野生遭遇及后宅唤醒结晶出现星辉异化形态的概率大幅提升。',
+      desc: '星海极光强盛之期，野生遭遇及后宅唤醒结晶出现星辉闪光形态的概率大幅提升。',
       rewards: ['art/icons/ico_sweet_5.png', 'art/icons/ico_crystal_crown.png', 'art/icons/ico_starcoin.png']
     }
   ];

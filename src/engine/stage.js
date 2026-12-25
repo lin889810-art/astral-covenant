@@ -32,14 +32,17 @@
     iron_storm: 'art/bg/bg_voyage_iron.png',
     polar_ice: 'art/bg/bg_voyage_polar.png',
     mirror_sanctum: 'art/bg/bg_voyage_sanctum.png',
+    raid_yuanshen: 'art/bg/bg_raid_yuanshen.png',
     academy: 'art/bg/bg_academy.png',
     dorm: 'art/bg/bg_dorm_terrace.png'
   };
   Object.keys(BG_PATHS).forEach(function (k) { loadImg(BG_PATHS[k]); });
   const GRIMOIRE_ICO_PATH = 'art/icons/ico_grimoire.png';
   const CAPTURE_BOOK_SHEET = 'art/icons/grimoire_capture_sheet.png';
+  const TREASURE_CHEST_SHEET = 'art/icons/treasure_chest_sheet.png';
   loadImg(GRIMOIRE_ICO_PATH);
   loadImg(CAPTURE_BOOK_SHEET);
+  loadImg(TREASURE_CHEST_SHEET);
 
   function getCustomSprite(speciesId, isShiny) {
     const entry = Astral.CUSTOM_SPRITES[speciesId];
@@ -219,6 +222,39 @@
     });
   }
 
+  // 离屏闪白合成缓冲（避免 source-atop 直接污染主画布背景形成白色矩形块）
+  const FLASH_BUF = document.createElement('canvas');
+  FLASH_BUF.width = 256;
+  FLASH_BUF.height = 256;
+  const FLASH_CTX = FLASH_BUF.getContext('2d');
+
+  function drawSpriteSourceTo(ctx, cs, speciesId, isShiny, x, y, drawSz, opts) {
+    if (cs) {
+      const sheet = loadImg(cs.sheetPath);
+      if (sheet && sheet.complete && sheet.naturalWidth > 0) {
+        const fs = cs.entry.frameSize || 128;
+        let frameIdx = 0;
+        if (opts.walk && cs.entry.walkCount) {
+          frameIdx = cs.entry.walkStart + (Math.floor(timeSec * (cs.entry.walkFps || 6.5)) % cs.entry.walkCount);
+        } else if (opts.dorm && cs.entry.daycareSeq) {
+          frameIdx = cs.entry.daycareSeq[Math.floor(timeSec * (cs.entry.daycareFps || 5)) % cs.entry.daycareSeq.length];
+        } else if (opts.idleSeq !== false && cs.entry.idleSeq) {
+          frameIdx = cs.entry.idleSeq[Math.floor(timeSec * (cs.entry.idleFps || 4.8)) % cs.entry.idleSeq.length];
+        } else {
+          frameIdx = Math.floor(timeSec * 4.5) % (cs.entry.frameCount || 1);
+        }
+        ctx.drawImage(sheet, frameIdx * fs, 0, fs, fs, x, y, drawSz, drawSz);
+      } else {
+        const st = loadImg(cs.staticPath);
+        if (st && st.complete && st.naturalWidth > 0) ctx.drawImage(st, x, y, drawSz, drawSz);
+      }
+    } else {
+      const crest = buildCrystalCrestCanvas(speciesId, isShiny);
+      const bob = Math.sin(timeSec * 2.8 + speciesId) * 4;
+      ctx.drawImage(crest, x, y + bob, drawSz, drawSz);
+    }
+  }
+
   function drawMaidenOnStage(ctx, speciesId, isShiny, cx, footY, targetSize, opts) {
     opts = opts || {};
     const cs = getCustomSprite(speciesId, isShiny);
@@ -247,35 +283,27 @@
     ctx.translate(Math.round(cx), Math.round(footY - drawSz * 0.48));
     if (opts.flipX) ctx.scale(-1, 1);
 
-    if (cs) {
-      const sheet = loadImg(cs.sheetPath);
-      if (sheet && sheet.complete && sheet.naturalWidth > 0) {
-        const fs = cs.entry.frameSize || 128;
-        let frameIdx = 0;
-        if (opts.walk && cs.entry.walkCount) {
-          frameIdx = cs.entry.walkStart + (Math.floor(timeSec * (cs.entry.walkFps || 6.5)) % cs.entry.walkCount);
-        } else if (opts.dorm && cs.entry.daycareSeq) {
-          frameIdx = cs.entry.daycareSeq[Math.floor(timeSec * (cs.entry.daycareFps || 5)) % cs.entry.daycareSeq.length];
-        } else if (cs.entry.idleSeq) {
-          frameIdx = cs.entry.idleSeq[Math.floor(timeSec * (cs.entry.idleFps || 4.8)) % cs.entry.idleSeq.length];
-        } else {
-          frameIdx = Math.floor(timeSec * 4.5) % (cs.entry.frameCount || 1);
-        }
-        ctx.drawImage(sheet, frameIdx * fs, 0, fs, fs, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
-      } else {
-        const st = loadImg(cs.staticPath);
-        if (st && st.complete && st.naturalWidth > 0) ctx.drawImage(st, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
+    if (opts.flash > 0.01) {
+      const bufSz = Math.max(64, drawSz + 16);
+      if (FLASH_BUF.width < bufSz || FLASH_BUF.height < bufSz) {
+        FLASH_BUF.width = bufSz;
+        FLASH_BUF.height = bufSz;
       }
+      FLASH_CTX.save();
+      FLASH_CTX.setTransform(1, 0, 0, 1, 0, 0);
+      FLASH_CTX.globalCompositeOperation = 'source-over';
+      FLASH_CTX.clearRect(0, 0, FLASH_BUF.width, FLASH_BUF.height);
+      FLASH_CTX.imageSmoothingEnabled = false;
+      const ox = Math.floor((FLASH_BUF.width - drawSz) / 2);
+      const oy = Math.floor((FLASH_BUF.height - drawSz) / 2);
+      drawSpriteSourceTo(FLASH_CTX, cs, speciesId, isShiny, ox, oy, drawSz, opts);
+      FLASH_CTX.globalCompositeOperation = 'source-atop';
+      FLASH_CTX.fillStyle = 'rgba(255,255,255,' + Math.min(0.82, opts.flash) + ')';
+      FLASH_CTX.fillRect(ox, oy - 8, drawSz, drawSz + 16);
+      FLASH_CTX.restore();
+      ctx.drawImage(FLASH_BUF, -ox - drawSz / 2, -oy - drawSz / 2);
     } else {
-      const crest = buildCrystalCrestCanvas(speciesId, isShiny);
-      const bob = Math.sin(timeSec * 2.8 + speciesId) * 4;
-      ctx.drawImage(crest, -drawSz / 2, -drawSz / 2 + bob, drawSz, drawSz);
-    }
-
-    if (opts.flash > 0) {
-      ctx.globalCompositeOperation = 'source-atop';
-      ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.85, opts.flash) + ')';
-      ctx.fillRect(-drawSz / 2, -drawSz / 2, drawSz, drawSz);
+      drawSpriteSourceTo(ctx, cs, speciesId, isShiny, -drawSz / 2, -drawSz / 2, drawSz, opts);
     }
     ctx.restore();
   }
@@ -412,11 +440,24 @@
     } else if (theme === 'polar_ice') {
       ctx.fillStyle = 'rgba(92, 220, 255, 0.05)';
       ctx.fillRect(0, 0, LW, LH);
+    } else if (theme === 'raid_yuanshen') {
+      const vg = ctx.createRadialGradient(LW * 0.72, LH * 0.28, 36, LW * 0.5, LH * 0.52, LW * 0.72);
+      vg.addColorStop(0, 'rgba(186, 120, 255, 0.12)');
+      vg.addColorStop(0.55, 'rgba(18, 16, 48, 0.04)');
+      vg.addColorStop(1, 'rgba(5, 8, 22, 0.34)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, LW, LH);
     }
     // 闪烁海浪/星尘微粒子
     for (let i = 0; i < ambientSeeds.length; i++) {
       const s = ambientSeeds[i];
-      if (theme === 'sakura_isle') {
+      if (theme === 'raid_yuanshen') {
+        const px = (s.x + Math.sin(timeSec * 0.9 + s.phase) * 10 + LW) % LW;
+        const py = (s.y - timeSec * (s.spd * 0.75) + LH * 4) % LH;
+        const al = 0.32 + 0.48 * Math.sin(timeSec * 2.4 + s.phase);
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(244,208,120,' + al.toFixed(2) + ')' : 'rgba(205,156,255,' + al.toFixed(2) + ')';
+        ctx.fillRect(px, py, s.sz, s.sz);
+      } else if (theme === 'sakura_isle') {
         const px = (s.x - timeSec * s.spd * 1.15) % LW;
         const py = (s.y + timeSec * s.spd * 0.65) % LH;
         ctx.fillStyle = i % 2 === 0 ? 'rgba(255,190,220,0.82)' : 'rgba(255,228,242,0.68)';
@@ -463,6 +504,104 @@
         footY: 308,
         spriteScale: Math.max(0.74, Math.min(1, visW / 270))
       };
+    },
+    // 全员 2×3 挑战空间锚点（team[0..2] 前排，team[3..5] 后排，Boss 右侧适度放大）
+    // 基于当前视口真实可见逻辑边界计算，防止任意宽屏比例下左侧裁切或与底部栏重叠
+    getRaidAnchors: function () {
+      const hero = document.querySelector('.stage-hero');
+      const w = hero ? hero.clientWidth : 1280;
+      const h = hero ? hero.clientHeight : 600;
+      const scale = Math.max(w / LW, h / LH);
+      const visW = Math.min(LW, w / scale);
+      const visH = Math.min(LH, h / scale);
+      const visLeft = 320 - visW / 2;
+      const visRight = 320 + visW / 2;
+      const visBottom = 180 + visH / 2;
+      if (visW >= 460) {
+        // 留出左边缘边距(>=54)、底部6格速览条(~44逻辑px)及右侧道具栏边距
+        const frontFootY = Math.round(Math.min(296, visBottom - 54));
+        const backFootY = frontFootY - 72;
+        const leftColX = Math.round(Math.max(122, visLeft + 64));
+        const colStep = Math.round(Math.min(92, Math.max(72, (visW - 220) * 0.25)));
+        const backShift = -Math.round(colStep * 0.14);
+        const bossX = Math.round(Math.min(visRight - 82, Math.max(leftColX + colStep * 2 + 128, 486)));
+        return {
+          isMobile: false,
+          allySlots: [
+            { x: leftColX + colStep * 2, footY: frontFootY, row: 1, col: 2, scale: 0.64 },
+            { x: leftColX + colStep * 1, footY: frontFootY, row: 1, col: 1, scale: 0.64 },
+            { x: leftColX,               footY: frontFootY, row: 1, col: 0, scale: 0.64 },
+            { x: Math.max(visLeft + 52, leftColX + colStep * 2 + backShift), footY: backFootY, row: 0, col: 2, scale: 0.56 },
+            { x: Math.max(visLeft + 52, leftColX + colStep * 1 + backShift), footY: backFootY, row: 0, col: 1, scale: 0.56 },
+            { x: Math.max(visLeft + 52, leftColX + backShift),               footY: backFootY, row: 0, col: 0, scale: 0.56 }
+          ],
+          boss: { x: bossX, footY: frontFootY - 6, scale: 1.28 }
+        };
+      }
+      // 竖屏窄视口下收束两排三列与 Boss 到可见范围，避开右侧道具栏与底部栏
+      const leftEdge = 320 - visW * 0.48;
+      const rightClear = 320 + visW * 0.48 - 28;
+      const span = Math.max(150, rightClear - leftEdge);
+      const allyLeft = leftEdge + span * 0.14;
+      const allyStep = Math.max(36, span * 0.21);
+      const backShift = -Math.min(10, span * 0.03);
+      const bossX = Math.min(rightClear - 18, leftEdge + span * 0.84);
+      const mobScale = Math.max(0.76, Math.min(0.92, visW / 290));
+      return {
+        isMobile: true,
+        allySlots: [
+          { x: Math.round(allyLeft + allyStep * 2), footY: 312, row: 1, col: 2, scale: 0.56 * mobScale },
+          { x: Math.round(allyLeft + allyStep * 1), footY: 312, row: 1, col: 1, scale: 0.56 * mobScale },
+          { x: Math.round(allyLeft),                footY: 312, row: 1, col: 0, scale: 0.56 * mobScale },
+          { x: Math.round(allyLeft + allyStep * 2 + backShift), footY: 238, row: 0, col: 2, scale: 0.50 * mobScale },
+          { x: Math.round(allyLeft + allyStep * 1 + backShift), footY: 238, row: 0, col: 1, scale: 0.50 * mobScale },
+          { x: Math.round(allyLeft + backShift),                footY: 238, row: 0, col: 0, scale: 0.50 * mobScale }
+        ],
+        boss: { x: Math.round(bossX), footY: 296, scale: 1.06 * mobScale }
+      };
+    },
+    emitRaidAttackFx: function (sx, sy, tx, ty, typeId, isCrit, isAoe) {
+      const t = Astral.TYPES[typeId] || Astral.TYPES.normal;
+      effects.push({ kind: 'slash', sx: sx, sy: sy, tx: tx, ty: ty, color: isCrit ? '#ffd94a' : t.fx, age: 0, life: 0.25 });
+      effects.push({ kind: 'ring', x: tx, y: ty + 4, r0: 6, r1: isCrit ? 52 : (isAoe ? 32 : 38), color: isCrit ? '#ffd94a' : t.fx, age: 0, life: 0.30 });
+      if (isCrit) {
+        effects.push({ kind: 'starburst', x: tx, y: ty, r: 26, color: '#fff3bf', age: 0, life: 0.28 });
+      }
+      const pCount = isAoe ? 10 : (isCrit ? 22 : 16);
+      for (let i = 0; i < pCount; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = (isCrit ? 52 : 38) + Math.random() * 68;
+        spawnParticle({
+          x: tx, y: ty, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 16,
+          ay: 60, size: i % 3 === 0 ? 3 : 2,
+          color: (isCrit && i % 2 === 0) ? '#ffd94a' : (i % 3 === 0 ? '#fff9db' : t.fx), life: 0.48
+        });
+      }
+      shakeAmp = Math.max(shakeAmp, isCrit ? 5.2 : (isAoe ? 2.8 : 3.6));
+    },
+    emitRaidHitNumber: function (lx, ly, text, color, pxSize) {
+      spawnFloatText(lx * 2, ly * 2, text, color, pxSize || 2);
+    },
+    emitRaidSendOutBursts: function () {
+      const an = this.getRaidAnchors();
+      Astral.state.team.forEach(function (m, idx) {
+        const slot = an.allySlots[idx];
+        if (!slot) return;
+        for (let i = 0; i < 10; i++) {
+          const a = (Math.PI * 2 * i) / 10;
+          spawnParticle({
+            x: slot.x, y: slot.footY - 22, vx: Math.cos(a) * 44, vy: Math.sin(a) * 28 - 14,
+            ay: 36, size: 2, color: m.isShiny ? '#ffd966' : '#5ce6ff', life: 0.52
+          });
+        }
+      });
+      for (let i = 0; i < 26; i++) {
+        const a = (Math.PI * 2 * i) / 26;
+        spawnParticle({
+          x: an.boss.x, y: an.boss.footY - 56, vx: Math.cos(a) * 84, vy: Math.sin(a) * 56 - 18,
+          ay: 24, size: i % 2 === 0 ? 3 : 2, color: i % 2 === 0 ? '#f4d078' : '#c084fc', life: 0.72
+        });
+      }
     },
     // 将静态逻辑坐标 (640×360) 投影到 .stage-hero 的像素位置（匹配 object-fit: cover; object-position: center）
     // 完全不读取角色冲刺/受击/巡航位移或震屏，确保头顶铭牌纹丝不动
@@ -526,11 +665,69 @@
     emitSendOutBurst: function (isPlayer, isShiny) {
       const an = this.getBattleAnchors();
       const cx = isPlayer ? an.pX : an.eX;
+      effects.push({ kind: 'ring', x: cx, y: 266, r0: 6, r1: isShiny ? 58 : 42, color: isShiny ? '#ffd966' : '#5ce6ff', age: 0, life: 0.42 });
+      if (isShiny) {
+        effects.push({ kind: 'starburst', x: cx, y: 242, r: 30, color: '#fff3bf', age: 0, life: 0.45 });
+      }
       for (let i = 0; i < (isShiny ? 32 : 18); i++) {
         const a = (Math.PI * 2 * i) / (isShiny ? 32 : 18);
         spawnParticle({
           x: cx, y: 242, vx: Math.cos(a) * 74, vy: Math.sin(a) * 48 - 22,
           ay: 45, size: isShiny ? 4 : 3, color: isShiny ? '#ffd966' : '#5ce6ff', life: 0.72
+        });
+      }
+    },
+    emitRecallBeam: function (isPlayer) {
+      const an = this.getBattleAnchors();
+      const cx = isPlayer ? an.pX : an.eX;
+      const edgeX = isPlayer ? Math.max(8, cx - 96) : Math.min(LW - 8, cx + 96);
+      effects.push({ kind: 'slash', sx: cx, sy: 252, tx: edgeX, ty: 204, color: '#8ef6ff', age: 0, life: 0.30 });
+      for (let i = 0; i < 16; i++) {
+        spawnParticle({
+          x: cx + (Math.random() - 0.5) * 26,
+          y: 226 + Math.random() * 64,
+          vx: (isPlayer ? -110 : 110) - Math.random() * 40 * (isPlayer ? 1 : -1),
+          vy: -38 - Math.random() * 32,
+          ay: 0, size: i % 2 === 0 ? 3 : 2,
+          color: i % 3 === 0 ? '#ffffff' : '#5ce6ff', life: 0.42
+        });
+      }
+    },
+    emitWildAppearFx: function (isShiny, typeId) {
+      const an = this.getBattleAnchors();
+      const t = Astral.TYPES[typeId] || Astral.TYPES.normal;
+      const col = isShiny ? '#ffd94a' : (t.fx || '#5ce6ff');
+      effects.push({ kind: 'ring', x: an.eX, y: an.footY - 12, r0: 10, r1: isShiny ? 66 : 48, color: col, age: 0, life: 0.52 });
+      if (isShiny) {
+        effects.push({ kind: 'starburst', x: an.eX, y: an.footY - 46, r: 42, color: '#fff3bf', age: 0, life: 0.58 });
+        effects.push({ kind: 'ring', x: an.eX, y: an.footY - 46, r0: 12, r1: 58, color: '#f4d078', age: 0, life: 0.62 });
+        shakeAmp = Math.max(shakeAmp, 3.2);
+      }
+      const cnt = isShiny ? 34 : 16;
+      for (let i = 0; i < cnt; i++) {
+        const a = (Math.PI * 2 * i) / cnt;
+        spawnParticle({
+          x: an.eX + Math.cos(a) * 14,
+          y: an.footY - (isShiny ? 44 : 18),
+          vx: Math.cos(a) * (isShiny ? 76 : 46),
+          vy: Math.sin(a) * (isShiny ? 52 : 24) - 24,
+          ay: isShiny ? 20 : 48,
+          size: (isShiny && i % 2 === 0) ? 4 : 2,
+          color: isShiny ? (i % 2 === 0 ? '#ffd94a' : '#fff9db') : (i % 2 === 0 ? t.fx : '#e8fbff'),
+          life: isShiny ? 0.85 : 0.55
+        });
+      }
+    },
+    emitEscapeBurst: function () {
+      const an = this.getBattleAnchors();
+      effects.push({ kind: 'ring', x: an.eX, y: an.footY - 38, r0: 8, r1: 52, color: '#8be9fd', age: 0, life: 0.4 });
+      for (let i = 0; i < 16; i++) {
+        const a = (Math.PI * 2 * i) / 16;
+        spawnParticle({
+          x: an.eX, y: an.footY - 38,
+          vx: Math.cos(a) * 58, vy: Math.sin(a) * 44 - 14,
+          ay: 38, size: i % 2 === 0 ? 3 : 2,
+          color: i % 2 === 0 ? '#b8f3ff' : '#ffffff', life: 0.48
         });
       }
     },
@@ -542,6 +739,39 @@
         spawnParticle({ x: 320, y: 256, vx: Math.cos(a) * 68, vy: -Math.abs(Math.sin(a) * 62), ay: 140, size: 3, color: i % 2 === 0 ? '#f4d078' : '#5ce6ff', life: 0.7 });
       }
       shakeAmp = 3.5;
+    },
+    emitTreasureBurst: function () {
+      effects.push({ kind: 'ring', x: 320, y: 276, r0: 14, r1: 76, color: '#ffd966', age: 0, life: 0.52 });
+      effects.push({ kind: 'starburst', x: 320, y: 262, r: 32, color: '#fff3bf', age: 0, life: 0.42 });
+      for (let i = 0; i < 32; i++) {
+        const a = -Math.PI * 0.1 - Math.random() * Math.PI * 0.8;
+        const spd = 48 + Math.random() * 88;
+        spawnParticle({
+          x: 320 + (Math.random() - 0.5) * 28,
+          y: 268,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 24,
+          ay: 145,
+          size: i % 3 === 0 ? 3 : 2,
+          color: i % 3 === 0 ? '#fff9db' : (i % 2 === 0 ? '#f4d078' : '#5ce6ff'),
+          life: 0.78
+        });
+      }
+      shakeAmp = 2.8;
+    },
+    emitZoneShiftSweep: function () {
+      for (let i = 0; i < 28; i++) {
+        spawnParticle({
+          x: Math.random() * LW,
+          y: 40 + Math.random() * 280,
+          vx: -180 - Math.random() * 120,
+          vy: (Math.random() - 0.5) * 14,
+          ay: 0,
+          size: i % 3 === 0 ? 3 : 2,
+          color: i % 2 === 0 ? '#5ce6ff' : '#f4d078',
+          life: 0.65
+        });
+      }
     },
 
     renderStage: function (dt) {
@@ -566,8 +796,223 @@
       enemyOffset.flash = Math.max(0, enemyOffset.flash - dt * 4.5);
 
       const rt = Astral.runtime;
+      if (rt.raidMode && rt.raidState) {
+        const bgRaid = loadImg(BG_PATHS.raid_yuanshen);
+        if (bgRaid && bgRaid.complete && bgRaid.naturalWidth > 0) {
+          ctx.drawImage(bgRaid, 0, 0, LW, LH);
+        } else {
+          ctx.fillStyle = '#090d22'; ctx.fillRect(0, 0, LW, LH);
+        }
+        drawEnvironmentGrade(ctx, 'raid_yuanshen', dt);
+
+        const rs = rt.raidState;
+        const ran = this.getRaidAnchors();
+        // 衰减偏移与受击闪白
+        Astral.state.team.forEach(function (m) {
+          const o = rs.allyOffsets && rs.allyOffsets[m.uid];
+          if (o) { o.x *= Math.pow(0.02, dt); o.flash = Math.max(0, o.flash - dt * 4.5); }
+        });
+        if (rs.bossOffset) {
+          rs.bossOffset.x *= Math.pow(0.02, dt);
+          rs.bossOffset.flash = Math.max(0, rs.bossOffset.flash - dt * 4.5);
+        }
+
+        // 画家顺序：先绘制后排 (index 3..5)，再绘制前排 (index 0..2)
+        const drawOrder = [3, 4, 5, 0, 1, 2];
+        drawOrder.forEach(function (idx) {
+          const m = Astral.state.team[idx];
+          const slot = ran.allySlots[idx];
+          if (!m || !slot) return;
+          const alive = m.hp > 0;
+          const o = (rs.allyOffsets && rs.allyOffsets[m.uid]) || { x: 0, flash: 0 };
+          const ps = Astral.CUSTOM_SPRITES[m.speciesId];
+          const baseSz = ps ? (ps.stageSize || 90) : 76;
+          const sz = Math.round(baseSz * slot.scale);
+          const bob = alive ? Math.sin(timeSec * 2.4 + idx * 0.9) * -1.2 : 0;
+          drawMaidenOnStage(ctx, m.speciesId, m.isShiny, slot.x + o.x, slot.footY + bob, sz, {
+            showRing: alive, ringDir: idx % 2 === 0 ? 1 : -1,
+            flash: o.flash, alpha: alive ? 1 : 0.25
+          });
+        });
+
+        // 绘制右侧 Lv.100 远神（压迫感神域光晕 + 放大尺寸）
+        if (rt.enemy) {
+          const bx = ran.boss.x;
+          const bFootY = ran.boss.footY;
+          const bo = rs.bossOffset || { x: 0, flash: 0 };
+          const es = Astral.CUSTOM_SPRITES[rt.enemy.speciesId];
+          const bSz = Math.round((es ? (es.stageSize || 98) : 92) * ran.boss.scale);
+
+          // 神圣紫金背光压迫感
+          const auraPulse = 1 + 0.06 * Math.sin(timeSec * 2.6);
+          const auraGrad = ctx.createRadialGradient(bx, bFootY - bSz * 0.48, 12, bx, bFootY - bSz * 0.48, bSz * 0.86 * auraPulse);
+          auraGrad.addColorStop(0, rt.enemy.isShiny ? 'rgba(255,232,140,0.34)' : 'rgba(210,140,255,0.30)');
+          auraGrad.addColorStop(0.55, 'rgba(244,208,120,0.12)');
+          auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = auraGrad;
+          ctx.fillRect(bx - bSz, bFootY - bSz * 1.4, bSz * 2, bSz * 1.6);
+
+          // 脚下双层威压法阵
+          ctx.save();
+          ctx.translate(bx, bFootY + 2);
+          ctx.scale(1, 0.28);
+          ctx.strokeStyle = 'rgba(244,208,120,0.58)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, bSz * 0.58, 0, Math.PI * 2); ctx.stroke();
+          ctx.rotate(-timeSec * 0.55);
+          ctx.setLineDash([10, 8]);
+          ctx.strokeStyle = 'rgba(206,147,255,0.72)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, bSz * 0.68, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+
+          if (rt.phase === 'raid_capture' && rt.captureState) {
+            const cs = rt.captureState;
+            const t = cs.progress;
+            const isGold = !!cs.success;
+            const glowCol = isGold ? '#f4d078' : '#5ce6ff';
+            const coreRgb = isGold ? '244,208,120' : '92,230,255';
+            const bookY = bFootY - Math.round(bSz * 1.18);
+            const hexAlpha = t < 0.22 ? (t / 0.22) : (t > 0.78 ? Math.max(0, 1 - (t - 0.78) / 0.22) : 1);
+            ctx.save();
+            ctx.globalAlpha = hexAlpha * 0.92;
+            drawHexagram(ctx, bx, bFootY - 14, bSz * 0.44 + Math.sin(timeSec * 8) * 3, timeSec * 1.5, glowCol);
+            ctx.restore();
+
+            let curBx = bx, curBy = bookY, openAmt = 0, fluttering = false;
+            if (t < 0.22) {
+              const u = t / 0.22;
+              const ease = 1 - Math.pow(1 - u, 2);
+              curBx = 210 + (bx - 210) * ease;
+              curBy = 250 + (bookY - 250) * ease - Math.sin(u * Math.PI) * 52;
+              openAmt = 0;
+            } else if (t < 0.78) {
+              curBy = bookY + Math.sin(timeSec * 5) * 1.5;
+              openAmt = Math.min(1, (t - 0.22) / 0.16);
+              fluttering = t >= 0.38;
+              const coneAlpha = (0.28 + 0.08 * Math.sin(timeSec * 12)) * openAmt;
+              const coneGrad = ctx.createLinearGradient(0, curBy + 16, 0, bFootY);
+              coneGrad.addColorStop(0, 'rgba(' + coreRgb + ',' + (coneAlpha * 1.48).toFixed(3) + ')');
+              coneGrad.addColorStop(0.55, 'rgba(' + coreRgb + ',' + (coneAlpha * 0.78).toFixed(3) + ')');
+              coneGrad.addColorStop(1, 'rgba(' + coreRgb + ',0.02)');
+              ctx.save();
+              ctx.fillStyle = coneGrad;
+              ctx.beginPath();
+              ctx.moveTo(bx - 26 * openAmt, curBy + 16);
+              ctx.lineTo(bx + 26 * openAmt, curBy + 16);
+              ctx.lineTo(bx + bSz * 0.44, bFootY);
+              ctx.lineTo(bx - bSz * 0.44, bFootY);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+              if (t >= 0.28 && t <= 0.76) {
+                cs.particleAcc = (cs.particleAcc || 0) + dt * 70;
+                while (cs.particleAcc >= 1) {
+                  cs.particleAcc -= 1;
+                  spawnParticle({
+                    x: bx + (Math.random() - 0.5) * bSz * 0.55,
+                    y: bFootY - Math.random() * bSz * 0.8,
+                    vx: (Math.random() - 0.5) * 28,
+                    vy: -28 - Math.random() * 28,
+                    ay: 0, size: Math.random() < 0.45 ? 3 : 2,
+                    color: Math.random() < 0.45 ? '#f5b8ff' : (Math.random() < 0.7 ? '#fff9db' : glowCol),
+                    life: 0.52 + Math.random() * 0.2,
+                    homing: { tx: bx, ty: curBy + 16, pull: 15, swirl: (Math.random() < 0.5 ? 1 : -1) * 20 }
+                  });
+                }
+              }
+            } else {
+              curBy = bookY + Math.sin(timeSec * 5) * 1.5;
+              openAmt = Math.max(0, 1 - (t - 0.78) / 0.12);
+              if (t >= 0.88 && !cs.emittedBurst) {
+                cs.emittedBurst = true;
+                effects.push({ kind: 'ring', x: bx, y: curBy, r0: 10, r1: 58, color: isGold ? '#f4d078' : '#8be9fd', age: 0, life: 0.42 });
+                if (isGold) effects.push({ kind: 'starburst', x: bx, y: curBy, r: 34, color: '#fff3bf', age: 0, life: 0.36 });
+              }
+            }
+
+            if (t < 0.74) {
+              const dissolve = t < 0.28 ? 0 : Math.min(1, (t - 0.28) / 0.46);
+              drawMaidenOnStage(ctx, rt.enemy.speciesId, rt.enemy.isShiny, bx, bFootY, bSz, {
+                alpha: 1 - dissolve, flash: Math.min(1, dissolve * 0.9), flipX: true
+              });
+            }
+            drawCaptureGrimoire(ctx, curBx, curBy, openAmt, glowCol, fluttering);
+          } else {
+            const enterX = rt.phase === 'raid_intro' ? Math.max(0, Math.min(1, rt.phaseTimer / 0.5)) * 60 : 0;
+            drawMaidenOnStage(ctx, rt.enemy.speciesId, rt.enemy.isShiny, bx + bo.x + enterX, bFootY + Math.sin(timeSec * 1.9) * -2, bSz, {
+              showRing: false, flash: bo.flash, flipX: true
+            });
+          }
+        }
+
+        // 复用共享光弧/冲击环/粒子/高清像素跳字管线
+        for (let i = effects.length - 1; i >= 0; i--) {
+          const ef = effects[i];
+          ef.age += dt;
+          if (ef.age >= ef.life) { effects.splice(i, 1); continue; }
+          const p = ef.age / ef.life;
+          ctx.save();
+          ctx.globalAlpha = 1 - p;
+          if (ef.kind === 'slash') {
+            ctx.strokeStyle = ef.color; ctx.lineWidth = Math.max(1, 5 * (1 - p));
+            ctx.beginPath(); ctx.moveTo(ef.sx, ef.sy);
+            ctx.quadraticCurveTo((ef.sx + ef.tx) / 2, Math.min(ef.sy, ef.ty) - 28, ef.tx, ef.ty);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, 2 * (1 - p)); ctx.stroke();
+          } else if (ef.kind === 'ring') {
+            const r = ef.r0 + (ef.r1 - ef.r0) * (1 - Math.pow(1 - p, 2));
+            ctx.strokeStyle = ef.color; ctx.lineWidth = Math.max(1, 3.2 * (1 - p));
+            ctx.beginPath(); ctx.arc(ef.x, ef.y, r, 0, Math.PI * 2); ctx.stroke();
+          } else if (ef.kind === 'starburst') {
+            drawStarBurst(ctx, ef.x, ef.y, ef.r * (0.65 + p * 0.7), ef.color);
+          }
+          ctx.restore();
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.age += dt;
+          if (p.age >= p.life) { particles.splice(i, 1); continue; }
+          if (p.homing) {
+            const h = p.homing;
+            const dx = h.tx - p.x, dy = h.ty - p.y, dist = Math.hypot(dx, dy);
+            if (dist < 8) { particles.splice(i, 1); continue; }
+            const nx = dx / dist, ny = dy / dist;
+            const speed = 110 + (1 - Math.min(1, dist / 140)) * 185;
+            p.vx += (nx * speed + (-ny) * (h.swirl || 0) * Math.min(1, dist / 90) - p.vx) * Math.min(1, dt * (h.pull || 14));
+            p.vy += (ny * speed + nx * (h.swirl || 0) * Math.min(1, dist / 90) - p.vy) * Math.min(1, dt * (h.pull || 14));
+            p.x += p.vx * dt; p.y += p.vy * dt;
+            ctx.globalAlpha = Math.min(1, (1 - p.age / p.life) * 1.4);
+          } else {
+            p.vx += p.ax * dt; p.vy += p.ay * dt;
+            p.x += p.vx * dt; p.y += p.vy * dt;
+            ctx.globalAlpha = 1 - p.age / p.life;
+          }
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const ft = floatTexts[i];
+          ft.age += dt;
+          if (ft.age >= ft.life) { floatTexts.splice(i, 1); continue; }
+          ft.y += ft.vy * dt;
+          ft.vy *= Math.pow(0.08, dt);
+          const alpha = ft.age > ft.life * 0.62 ? (1 - (ft.age - ft.life * 0.62) / (ft.life * 0.38)) : 1;
+          ctx.globalAlpha = Math.max(0, alpha);
+          if (/^[0-9+-]+$/.test(ft.text)) drawPixelNumber(ctx, ft.text, ft.x, ft.y, ft.px, ft.color);
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+        return;
+      }
+
       const ch = Astral.getChapterById(Astral.state.currentChapterId);
-      const segTheme = (rt.currentNode && rt.currentNode.seg && rt.currentNode.seg.theme) || ch.theme || 'azure_harbor';
+      const curZone = Astral.getCurrentZone ? Astral.getCurrentZone() : null;
+      const segTheme = (curZone && curZone.theme) || ch.theme || 'azure_harbor';
       const bg = loadImg(BG_PATHS[segTheme] || BG_PATHS.azure_harbor);
 
       if (bg && bg.complete && bg.naturalWidth > 0) {
@@ -587,9 +1032,50 @@
       // 巡航行走时主角少女微幅弹跳
       const travelBob = rt.phase === 'travel' ? Math.abs(Math.sin(timeSec * 6.5)) * -4 : Math.sin(timeSec * 2.2) * -1.5;
 
-      // 绘制我方主战少女
+      // 绘制我方主战少女（支持收回光束 → 投射星光球 → 弹性登场）
       const pFighter = Astral.getDisplayFighter ? Astral.getDisplayFighter() : Astral.state.team[0];
-      if (pFighter) {
+      const sw = rt.switchAnim;
+      if (sw && sw.side === 'player') {
+        const pr = Math.max(0, Math.min(1, sw.progress));
+        const edgeX = Math.max(10, pX - 102);
+        if (sw.hasRecall && pr < 0.44) {
+          const u = pr / 0.44;
+          const prevSp = Astral.CUSTOM_SPRITES[sw.prevSpeciesId];
+          const prevSz = Math.round((prevSp ? (prevSp.stageSize || 90) : 76) * spScale);
+          // 柔和收回光束
+          const bx = pX + (edgeX - pX) * u;
+          const by = footY - 38 + (204 - (footY - 38)) * u;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(142,246,255,' + (0.78 * (1 - u * 0.4)).toFixed(2) + ')';
+          ctx.lineWidth = Math.max(2, 10 * (1 - u * 0.6));
+          ctx.beginPath(); ctx.moveTo(pX, footY - 34); ctx.lineTo(bx, by); ctx.stroke();
+          ctx.restore();
+          drawMaidenOnStage(ctx, sw.prevSpeciesId, sw.prevShiny, pX + (edgeX - pX) * Math.pow(u, 2.2) * 0.25, footY, prevSz, {
+            showRing: false, scale: Math.max(0.22, 1 - u * 0.78), alpha: Math.max(0, 1 - u * 1.1), flash: Math.min(1, u * 1.4)
+          });
+        } else {
+          const u = sw.hasRecall ? ((pr - 0.44) / 0.56) : pr;
+          const nSp = Astral.CUSTOM_SPRITES[sw.nextSpeciesId];
+          const nSz = Math.round((nSp ? (nSp.stageSize || 90) : 76) * spScale);
+          if (u < 0.28) {
+            const arc = u / 0.28;
+            const ox = edgeX + (pX - edgeX) * arc;
+            const oy = 216 + (footY - 34 - 216) * arc - Math.sin(arc * Math.PI) * 54;
+            const og = ctx.createRadialGradient(ox, oy, 2, ox, oy, 16);
+            og.addColorStop(0, '#ffffff');
+            og.addColorStop(0.45, sw.nextShiny ? '#ffd94a' : '#5ce6ff');
+            og.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = og;
+            ctx.fillRect(ox - 16, oy - 16, 32, 32);
+          } else {
+            const pop = Math.min(1, (u - 0.28) / 0.72);
+            const elastic = pop < 0.6 ? (0.35 + (pop / 0.6) * 0.77) : (1.12 - ((pop - 0.6) / 0.4) * 0.12);
+            drawMaidenOnStage(ctx, sw.nextSpeciesId, sw.nextShiny, pX, footY, nSz, {
+              showRing: true, ringDir: 1, scale: elastic, flash: Math.max(0, (1 - pop) * 0.85)
+            });
+          }
+        }
+      } else if (pFighter) {
         const ps = Astral.CUSTOM_SPRITES[pFighter.speciesId];
         const sz = Math.round((ps ? (ps.stageSize || 90) : 76) * spScale);
         drawMaidenOnStage(ctx, pFighter.speciesId, pFighter.isShiny, pX + playerOffset.x, footY + travelBob, sz, {
@@ -749,19 +1235,148 @@
 
         // 最后绘制 4 帧真像素契约书在光锥之上，清晰锐利
         drawCaptureGrimoire(ctx, bx, by, openAmt, glowCol, fluttering);
-      } else if (rt.phase === 'mystery' && rt.mysteryState) {
-        const ms = rt.mysteryState;
-        const dropY = ms.progress < 0.45 ? (40 + (ms.progress / 0.45) * (264 - 40)) : (264 - Math.abs(Math.sin((ms.progress - 0.45) * 14)) * 18 * (1 - ms.progress));
-        // 天穹降落光柱
-        const beamAlpha = Math.max(0, 0.36 * (1 - ms.progress * 0.75));
-        const bgBeam = ctx.createLinearGradient(0, 0, 0, 290);
-        bgBeam.addColorStop(0, 'rgba(244,208,120,0)');
-        bgBeam.addColorStop(0.5, 'rgba(244,208,120,' + beamAlpha.toFixed(3) + ')');
-        bgBeam.addColorStop(1, 'rgba(92,230,255,' + (beamAlpha * 0.85).toFixed(3) + ')');
-        ctx.fillStyle = bgBeam;
-        ctx.fillRect(298, 0, 44, 286);
-        drawHexagram(ctx, 320, 278, 36, timeSec * 1.4, '#f4d078');
-        drawGrimoire(ctx, 320, dropY, 0, '#f4d078');
+      } else if (rt.phase === 'treasure' && rt.treasureState) {
+        const ts = rt.treasureState;
+        const p = ts.progress;
+        const dropY = p < 0.24
+          ? (120 + (p / 0.24) * (274 - 120))
+          : (274 - (p < 0.34 ? Math.sin(((p - 0.24) / 0.10) * Math.PI) * 12 : 0));
+        // 星辉落点光晕与法阵
+        const glowA = Math.min(0.45, p < 0.46 ? p * 0.85 : 0.45 * (1 - Math.max(0, p - 0.75) * 3));
+        const gGrad = ctx.createRadialGradient(320, 272, 6, 320, 272, 58);
+        gGrad.addColorStop(0, 'rgba(244,208,120,' + (glowA * 1.1).toFixed(2) + ')');
+        gGrad.addColorStop(0.6, 'rgba(92,230,255,' + (glowA * 0.45).toFixed(2) + ')');
+        gGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gGrad;
+        ctx.fillRect(256, 208, 128, 128);
+        drawHexagram(ctx, 320, 294, 34, timeSec * 1.2, '#f4d078');
+        // 3 帧星海宝箱动画（闭合 → 微启 → 绽放溢宝）
+        const chestImg = loadImg(TREASURE_CHEST_SHEET);
+        const frameIdx = p < 0.30 ? 0 : (p < 0.46 ? 1 : 2);
+        if (chestImg && chestImg.complete && chestImg.naturalWidth > 0) {
+          ctx.drawImage(chestImg, frameIdx * 96, 0, 96, 96, 320 - 38, Math.round(dropY - 48), 76, 76);
+        }
+        // 宝箱打开后持续飘出少量金光微粒
+        if (p >= 0.46 && p < 0.92 && Math.random() < 0.45) {
+          spawnParticle({
+            x: 320 + (Math.random() - 0.5) * 26, y: 266,
+            vx: (Math.random() - 0.5) * 18, vy: -24 - Math.random() * 24,
+            ay: 0, size: 2, color: Math.random() < 0.5 ? '#fff3bf' : '#5ce6ff', life: 0.52
+          });
+        }
+      } else if (rt.phase === 'zone_shift' && rt.zoneShiftState) {
+        const zp = rt.zoneShiftState.progress;
+        const wipeA = Math.sin(zp * Math.PI) * 0.42;
+        const wg = ctx.createLinearGradient(0, 0, LW, 0);
+        wg.addColorStop(0, 'rgba(8,18,46,0)');
+        wg.addColorStop(0.5, 'rgba(92,230,255,' + wipeA.toFixed(3) + ')');
+        wg.addColorStop(1, 'rgba(244,208,120,' + (wipeA * 0.65).toFixed(3) + ')');
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, 0, LW, LH);
+      } else if (rt.phase === 'wild_appear' && rt.wildAppearState && rt.enemy) {
+        const wa = rt.wildAppearState;
+        const u = Math.max(0, Math.min(1, wa.progress));
+        const ease = 1 - Math.pow(1 - u, 2);
+        const es = Astral.CUSTOM_SPRITES[rt.enemy.speciesId];
+        const esz = Math.round((es ? (es.stageSize || 90) : 76) * spScale);
+        const hopY = Math.sin(Math.min(1, u * 1.45) * Math.PI) * -22;
+        const ox = (1 - ease) * 52;
+        const elScale = u < 0.55 ? (0.68 + (u / 0.55) * 0.40) : (1.08 - ((u - 0.55) / 0.45) * 0.08);
+        // 登场星辉/元素光晕
+        if (wa.isShiny) {
+          const halo = ctx.createRadialGradient(eX + ox, footY - 40, 8, eX + ox, footY - 40, 68);
+          halo.addColorStop(0, 'rgba(255,232,120,' + (0.48 * Math.sin(u * Math.PI)).toFixed(2) + ')');
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(eX + ox - 68, footY - 108, 136, 136);
+        }
+        drawMaidenOnStage(ctx, rt.enemy.speciesId, rt.enemy.isShiny, eX + ox, footY + hopY, esz, {
+          showRing: u >= 0.35, ringDir: -1, scale: elScale,
+          alpha: Math.min(1, u * 2.2), flash: Math.max(0, (1 - u * 1.4) * 0.8), flipX: true
+        });
+      } else if (rt.phase === 'capture_escape' && rt.escapeState && rt.enemy) {
+        const ep = Math.max(0, Math.min(1, rt.escapeState.progress));
+        const es = Astral.CUSTOM_SPRITES[rt.enemy.speciesId];
+        const esz = Math.round((es ? (es.stageSize || 90) : 76) * spScale);
+        if (ep < 0.30) {
+          // 挣脱弹出与落地弹跳
+          const u = ep / 0.30;
+          const sc = u < 0.6 ? (0.52 + (u / 0.6) * 0.60) : (1.12 - ((u - 0.6) / 0.4) * 0.12);
+          drawMaidenOnStage(ctx, rt.enemy.speciesId, rt.enemy.isShiny, eX, footY - Math.sin(u * Math.PI) * 18, esz, {
+            showRing: false, scale: sc, alpha: Math.min(1, u * 2.2), flash: Math.max(0, (1 - u) * 0.72), flipX: true
+          });
+        } else if (ep < 0.50) {
+          // 警觉停顿 + 像素感叹号气泡
+          const turning = ep >= 0.40;
+          drawMaidenOnStage(ctx, rt.enemy.speciesId, rt.enemy.isShiny, eX, footY, esz, {
+            showRing: false, flipX: !turning
+          });
+          // Crisp pixel '!' alert badge
+          const ax = Math.round(eX + (turning ? -18 : 18));
+          const ay = Math.round(footY - esz - 6 + Math.sin((ep - 0.3) * 30) * 2);
+          ctx.save();
+          ctx.fillStyle = '#101424';
+          ctx.fillRect(ax - 7, ay - 11, 14, 20);
+          ctx.fillStyle = '#fff9db';
+          ctx.fillRect(ax - 5, ay - 9, 10, 16);
+          ctx.fillStyle = '#e03152';
+          ctx.fillRect(ax - 1, ay - 7, 3, 7);
+          ctx.fillRect(ax - 1, ay + 2, 3, 3);
+          ctx.restore();
+        } else {
+          // 疾奔逃出右边缘 + 像素烟尘拖尾
+          const u = (ep - 0.50) / 0.50;
+          const dashX = eX + Math.pow(u, 1.8) * 195;
+          const hop = Math.abs(Math.sin(u * Math.PI * 3.5)) * -10;
+          drawMaidenOnStage(ctx, rt.enemy.speciesId, rt.enemy.isShiny, dashX, footY + hop, esz, {
+            showRing: false, alpha: Math.max(0, 1 - Math.max(0, (u - 0.45) / 0.55)), flipX: false
+          });
+          // 脚下奔跑扬尘
+          if (Math.random() < 0.85) {
+            spawnParticle({
+              x: dashX - 12 + (Math.random() - 0.5) * 10,
+              y: footY - 4 - Math.random() * 8,
+              vx: -48 - Math.random() * 34,
+              vy: -12 - Math.random() * 14,
+              ay: 10, size: Math.random() < 0.5 ? 4 : 3,
+              color: Math.random() < 0.5 ? '#e6f5ff' : '#cbd9f0', life: 0.38
+            });
+          }
+        }
+      } else if (rt.phase === 'contractor_vs') {
+        // VS 亮相过场期间暂不显示敌方精灵，退出后由敌方派出动画接管
+      } else if (sw && sw.side === 'enemy' && rt.enemy) {
+        const pr = Math.max(0, Math.min(1, sw.progress));
+        const edgeX = Math.min(LW - 10, eX + 102);
+        if (sw.hasRecall && pr < 0.44) {
+          const u = pr / 0.44;
+          const prevSp = Astral.CUSTOM_SPRITES[sw.prevSpeciesId];
+          const prevSz = Math.round((prevSp ? (prevSp.stageSize || 90) : 76) * spScale);
+          drawMaidenOnStage(ctx, sw.prevSpeciesId, sw.prevShiny, eX + (edgeX - eX) * u * 0.25, footY, prevSz, {
+            showRing: false, scale: Math.max(0.22, 1 - u * 0.78), alpha: Math.max(0, 1 - u * 1.1), flash: Math.min(1, u * 1.4), flipX: true
+          });
+        } else {
+          const u = sw.hasRecall ? ((pr - 0.44) / 0.56) : pr;
+          const nSp = Astral.CUSTOM_SPRITES[sw.nextSpeciesId];
+          const nSz = Math.round((nSp ? (nSp.stageSize || 90) : 76) * spScale);
+          if (u < 0.28) {
+            const arc = u / 0.28;
+            const ox = edgeX + (eX - edgeX) * arc;
+            const oy = 216 + (footY - 34 - 216) * arc - Math.sin(arc * Math.PI) * 54;
+            const og = ctx.createRadialGradient(ox, oy, 2, ox, oy, 16);
+            og.addColorStop(0, '#ffffff');
+            og.addColorStop(0.45, sw.nextShiny ? '#ffd94a' : '#ff6b9d');
+            og.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = og;
+            ctx.fillRect(ox - 16, oy - 16, 32, 32);
+          } else {
+            const pop = Math.min(1, (u - 0.28) / 0.72);
+            const elastic = pop < 0.6 ? (0.35 + (pop / 0.6) * 0.77) : (1.12 - ((pop - 0.6) / 0.4) * 0.12);
+            drawMaidenOnStage(ctx, sw.nextSpeciesId, sw.nextShiny, eX, footY, nSz, {
+              showRing: true, ringDir: -1, scale: elastic, flash: Math.max(0, (1 - pop) * 0.85), flipX: true
+            });
+          }
+        }
       } else if (rt.enemy && rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'wipeout') {
         const es = Astral.CUSTOM_SPRITES[rt.enemy.speciesId];
         const esz = Math.round((es ? (es.stageSize || 90) : 76) * spScale);

@@ -98,14 +98,61 @@
   };
 
   Astral.refreshHud = function () {
+    const rt = Astral.runtime;
+    const isRaid = !!(rt.raidMode && rt.raidState);
     const ch = Astral.getChapterById(Astral.state.currentChapterId);
+    const curZone = Astral.getCurrentZone ? Astral.getCurrentZone() : null;
+
+    // 左上角玩家头像与精雕头像框实时同步
+    const avatarBtn = document.getElementById('hud-player-avatar-btn');
+    const avatarImg = document.getElementById('hud-player-avatar-img');
+    if (avatarBtn && avatarImg && Astral.getPlayerAvatar && Astral.getPlayerFrame) {
+      const av = Astral.getPlayerAvatar();
+      const fr = Astral.getPlayerFrame();
+      avatarBtn.className = 'hud-avatar-btn avatar-frame-box ' + fr.cls;
+      if (avatarImg.getAttribute('src') !== av.img) avatarImg.src = av.img;
+      avatarImg.classList.toggle('is-sprite', !!av.isSprite);
+      avatarBtn.title = ((Astral.state.contractor && Astral.state.contractor.name) || '星海旅人') + ' · 点击查看信息卡与装扮';
+    }
+
     const ico = document.getElementById('hud-crystal-ico');
-    if (ico) ico.src = ch.crystalIcon;
-    document.getElementById('hud-world-label').textContent = 'W-01 苍蓝星海';
-    document.getElementById('hud-zone-label').textContent = ch.badgeName + ' · ' + ch.subTitle;
+    if (ico) ico.src = isRaid ? 'art/icons/ico_evt_yuanshen_raid.png' : ch.crystalIcon;
+    document.getElementById('hud-world-label').textContent = isRaid ? 'EX 异界神域' : 'W-01 苍蓝星海';
+    document.getElementById('hud-zone-label').textContent = isRaid ? '星穹神域 · Lv.100 远神' : (ch.badgeName + ' · ' + (curZone ? curZone.name : ch.subTitle));
     document.getElementById('hud-crystals').textContent = Astral.getCrystalCount();
     document.getElementById('hud-lvcap').textContent = Astral.getLevelCap();
     document.getElementById('hud-coins').textContent = Astral.state.coins.toLocaleString();
+
+    const zPill = document.getElementById('zone-location-pill');
+    const rTop = document.getElementById('raid-top-bar');
+    const ticker = document.getElementById('event-ticker');
+    if (zPill) zPill.classList.toggle('hidden', isRaid);
+    if (rTop) rTop.classList.toggle('hidden', !isRaid);
+    if (ticker) ticker.classList.toggle('raid-ticker-compact', isRaid);
+    if (!isRaid && zPill && curZone) {
+      const prog = Astral.getRegionProgress(ch.id);
+      const ready = !prog.bossDefeated && Astral.isRegionTrialReady(ch.id);
+      const zIco = document.getElementById('zlp-ico');
+      if (zIco) zIco.src = ch.crystalIcon;
+      const zName = document.getElementById('zlp-zone');
+      if (zName) zName.textContent = curZone.name;
+      const zTier = document.getElementById('zlp-tier');
+      if (zTier) {
+        zTier.textContent = curZone.tierLabel || '区域';
+        zTier.className = 'zlp-tier tier-' + (curZone.tier || 0);
+      }
+      const zReg = document.getElementById('zlp-region');
+      if (zReg) zReg.textContent = ch.badgeName;
+      const zSteps = document.getElementById('zlp-steps');
+      if (zSteps) zSteps.textContent = '已探索 ' + (prog.steps || 0) + ' 步';
+      const zReady = document.getElementById('zlp-trial-ready');
+      if (zReady) zReady.classList.toggle('hidden', !ready);
+      zPill.classList.toggle('trial-ready', ready);
+    }
+    if (isRaid) {
+      const att = document.getElementById('raid-attempt-text');
+      if (att) att.textContent = '第 ' + (rt.raidState.attempts || 1) + ' 次讨伐 · 捕捉率 1%';
+    }
 
     // 速度与自动按钮
     const spdBtn = document.getElementById('btn-speed-cycle');
@@ -114,21 +161,6 @@
     if (autoBtn) {
       autoBtn.textContent = Astral.state.settings.autoVoyage ? '自动' : '暂停';
       autoBtn.classList.toggle('chip-on', !!Astral.state.settings.autoVoyage);
-    }
-
-    // 航行节点点位
-    const rNodes = document.getElementById('ribbon-nodes');
-    if (rNodes) {
-      const total = Math.max(1, ch.totalSteps);
-      let dots = '';
-      ch.segments.forEach(function (s) {
-        if (s.isCenter) {
-          dots += '<span class="ribbon-dot dot-center" style="left:' + ((s.steps[0] / total) * 100) + '%"></span>';
-        } else if (s.isBoss) {
-          dots += '<span class="ribbon-dot dot-boss" style="left:' + ((s.steps[0] / total) * 100) + '%"></span>';
-        }
-      });
-      rNodes.innerHTML = dots;
     }
 
     // 底部 6 格速览换人条
@@ -143,8 +175,9 @@
         }
         const st = Astral.getMaidenStats(m);
         const pct = Math.max(0, Math.min(100, Math.round((m.hp / st.maxHp) * 100)));
-        const cls = 'quick-slot' + (i === Astral.runtime.activeIndex ? ' active-fighter' : '') + (m.hp <= 0 ? ' fainted' : '') + (m.isShiny ? ' shiny-ring' : '');
-        html += '<div class="' + cls + '" data-quick-idx="' + i + '" title="' + Astral.getSpecies(m.speciesId).name + '">' +
+        const cls = 'quick-slot' + ((isRaid ? m.hp > 0 : i === Astral.runtime.activeIndex) ? ' active-fighter' : '') + (m.hp <= 0 ? ' fainted' : '') + (m.isShiny ? ' shiny-ring' : '');
+        html += '<div class="' + cls + '" data-quick-idx="' + i + '" title="' + Astral.formatMaidenName(m.speciesId, m.isShiny) + '">' +
+          (m.isShiny ? '<span class="q-shiny">★</span>' : '') +
           '<span class="q-lv">' + m.level + '</span>' +
           '<img src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" />' +
           '<div class="q-hp"><i style="width:' + pct + '%;background:' + (pct > 50 ? '#5ce085' : (pct > 25 ? '#ffd966' : '#ff6b7a')) + '"></i></div>' +
@@ -153,7 +186,12 @@
       strip.innerHTML = html;
       strip.querySelectorAll('[data-quick-idx]').forEach(function (el) {
         el.addEventListener('click', function () {
-          Astral.switchActiveMaiden(parseInt(el.getAttribute('data-quick-idx'), 10));
+          const idx = parseInt(el.getAttribute('data-quick-idx'), 10);
+          if (Astral.runtime.raidMode && Astral.state.team[idx]) {
+            Astral.openProfile(Astral.state.team[idx].uid);
+          } else {
+            Astral.switchActiveMaiden(idx);
+          }
         });
       });
     }
@@ -242,7 +280,7 @@
           return '<button class="target-maiden-btn" data-use-target-uid="' + m.uid + '" ' + (disabled ? 'disabled' : '') + '>' +
             '<img src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" />' +
             '<div class="target-maiden-meta">' +
-              '<strong>' + (m.isShiny ? '✦ ' : '') + sp.name + ' <span class="plate-lv">Lv.' + m.level + '</span>' + (inTeam ? ' <span class="kind-chip">编队</span>' : '') + '</strong>' +
+              '<strong>' + Astral.formatMaidenName(sp, m.isShiny) + ' <span class="plate-lv">Lv.' + m.level + '</span>' + (inTeam ? ' <span class="kind-chip">编队</span>' : '') + '</strong>' +
               '<small>' + sub + '</small>' +
             '</div>' +
           '</button>';
@@ -352,6 +390,70 @@
 
   // 仅在窗口尺寸变更或首次显示时计算静态头顶与脚下锚点，保证角色出招/受击/弹跳时铭牌纹丝不动
   let lastStageSizeKey = '';
+  let lastRaidSig = '';
+  function ensureRaidAllyHudNodes() {
+    const hud = document.getElementById('raid-ally-hud');
+    if (!hud) return;
+    const sig = Astral.state.team.map(function (m) { return m.uid + ':' + m.speciesId + ':' + m.level + ':' + (m.isShiny ? 1 : 0); }).join('|');
+    if (sig === lastRaidSig && hud.children.length > 0) return;
+    lastRaidSig = sig;
+    hud.innerHTML = Astral.state.team.map(function (m, idx) {
+      const sp = Astral.getSpecies(m.speciesId);
+      return '<div class="raid-ally-plate" id="rap-' + idx + '">' +
+        '<div class="raid-ally-hp-wrap"><div class="raid-ally-hp-fill" id="rah-' + idx + '" style="width:100%"></div></div>' +
+        '<div class="raid-ally-atb-wrap"><div class="raid-ally-atb-fill" id="raa-' + idx + '" style="width:0%"></div></div>' +
+      '</div>' +
+      '<div class="raid-ally-foot" id="raf-' + idx + '"><span class="raf-lv">Lv.' + m.level + '</span><span class="raf-name">' + Astral.formatMaidenName(sp, m.isShiny) + '</span></div>';
+    }).join('');
+  }
+
+  function positionRaidOverheadPlates(force) {
+    if (!Astral.Stage || !Astral.Stage.projectAnchorToStage || !Astral.Stage.getRaidAnchors) return;
+    const ran = Astral.Stage.getRaidAnchors();
+    const probe = Astral.Stage.projectAnchorToStage(ran.boss.x, ran.boss.footY);
+    const key = 'raid:' + Math.round(probe.width) + 'x' + Math.round(probe.height) + ':' + Astral.state.team.length;
+    if (!force && key === lastStageSizeKey) return;
+    lastStageSizeKey = key;
+
+    const isMobile = probe.width <= 860;
+    Astral.state.team.forEach(function (m, idx) {
+      const slot = ran.allySlots[idx];
+      if (!slot) return;
+      const ps = Astral.CUSTOM_SPRITES[m.speciesId];
+      const baseSz = ps ? (ps.stageSize || 90) : 76;
+      const headOffset = Math.round(baseSz * slot.scale * 0.94) + (isMobile ? 2 : 4);
+      const hpPt = Astral.Stage.projectAnchorToStage(slot.x, slot.footY - headOffset);
+      const ftPt = Astral.Stage.projectAnchorToStage(slot.x, slot.footY + 3);
+      const pNode = document.getElementById('rap-' + idx);
+      const fNode = document.getElementById('raf-' + idx);
+      if (pNode) {
+        pNode.style.left = Math.round(Math.max(24, Math.min(probe.width - 24, hpPt.x))) + 'px';
+        pNode.style.top = Math.round(Math.max(isMobile ? 64 : 66, hpPt.y)) + 'px';
+      }
+      if (fNode) {
+        fNode.style.left = Math.round(Math.max(26, Math.min(probe.width - 26, ftPt.x))) + 'px';
+        fNode.style.top = Math.round(Math.min(probe.height - (isMobile ? 124 : 84), ftPt.y)) + 'px';
+      }
+    });
+
+    const eEl = document.getElementById('plate-enemy');
+    const feEl = document.getElementById('foot-enemy');
+    const bossSp = Astral.CUSTOM_SPRITES[9001];
+    const bSz = Math.round((bossSp ? (bossSp.stageSize || 98) : 92) * ran.boss.scale);
+    const bHeadPt = Astral.Stage.projectAnchorToStage(ran.boss.x, ran.boss.footY - bSz - 2);
+    const bFootPt = Astral.Stage.projectAnchorToStage(ran.boss.x, ran.boss.footY + 6);
+    const rightMargin = isMobile ? 62 : 76;
+    const bx = Math.round(Math.max(60, Math.min(probe.width - rightMargin - (isMobile ? 36 : 52), bHeadPt.x)));
+    if (eEl) {
+      eEl.style.left = bx + 'px';
+      eEl.style.top = Math.round(Math.max(isMobile ? 96 : 112, bHeadPt.y)) + 'px';
+    }
+    if (feEl) {
+      feEl.style.left = bx + 'px';
+      feEl.style.top = Math.round(Math.min(probe.height - (isMobile ? 124 : 86), bFootPt.y)) + 'px';
+    }
+  }
+
   function positionOverheadPlates(force) {
     if (!Astral.Stage || !Astral.Stage.projectAnchorToStage) return;
     const pEl = document.getElementById('plate-player');
@@ -402,31 +504,140 @@
 
   Astral.refreshStageHudFast = function () {
     if (!Astral.state.started) return;
-    positionOverheadPlates(false);
     const rt = Astral.runtime;
-    const ch = Astral.getChapterById(Astral.state.currentChapterId);
-    const total = Math.max(1, ch.totalSteps);
-    const curStep = Math.min(total, rt.routeIndex + 1);
-    const pct = Math.min(100, ((rt.routeIndex + (rt.phase === 'travel' ? rt.travelProgress : 0.85)) / total) * 100);
-    document.getElementById('ribbon-fill').style.width = pct.toFixed(1) + '%';
-    document.getElementById('ribbon-step').textContent = curStep + ' / ' + total;
-    document.getElementById('ribbon-segment').textContent = (rt.currentNode && rt.currentNode.seg) ? rt.currentNode.seg.name : ch.subTitle;
+    if (rt.raidMode && rt.raidState) {
+      const rs = rt.raidState;
+      const pPlate = document.getElementById('plate-player');
+      const pFoot = document.getElementById('foot-player');
+      const ecHud = document.getElementById('enemy-contractor-hud');
+      const allyHud = document.getElementById('raid-ally-hud');
+      if (pPlate) pPlate.classList.add('hidden');
+      if (pFoot) pFoot.classList.add('hidden');
+      if (ecHud) ecHud.classList.add('hidden');
+      if (allyHud) allyHud.classList.remove('hidden');
 
+      ensureRaidAllyHudNodes();
+      positionRaidOverheadPlates(false);
+
+      const attEl = document.getElementById('raid-attempt-text');
+      if (attEl) attEl.textContent = '第 ' + (rs.attempts || 1) + ' 次讨伐 · 捕捉率 1%';
+
+      Astral.state.team.forEach(function (m, idx) {
+        const st = Astral.getMaidenStats(m);
+        const pct = Math.max(0, Math.min(100, (m.hp / Math.max(1, st.maxHp)) * 100));
+        const pNode = document.getElementById('rap-' + idx);
+        const hNode = document.getElementById('rah-' + idx);
+        const aNode = document.getElementById('raa-' + idx);
+        const fNode = document.getElementById('raf-' + idx);
+        if (pNode) pNode.classList.toggle('fainted', m.hp <= 0);
+        if (fNode) fNode.classList.toggle('fainted', m.hp <= 0);
+        if (hNode) {
+          hNode.style.width = pct.toFixed(1) + '%';
+          hNode.className = 'raid-ally-hp-fill' + (pct < 25 ? ' hp-low' : (pct < 55 ? ' hp-mid' : ''));
+        }
+        if (aNode) {
+          const atb = m.hp > 0 ? Math.max(0, Math.min(100, (rs.allyAtb && rs.allyAtb[m.uid]) || 0)) : 0;
+          aNode.style.width = atb.toFixed(1) + '%';
+          aNode.classList.toggle('atb-ready', atb >= 99);
+        }
+      });
+
+      const ePlate = document.getElementById('plate-enemy');
+      const eFoot = document.getElementById('foot-enemy');
+      if (rt.enemy && rt.phase !== 'raid_capture') {
+        ePlate.classList.remove('hidden');
+        ePlate.classList.add('plate-raid-boss');
+        if (eFoot) eFoot.classList.remove('hidden');
+        const esp = Astral.getSpecies(rt.enemy.speciesId);
+        const ePct = Math.max(0, Math.min(100, (rt.enemy.hp / Math.max(1, rt.enemy.maxHp)) * 100));
+        document.getElementById('pe-types').innerHTML = typePillsHtml(esp.types);
+        document.getElementById('pe-hp-fill').style.width = ePct.toFixed(1) + '%';
+        document.getElementById('pe-hp-lag').style.width = ePct.toFixed(1) + '%';
+        document.getElementById('pe-caught').classList.toggle('hidden', !Astral.state.pokedex[esp.id]);
+        const eAtbEl = document.getElementById('pe-atb-fill');
+        if (eAtbEl) {
+          const bAtb = Math.max(0, Math.min(100, rs.bossAtb || 0));
+          eAtbEl.style.width = bAtb.toFixed(1) + '%';
+          eAtbEl.classList.toggle('atb-ready', bAtb >= 99);
+        }
+        const feLv = document.getElementById('fe-lv');
+        const feName = document.getElementById('fe-name');
+        if (feLv) feLv.textContent = 'Lv.' + rt.enemy.level;
+        if (feName) feName.textContent = Astral.formatMaidenName(esp, rt.enemy.isShiny);
+        const esEl = document.getElementById('pe-status');
+        if (rt.enemy.status && Astral.STATUS_META[rt.enemy.status]) {
+          const sm = Astral.STATUS_META[rt.enemy.status];
+          esEl.textContent = sm.short; esEl.style.background = sm.bg; esEl.style.color = sm.color;
+          esEl.classList.remove('hidden');
+        } else esEl.classList.add('hidden');
+      } else {
+        ePlate.classList.add('hidden');
+        if (eFoot) eFoot.classList.add('hidden');
+      }
+
+      const banner = document.getElementById('stage-banner');
+      const bTxt = document.getElementById('stage-banner-text');
+      if (rt.phase === 'raid_intro') {
+        bTxt.textContent = '星穹神域 · 第 ' + rs.attempts + ' 次讨伐';
+        banner.style.borderColor = 'rgba(244, 208, 120, 0.72)';
+        banner.classList.remove('hidden');
+      } else if (rt.phase === 'raid_windup' || rt.phase === 'raid_recover') {
+        const mv = rs.pendingMove;
+        bTxt.textContent = mv ? mv.name : '全员共斗中';
+        const mvType = mv && Astral.TYPES[mv.type];
+        banner.style.borderColor = mvType ? mvType.color : '';
+        banner.classList.remove('hidden');
+      } else if (rt.phase === 'raid_capture') {
+        bTxt.textContent = '星穹契约展开（1% 捕捉判定）…';
+        banner.style.borderColor = 'rgba(244, 208, 120, 0.85)';
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+      return;
+    }
+
+    const allyHudHide = document.getElementById('raid-ally-hud');
+    if (allyHudHide) allyHudHide.classList.add('hidden');
+    const ePlateNorm = document.getElementById('plate-enemy');
+    if (ePlateNorm) ePlateNorm.classList.remove('plate-raid-boss');
+    if (lastStageSizeKey.indexOf('raid:') === 0) lastStageSizeKey = '';
+    positionOverheadPlates(false);
     // 行动微横幅
     const banner = document.getElementById('stage-banner');
     const bTxt = document.getElementById('stage-banner-text');
     const phaseMap = {
-      travel: '星海巡航中…', encounter: '遭遇对手！', capture: '六芒星契约阵展开…',
-      center: '补给港休整恢复', mystery: '星海空投降落', boss_intro: '强敌登场！'
+      travel: '区域自由探索中…', encounter: '遭遇对手！', capture: '六芒星契约阵展开…',
+      center: '星光补给泉休整恢复', boss_intro: '镇灵使试炼开始！'
     };
-      if (rt.phase === 'windup' || rt.phase === 'strike' || rt.phase === 'recover') {
+    if (rt.phase === 'contractor_vs') {
+      banner.classList.add('hidden');
+    } else if (rt.phase === 'wild_appear' && rt.enemy) {
+      bTxt.textContent = rt.enemy.isShiny
+        ? ('★ 星辉闪光 · ' + Astral.formatMaidenName(rt.enemy.speciesId, true) + ' 现身！')
+        : ('野生 ' + Astral.getSpecies(rt.enemy.speciesId).name + ' 出现了！');
+      banner.style.borderColor = rt.enemy.isShiny ? 'rgba(255, 217, 74, 0.92)' : '';
+      banner.classList.remove('hidden');
+    } else if (rt.phase === 'capture_escape' && rt.enemy) {
+      bTxt.textContent = Astral.formatMaidenName(rt.enemy.speciesId, rt.enemy.isShiny) + ' 挣脱契约逃走了！';
+      banner.style.borderColor = 'rgba(255, 130, 148, 0.78)';
+      banner.classList.remove('hidden');
+    } else if (rt.phase === 'treasure' && rt.treasureState) {
+      bTxt.textContent = rt.treasureState.opened ? ('星海宝箱：' + rt.treasureState.lootText) : '发现星海宝箱！';
+      banner.style.borderColor = 'rgba(244, 208, 120, 0.85)';
+      banner.classList.remove('hidden');
+    } else if (rt.phase === 'zone_shift' && rt.zoneShiftState) {
+      bTxt.textContent = (rt.zoneShiftState.isNew ? '发现新区域 · ' : '进入区域 · ') + rt.zoneShiftState.toName;
+      banner.style.borderColor = 'rgba(92, 230, 255, 0.85)';
+      banner.classList.remove('hidden');
+    } else if (rt.phase === 'windup' || rt.phase === 'strike' || rt.phase === 'recover') {
       const mv = rt.pendingMove;
       bTxt.textContent = mv ? mv.name : '交战中';
       const mvType = mv && Astral.TYPES[mv.type];
       banner.style.borderColor = mvType ? mvType.color : '';
       banner.classList.remove('hidden');
     } else if (rt.phase === 'encounter' && rt.currentTrainer) {
-      bTxt.textContent = (rt.currentTrainer.isContractor ? '遭遇契约师 · ' : '挑战 · ') + rt.currentTrainer.name;
+      bTxt.textContent = (rt.currentTrainer.isContractor ? '遭遇契约师 · ' : '镇灵使试炼 · ') + rt.currentTrainer.name;
       banner.style.borderColor = 'rgba(244, 208, 120, 0.72)';
       banner.classList.remove('hidden');
     } else if (phaseMap[rt.phase]) {
@@ -441,7 +652,7 @@
     const ecHud = document.getElementById('enemy-contractor-hud');
     if (ecHud) {
       const showTrainerHud = rt.currentTrainer && Array.isArray(rt.trainerSlots) && rt.trainerSlots.length > 0 &&
-        rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'mystery';
+        rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'treasure' && rt.phase !== 'zone_shift' && rt.phase !== 'contractor_vs';
       if (showTrainerHud) {
         ecHud.classList.remove('hidden');
         const roleEl = document.getElementById('ec-role');
@@ -484,7 +695,7 @@
 
       const pAtbEl = document.getElementById('pp-atb-fill');
       if (pAtbEl) {
-        const showAtb = rt.enemy && rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'mystery' && rt.phase !== 'capture';
+        const showAtb = rt.enemy && rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'treasure' && rt.phase !== 'zone_shift' && rt.phase !== 'capture' && rt.phase !== 'capture_escape' && rt.phase !== 'contractor_vs' && rt.phase !== 'wild_appear';
         const pAtb = showAtb ? Math.max(0, Math.min(100, rt.playerAtb || 0)) : 0;
         pAtbEl.style.width = pAtb.toFixed(1) + '%';
         pAtbEl.classList.toggle('atb-ready', pAtb >= 99);
@@ -493,7 +704,7 @@
       const fpLv = document.getElementById('fp-lv');
       const fpName = document.getElementById('fp-name');
       if (fpLv) fpLv.textContent = 'Lv.' + pf.level;
-      if (fpName) fpName.textContent = (pf.isShiny ? '✦ ' : '') + sp.name;
+      if (fpName) fpName.textContent = Astral.formatMaidenName(sp, pf.isShiny);
 
       const sEl = document.getElementById('pp-status');
       if (pf.status && Astral.STATUS_META[pf.status]) {
@@ -509,7 +720,7 @@
     // 敌方头顶无数值极简状态栏 + 脚下静态等级名称（收服阶段自动隐藏）
     const ePlate = document.getElementById('plate-enemy');
     const eFoot = document.getElementById('foot-enemy');
-    if (rt.enemy && rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'mystery' && rt.phase !== 'capture') {
+    if (rt.enemy && rt.phase !== 'travel' && rt.phase !== 'center' && rt.phase !== 'treasure' && rt.phase !== 'zone_shift' && rt.phase !== 'capture' && rt.phase !== 'capture_escape' && rt.phase !== 'contractor_vs') {
       ePlate.classList.remove('hidden');
       if (eFoot) eFoot.classList.remove('hidden');
       const esp = Astral.getSpecies(rt.enemy.speciesId);
@@ -529,7 +740,7 @@
       const feLv = document.getElementById('fe-lv');
       const feName = document.getElementById('fe-name');
       if (feLv) feLv.textContent = 'Lv.' + rt.enemy.level;
-      if (feName) feName.textContent = (rt.enemy.isShiny ? '✦ ' : '') + esp.name;
+      if (feName) feName.textContent = Astral.formatMaidenName(esp, rt.enemy.isShiny);
 
       const esEl = document.getElementById('pe-status');
       if (rt.enemy.status && Astral.STATUS_META[rt.enemy.status]) {
@@ -599,6 +810,28 @@
       const rewardImgs = (ev.rewards || []).map(function (ico) {
         return '<img src="' + ico + '" alt="" />';
       }).join('');
+      if (ev.featured) {
+        const tagsHtml = (ev.tags || []).map(function (t) {
+          return '<span class="event-rule-pill">' + t + '</span>';
+        }).join('');
+        return '<article class="event-card event-featured-raid" style="--evt-accent:' + (ev.accent || '#f4d078') + (ev.bgPreview ? (';background-image:url(' + ev.bgPreview + ')') : '') + '" data-evt-id="' + ev.id + '">' +
+          '<div class="event-featured-main">' +
+            '<div class="event-card-top">' +
+              '<img class="event-card-ico" src="' + ev.icon + '" alt="" />' +
+              '<div class="event-card-meta"><strong>' + ev.title + '</strong><small>' + ev.categoryLabel + ' · ' + ev.subtitle + '</small></div>' +
+              '<span class="event-status-pill">' + ev.status + '</span>' +
+            '</div>' +
+            '<p class="event-card-desc">' + ev.desc + '</p>' +
+            '<div class="event-featured-tags">' + tagsHtml + '</div>' +
+            '<div class="event-featured-actions">' +
+              '<button type="button" class="btn-astral btn-gold event-enter-btn" data-evt-action="' + ev.id + '">' + (ev.actionLabel || '前往挑战') + '</button>' +
+              '<div class="event-rewards-row">' + rewardImgs + '</div>' +
+              '<span class="event-period">' + ev.period + '</span>' +
+            '</div>' +
+          '</div>' +
+          (ev.bossPortrait ? ('<div class="event-featured-boss-wrap"><div class="event-boss-halo"></div><img class="event-featured-boss-img" src="' + ev.bossPortrait + '" alt="" /></div>') : '') +
+        '</article>';
+      }
       return '<article class="event-card" style="--evt-accent:' + (ev.accent || '#f4d078') + '" data-evt-id="' + ev.id + '">' +
         '<div class="event-card-top">' +
           '<img class="event-card-ico" src="' + ev.icon + '" alt="" />' +
@@ -612,6 +845,15 @@
         '</div>' +
       '</article>';
     }).join('') : '<div class="small-muted" style="grid-column:1/-1;text-align:center;padding:24px;">该分类暂无活动</div>';
+
+    grid.querySelectorAll('[data-evt-action]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-evt-action');
+        const ev = (Astral.EVENTS_REGISTRY || []).find(function (x) { return x.id === id; });
+        if (ev && typeof ev.onAction === 'function') ev.onAction();
+      });
+    });
 
     grid.querySelectorAll('[data-evt-id]').forEach(function (card) {
       card.addEventListener('click', function () {
@@ -636,9 +878,9 @@
       (teamIdx !== undefined ? ('data-team-idx="' + teamIdx + '" ') : '') +
       'data-open-uid="' + m.uid + '">' +
       '<span class="card-lv">Lv.' + m.level + '</span>' +
-      (m.isShiny ? '<span class="card-star">✦</span>' : '') +
+      (m.isShiny ? '<span class="card-star">★</span>' : '') +
       '<div class="mon-thumb"><img src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" /></div>' +
-      '<strong>' + sp.name + '</strong>' +
+      '<strong>' + Astral.formatMaidenName(sp, m.isShiny) + '</strong>' +
       '<div class="card-types">' + typePillsHtml(sp.types) + '</div>' +
       (from === 'team' ? '<div class="card-hp"><i style="width:' + hpPct + '%"></i></div>' : '') +
       (inDorm ? '<span class="card-dorm-tag">后宅中</span>' : '') +
@@ -786,13 +1028,13 @@
 
     const body = document.getElementById('profile-body');
     body.innerHTML =
-      '<div class="modal-head"><h3>' + sp.name + '</h3><button class="icon-close" id="btn-close-prof">✕</button></div>' +
+      '<div class="modal-head"><h3>' + Astral.formatMaidenName(sp, m.isShiny) + '</h3><button class="icon-close" id="btn-close-prof">✕</button></div>' +
       '<div class="profile-top">' +
         '<div class="profile-portrait-box"><img src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" /></div>' +
         '<div class="profile-info">' +
-          '<h3>' + (m.isShiny ? '<span class="gold-text">✦</span>' : '') + sp.name + ' <span class="plate-lv">Lv.' + m.level + '</span></h3>' +
+          '<h3>' + Astral.formatMaidenName(sp, m.isShiny) + ' <span class="plate-lv">Lv.' + m.level + '</span></h3>' +
           '<div class="card-types" style="justify-content:flex-start;margin-bottom:6px;">' + typePillsHtml(sp.types) + '</div>' +
-          '<div class="small-muted">定位：' + sp.roleLabel + ' · 种族总和：' + effBst + (effBst !== sp.bst ? '（基础 ' + sp.bst + '）' : '') + '</div>' +
+          '<div class="small-muted">定位：' + sp.roleLabel + ' · 种族总和：' + effBst + (effBst !== sp.bst ? '（基础 ' + sp.bst + ' · 星辉闪光 +10%）' : '') + '</div>' +
         '</div>' +
       '</div>' +
       '<div class="profile-stats-dual">' +
@@ -923,7 +1165,7 @@
       '<div class="profile-top">' +
         '<div class="profile-portrait-box"><img src="' + Astral.getSpriteUrl(sp.id, previewShiny) + '" alt="" style="' + (caught ? '' : 'filter:brightness(0.18);') + '" /></div>' +
         '<div class="profile-info">' +
-          '<h3>' + (caught ? sp.name : '???') + ' <button class="btn-astral btn-glass" id="btn-toggle-dex-shiny" style="padding:3px 9px;font-size:11px;">' + (previewShiny ? '✦ 星辉态' : '常规态') + '</button></h3>' +
+          '<h3>' + (caught ? sp.name : '???') + ' <button class="btn-astral btn-glass" id="btn-toggle-dex-shiny" style="padding:3px 9px;font-size:11px;">' + (previewShiny ? '★ 星辉闪光' : '常规态') + '</button></h3>' +
           '<div class="card-types" style="justify-content:flex-start;margin-bottom:6px;">' + typePillsHtml(sp.types) + '</div>' +
           '<div class="stat-bars">' +
             [['HP', eff.baseHp], ['物攻', eff.baseAtk], ['物防', eff.baseDef], ['特攻', eff.baseSpA], ['特防', eff.baseSpD], ['速度', eff.baseSpd]].map(function (r) {
@@ -960,7 +1202,7 @@
       '<div style="text-align:center;padding:8px 4px;">' +
         '<div class="prologue-eyebrow" style="margin-bottom:6px;">NEW ENTRY</div>' +
         '<img class="px" src="' + Astral.getSpriteUrl(speciesId, isShiny) + '" style="width:104px;height:104px;object-fit:contain;" />' +
-        '<h3 style="margin:6px 0;color:#f4d078;">' + (isShiny ? '✦ ' : '') + sp.name + '</h3>' +
+        '<h3 style="margin:6px 0;color:#f4d078;">' + Astral.formatMaidenName(sp, isShiny) + '</h3>' +
         '<div class="card-types" style="margin-bottom:12px;">' + typePillsHtml(sp.types) + '</div>' +
         '<button class="btn-astral btn-gold" id="btn-ok-new-codex">收下收录</button>' +
       '</div>';
@@ -1005,7 +1247,7 @@
         html += '<div class="dorm-slot-card' + (m.isShiny ? ' shiny-card' : '') + '" draggable="true" ' +
           'data-dorm-drag-slot="' + i + '" data-dorm-drag-uid="' + m.uid + '" data-dorm-drop-slot="' + i + '">' +
           '<img src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" />' +
-          '<strong>' + (m.isShiny ? '✦ ' : '') + sp.name + '</strong>' +
+          '<strong>' + Astral.formatMaidenName(sp, m.isShiny) + '</strong>' +
           '<div class="small-muted">结晶进度 ' + (slot.steps || 0) + ' / ' + need + '</div>' +
           '<div class="dorm-progress"><i style="width:' + pct + '%"></i></div>' +
           '<button class="btn-astral btn-glass" data-dorm-remove="' + i + '">请离露台</button>' +
@@ -1023,9 +1265,9 @@
           const sp = Astral.getSpecies(m.speciesId);
           return '<div class="maiden-card rarity-' + (sp.rarity || 1) + (m.isShiny ? ' shiny-card' : '') + '" draggable="true" data-dorm-roster-uid="' + m.uid + '" title="拖入上方露台或点击快速入住">' +
             '<span class="card-lv">Lv.' + m.level + '</span>' +
-            (m.isShiny ? '<span class="card-star">✦</span>' : '') +
+            (m.isShiny ? '<span class="card-star">★</span>' : '') +
             '<div class="mon-thumb"><img src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" /></div>' +
-            '<strong>' + sp.name + '</strong>' +
+            '<strong>' + Astral.formatMaidenName(sp, m.isShiny) + '</strong>' +
             '<div class="card-types">' + typePillsHtml(sp.types) + '</div>' +
           '</div>';
         }).join('')
@@ -1229,13 +1471,13 @@
       const sp = Astral.getSpecies(id);
       return '<button class="starter-card' + (selectedStarter === id ? ' selected' : '') + '" data-starter="' + id + '">' +
         '<img src="' + Astral.getSpriteUrl(id, shiny) + '" alt="" />' +
-        '<strong>' + (shiny ? '✦ ' : '') + sp.name + '</strong>' +
+        '<strong>' + Astral.formatMaidenName(sp, shiny) + '</strong>' +
         '<div class="card-types" style="margin-top:4px;">' + typePillsHtml(sp.types) + '</div>' +
       '</button>';
     }).join('');
     const ssp = Astral.getSpecies(selectedStarter);
     document.getElementById('starter-detail').textContent = '流派定位：' + ssp.roleLabel + ' · 种族总和：' + ssp.bst;
-    document.getElementById('btn-confirm-starter').textContent = '缔结契约：' + (shiny ? '✦ ' : '') + ssp.name;
+    document.getElementById('btn-confirm-starter').textContent = '缔结契约：' + Astral.formatMaidenName(ssp, shiny);
     grid.querySelectorAll('[data-starter]').forEach(function (b) {
       b.addEventListener('click', function () {
         selectedStarter = parseInt(b.getAttribute('data-starter'), 10);
@@ -1276,7 +1518,9 @@
       b.onclick = function () {
         document.querySelectorAll('.gender-btn').forEach(function (x) { x.classList.remove('active'); });
         b.classList.add('active');
-        Astral.state.contractor.gender = b.getAttribute('data-gender');
+        const g = b.getAttribute('data-gender');
+        if (Astral.syncContractorDefaultByGender) Astral.syncContractorDefaultByGender(g);
+        else Astral.state.contractor.gender = g;
       };
     });
     document.getElementById('btn-confirm-identity').onclick = function () {
@@ -1294,7 +1538,7 @@
       Astral.markCodexCaught(selectedStarter, shiny, true);
       ov.classList.add('hidden');
       Astral.startChapter('ch1', true);
-      Astral.pushLog('与 ' + (shiny ? '星辉 · ' : '') + Astral.getSpecies(selectedStarter).name + ' 缔结最初契约，启航苍蓝星海', 'contract');
+      Astral.pushLog('与 ' + Astral.formatMaidenName(selectedStarter, shiny) + ' 缔结最初契约，启航苍蓝星海', 'contract');
       Astral.refreshHud();
       Astral.saveGame();
     };
@@ -1305,7 +1549,25 @@
     document.querySelectorAll('.dock-btn').forEach(function (b) {
       b.addEventListener('click', function () { Astral.switchTab(b.getAttribute('data-tab')); });
     });
+    const hudAvBtn = document.getElementById('hud-player-avatar-btn');
+    if (hudAvBtn) {
+      hudAvBtn.addEventListener('click', function () {
+        Astral.openContractorModal('profile');
+      });
+    }
+    const modalContractor = document.getElementById('modal-contractor');
+    if (modalContractor) {
+      modalContractor.addEventListener('click', function (e) {
+        if (e.target === modalContractor) modalContractor.classList.add('hidden');
+      });
+    }
     document.getElementById('hud-chapter-pill').addEventListener('click', function () { Astral.switchTab('map'); });
+    const zPillBtn = document.getElementById('zone-location-pill');
+    if (zPillBtn) {
+      zPillBtn.addEventListener('click', function () {
+        if (Astral.openRegionDetail) Astral.openRegionDetail(Astral.state.currentChapterId);
+      });
+    }
     document.getElementById('btn-close-panel').addEventListener('click', function () { Astral.switchTab('voyage'); });
     document.getElementById('btn-speed-cycle').addEventListener('click', function () {
       Astral.runtime.speedMult = Astral.runtime.speedMult === 1 ? 2 : (Astral.runtime.speedMult === 2 ? 3 : 1);
@@ -1343,8 +1605,10 @@
     document.getElementById('inp-codex-search').addEventListener('input', Astral.renderCodexView);
     document.getElementById('sel-codex-type').addEventListener('change', Astral.renderCodexView);
     document.getElementById('chk-codex-owned').addEventListener('change', Astral.renderCodexView);
-    document.getElementById('chk-auto-advance').addEventListener('change', function (e) { Astral.state.settings.autoAdvance = e.target.checked; Astral.saveGame(); });
-    document.getElementById('chk-auto-loop').addEventListener('change', function (e) { Astral.state.settings.autoLoop = e.target.checked; Astral.saveGame(); });
+    const chkAdv = document.getElementById('chk-auto-advance');
+    if (chkAdv) chkAdv.addEventListener('change', function (e) { Astral.state.settings.autoAdvance = e.target.checked; Astral.saveGame(); });
+    const chkLoop = document.getElementById('chk-auto-loop');
+    if (chkLoop) chkLoop.addEventListener('change', function (e) { Astral.state.settings.autoLoop = e.target.checked; Astral.saveGame(); });
 
     // 弹窗开关
     document.getElementById('btn-open-types').addEventListener('click', function () { renderTypeMatrix(); document.getElementById('modal-types').classList.remove('hidden'); });
@@ -1386,7 +1650,7 @@
     // 调试工具
     document.getElementById('btn-open-debug').addEventListener('click', function () { document.getElementById('modal-debug').classList.remove('hidden'); });
     document.getElementById('btn-close-debug').addEventListener('click', function () { document.getElementById('modal-debug').classList.add('hidden'); });
-    document.getElementById('dbg-shiny').addEventListener('click', function () { Astral.runtime.forceNextShiny = true; Astral.pushLog('调试：下一次野生遭遇必为星辉异化', 'loot'); Astral.toast('下一次野生遭遇必为星辉', 'info'); });
+    document.getElementById('dbg-shiny').addEventListener('click', function () { Astral.runtime.forceNextShiny = true; Astral.pushLog('调试：下一次野生遭遇必为星辉闪光', 'loot'); Astral.toast('下一次野生遭遇必为星辉闪光', 'info'); });
     document.getElementById('dbg-coins').addEventListener('click', function () { Astral.state.coins += 50000; Astral.saveGame(); Astral.refreshHud(); Astral.toast('星币 +50,000', 'ok'); });
     document.getElementById('dbg-items').addEventListener('click', function () {
       Astral.state.elixirs.elixir_s += 5; Astral.state.elixirs.elixir_m += 5; Astral.state.elixirs.elixir_l += 5;
@@ -1396,6 +1660,8 @@
     document.getElementById('dbg-crystals').addEventListener('click', function () {
       Astral.MAIN_CRYSTAL_IDS.forEach(function (id) { Astral.state.crystals[id] = true; Astral.state.clearedChapters[id] = true; });
       Astral.saveGame(); Astral.refreshHud(); if (Astral.runtime.activeTab === 'map') Astral.renderStarChart();
+      const mc = document.getElementById('modal-contractor');
+      if (mc && !mc.classList.contains('hidden')) Astral.renderContractorModal();
     });
     document.getElementById('dbg-dex').addEventListener('click', function () {
       Astral.MONSTER_DB.forEach(function (sp) { Astral.markCodexCaught(sp.id, false, true); });
@@ -1406,30 +1672,395 @@
       Astral.runOfflineSimulation(3600);
     });
     document.getElementById('dbg-boss').addEventListener('click', function () {
-      const ch = Astral.getChapterById(Astral.state.currentChapterId);
-      const bi = Astral.runtime.routeNodes.findIndex(function (n) { return n.type === 'boss'; });
-      if (bi >= 0) { Astral.runtime.routeIndex = bi; Astral.runtime.currentNode = Astral.runtime.routeNodes[bi]; Astral.runtime.travelProgress = 0.96; Astral.runtime.phase = 'travel'; }
       document.getElementById('modal-debug').classList.add('hidden');
-      Astral.pushLog('调试：已直达 ' + ch.badgeName + ' 镇灵者', 'boss');
-      Astral.toast('已跳转至 ' + ch.badgeName + ' 强敌', 'info');
+      Astral.challengeRegionBoss(Astral.state.currentChapterId, true);
     });
     document.getElementById('dbg-contractor').addEventListener('click', function () {
-      const ch = Astral.getChapterById(Astral.state.currentChapterId);
-      const seg = ch.segments.find(function (s) { return !s.isCenter && !s.isBoss && s.spawns && s.spawns.length; }) || ch.segments[0];
-      const idx = Math.max(0, Math.min(Astral.runtime.routeNodes.length - 1, Astral.runtime.routeIndex));
-      Astral.runtime.routeNodes[idx] = { step: idx + 1, type: 'contractor', seg: seg };
-      Astral.runtime.currentNode = Astral.runtime.routeNodes[idx];
-      Astral.runtime.travelProgress = 0.98;
+      Astral.runtime.forceNextEvent = 'contractor';
+      Astral.runtime.travelProgress = 0.96;
       Astral.runtime.phase = 'travel';
       document.getElementById('modal-debug').classList.add('hidden');
-      Astral.pushLog('调试：即将遭遇对方契约师', 'boss');
-      Astral.toast('即将遭遇对方契约师', 'info');
+      Astral.pushLog('调试：下一步将遭遇对方契约师', 'boss');
+      Astral.toast('下一步遭遇对方契约师', 'info');
+    });
+    document.getElementById('dbg-chest').addEventListener('click', function () {
+      Astral.runtime.forceNextEvent = 'treasure';
+      Astral.runtime.travelProgress = 0.96;
+      Astral.runtime.phase = 'travel';
+      document.getElementById('modal-debug').classList.add('hidden');
+      Astral.pushLog('调试：下一步将发现星海宝箱', 'loot');
+      Astral.toast('下一步发现星海宝箱', 'ok');
+    });
+    document.getElementById('dbg-zone-shift').addEventListener('click', function () {
+      Astral.runtime.forceNextEvent = 'zone_shift';
+      Astral.runtime.travelProgress = 0.96;
+      Astral.runtime.phase = 'travel';
+      document.getElementById('modal-debug').classList.add('hidden');
+      Astral.pushLog('调试：下一步将跃迁探索新区域', 'voyage');
+      Astral.toast('下一步跃迁探索区域', 'info');
+    });
+    document.getElementById('btn-exit-raid').addEventListener('click', function () {
+      Astral.exitYuanshenRaid(false);
+    });
+    document.getElementById('dbg-raid-catch').addEventListener('click', function () {
+      Astral.runtime.forceRaidCatch = true;
+      document.getElementById('modal-debug').classList.add('hidden');
+      Astral.pushLog('调试：下一次远神挑战击败后必捕捉成功', 'loot');
+      Astral.toast('下次击败远神必捕捉成功', 'ok');
     });
 
-    window.addEventListener('resize', function () { positionOverheadPlates(true); });
+    window.addEventListener('resize', function () {
+      lastStageSizeKey = '';
+      positionOverheadPlates(true);
+      if (Astral.runtime.raidMode) positionRaidOverheadPlates(true);
+    });
     window.addEventListener('beforeunload', Astral.saveGame);
     setInterval(Astral.saveGame, 15000);
   }
+
+  // ---------------- 玩家信息卡（结晶按世界分类）与装扮工坊 ----------------
+  Astral.runtime.contractorModalMode = 'profile';
+  Astral.runtime.wardrobeTab = 'avatar';
+
+  function buildWorldCrystalsHtml() {
+    const worlds = (Astral.MULTIVERSE_WORLDS || []).filter(function (w) { return w.id !== 'otherworld'; });
+    return worlds.map(function (w) {
+      if (w.id === 'w01_azure') {
+        const ids = Astral.MAIN_CRYSTAL_IDS || [];
+        let got = 0;
+        const slotsHtml = ids.map(function (cid) {
+          const ch = Astral.getChapterById(cid);
+          const owned = !!Astral.state.crystals[cid];
+          if (owned) got += 1;
+          return '<div class="crystal-slot ' + (owned ? 'obtained' : 'locked') + '">' +
+            '<img src="' + ch.crystalIcon + '" alt="" />' +
+            '<strong>' + ch.badgeName + '</strong>' +
+            '<small>' + (owned ? '✦ 已获得' : '未获得') + '</small>' +
+          '</div>';
+        }).join('');
+        return '<div class="world-crystal-card" style="--wc-accent:' + (w.accent || '#5ce6ff') + '">' +
+          '<div class="wc-head">' +
+            '<div class="wc-title-group">' +
+              '<span class="wc-code">' + w.code + '</span>' +
+              '<strong>' + w.name + '</strong>' +
+              '<small>' + (w.enName || '') + '</small>' +
+            '</div>' +
+            '<span class="wc-count-pill">已收集 ' + got + ' / ' + ids.length + '</span>' +
+          '</div>' +
+          '<div class="crystal-slot-grid">' + slotsHtml + '</div>' +
+        '</div>';
+      }
+      // 未开放世界占位展位
+      return '<div class="world-crystal-card wc-locked" style="--wc-accent:' + (w.accent || '#9db0d6') + '">' +
+        '<div class="wc-head">' +
+          '<div class="wc-title-group">' +
+            '<span class="wc-code">' + w.code + '</span>' +
+            '<strong>' + w.name + '</strong>' +
+            '<small>' + (w.enName || '') + '</small>' +
+          '</div>' +
+          '<span class="wc-count-pill locked">待开放</span>' +
+        '</div>' +
+        '<div class="crystal-slot-grid">' +
+          '<div class="crystal-slot upcoming"><img src="' + w.icon + '" alt="" /><strong>未知结晶</strong><small>航路待开放</small></div>' +
+          '<div class="crystal-slot upcoming"><img src="' + w.icon + '" alt="" /><strong>未知结晶</strong><small>航路待开放</small></div>' +
+          '<div class="crystal-slot upcoming"><img src="' + w.icon + '" alt="" /><strong>未知结晶</strong><small>航路待开放</small></div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  Astral.openContractorModal = function (mode, wardrobeTab) {
+    Astral.runtime.contractorModalMode = mode === 'wardrobe' ? 'wardrobe' : 'profile';
+    if (wardrobeTab) Astral.runtime.wardrobeTab = wardrobeTab;
+    const modal = document.getElementById('modal-contractor');
+    if (!modal) return;
+    Astral.renderContractorModal();
+    modal.classList.remove('hidden');
+  };
+
+  Astral.renderContractorModal = function () {
+    const body = document.getElementById('contractor-modal-body');
+    if (!body) return;
+    Astral.ensureContractorCosmetics();
+    const mode = Astral.runtime.contractorModalMode || 'profile';
+    const wTab = Astral.runtime.wardrobeTab || 'avatar';
+    const c = Astral.state.contractor;
+    const av = Astral.getPlayerAvatar();
+    const app = Astral.getPlayerAppearance();
+    const fr = Astral.getPlayerFrame();
+    const crystalCount = Astral.getCrystalCount();
+    const totalCrystals = (Astral.MAIN_CRYSTAL_IDS || []).length;
+    const codexCount = Object.keys(Astral.state.pokedex || {}).filter(function (k) { return Astral.state.pokedex[k]; }).length;
+    const safeName = String(c.name || '星海旅人').replace(/"/g, '&quot;');
+
+    const headHtml =
+      '<div class="contractor-modal-head">' +
+        '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
+          '<h3 style="margin:0;font-size:17px;color:var(--gold);">' + (mode === 'wardrobe' ? '契约师装扮工坊' : '契约师信息卡') + '</h3>' +
+          '<div class="contractor-mode-tabs">' +
+            '<button type="button" class="cm-tab-btn ' + (mode === 'profile' ? 'active' : '') + '" data-cm-mode="profile">信息卡</button>' +
+            '<button type="button" class="cm-tab-btn ' + (mode === 'wardrobe' ? 'active' : '') + '" data-cm-mode="wardrobe">装扮界面</button>' +
+          '</div>' +
+        '</div>' +
+        '<button type="button" class="icon-close" id="btn-close-contractor">✕</button>' +
+      '</div>';
+
+    let contentHtml = '';
+    if (mode === 'profile') {
+      contentHtml =
+        '<div class="contractor-hero">' +
+          '<div class="contractor-appearance-stage">' +
+            '<img class="' + (app.isSprite ? 'is-sprite' : '') + '" src="' + app.img + '" alt="" />' +
+          '</div>' +
+          '<div class="contractor-info-col">' +
+            '<div class="contractor-id-row">' +
+              '<div class="avatar-frame-box contractor-avatar-lg ' + fr.cls + '">' +
+                '<span class="avatar-frame-inner"><img class="' + (av.isSprite ? 'is-sprite' : '') + '" src="' + av.img + '" alt="" /></span>' +
+                '<span class="avatar-frame-ornament" aria-hidden="true"></span>' +
+              '</div>' +
+              '<div class="contractor-name-block">' +
+                '<span class="contractor-role-badge">星海契约师</span>' +
+                '<div class="contractor-rename-row">' +
+                  '<input id="inp-profile-name" class="astral-input" type="text" maxlength="12" value="' + safeName + '" placeholder="输入契约师名号" />' +
+                  '<button type="button" id="btn-save-profile-name" class="btn-astral btn-glass" style="padding:0 12px;height:34px;white-space:nowrap;">保存名号</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="contractor-stats-grid">' +
+              '<div class="c-stat-chip"><small>苍蓝结晶</small><strong>' + crystalCount + ' / ' + totalCrystals + '</strong></div>' +
+              '<div class="c-stat-chip"><small>等级上限</small><strong>Lv.' + Astral.getLevelCap() + '</strong></div>' +
+              '<div class="c-stat-chip"><small>图鉴收录</small><strong>' + codexCount + '</strong></div>' +
+              '<div class="c-stat-chip"><small>持有星币</small><strong>' + Astral.state.coins.toLocaleString() + '</strong></div>' +
+            '</div>' +
+            '<div class="contractor-hero-actions">' +
+              '<div class="contractor-equipped-summary">当前佩戴：<strong>' + av.name + '</strong> · 形象 <strong>' + app.name + '</strong> · 框 <strong>' + fr.name + '</strong></div>' +
+              '<button type="button" id="btn-goto-wardrobe" class="btn-astral btn-gold" style="padding:7px 16px;">✦ 装扮工坊</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="world-crystals-section-title">' +
+          '<h4>已获结晶（按世界分类）</h4>' +
+          '<span class="small-muted">后续新世界开放后将在此自动分栏展示</span>' +
+        '</div>' +
+        '<div class="world-crystals-list">' + buildWorldCrystalsHtml() + '</div>';
+    } else {
+      const previewHtml =
+        '<div class="wardrobe-preview-stage">' +
+          '<div class="wp-card">' +
+            '<div class="avatar-frame-box ' + fr.cls + '">' +
+              '<span class="avatar-frame-inner"><img class="' + (av.isSprite ? 'is-sprite' : '') + '" src="' + av.img + '" alt="" /></span>' +
+              '<span class="avatar-frame-ornament" aria-hidden="true"></span>' +
+            '</div>' +
+            '<strong>' + av.name + ' · ' + fr.name + '</strong>' +
+            '<small>左上角 HUD 头像与头像框预览</small>' +
+          '</div>' +
+          '<div class="wp-card">' +
+            '<img class="wp-appearance-img" src="' + app.img + '" alt="" />' +
+            '<strong>' + app.name + '</strong>' +
+            '<small>信息卡 & 契约师对决亮相预览</small>' +
+          '</div>' +
+        '</div>';
+
+      const wTabsHtml =
+        '<div class="wardrobe-tabs">' +
+          '<button type="button" class="wardrobe-tab-btn ' + (wTab === 'avatar' ? 'active' : '') + '" data-w-tab="avatar">头像</button>' +
+          '<button type="button" class="wardrobe-tab-btn ' + (wTab === 'appearance' ? 'active' : '') + '" data-w-tab="appearance">形象</button>' +
+          '<button type="button" class="wardrobe-tab-btn ' + (wTab === 'frame' ? 'active' : '') + '" data-w-tab="frame">头像框</button>' +
+        '</div>';
+
+      let gridHtml = '';
+      if (wTab === 'avatar') {
+        const presetCards = (Astral.COSMETIC_AVATARS || []).map(function (item) {
+          const eq = c.avatarId === item.id;
+          return '<button type="button" class="cosmetic-card ' + (eq ? 'equipped' : '') + '" data-equip-kind="avatar" data-equip-id="' + item.id + '">' +
+            (item.tag ? '<span class="cosmetic-tag-badge">' + item.tag + '</span>' : '') +
+            (eq ? '<span class="cosmetic-equipped-badge">已佩戴</span>' : '') +
+            '<div class="cosmetic-preview-avatar"><img class="' + (item.isSprite ? 'is-sprite' : '') + '" src="' + item.img + '" alt="" /></div>' +
+            '<strong>' + item.name + '</strong>' +
+            '<small>' + item.desc + '</small>' +
+          '</button>';
+        }).join('');
+
+        // 编队中少女头像快速可选
+        const seen = {};
+        const teamAvatars = (Astral.state.team || []).filter(function (m) {
+          const key = m.speciesId + (m.isShiny ? '_s' : '');
+          if (seen[key]) return false;
+          seen[key] = true;
+          return true;
+        }).map(function (m) {
+          const sp = Astral.getSpecies(m.speciesId);
+          const id = 'species_' + m.speciesId + (m.isShiny ? '_s' : '');
+          const eq = c.avatarId === id;
+          return '<button type="button" class="cosmetic-card ' + (eq ? 'equipped' : '') + '" data-equip-kind="avatar" data-equip-id="' + id + '">' +
+            '<span class="cosmetic-tag-badge">' + (m.isShiny ? '闪光' : '编队') + '</span>' +
+            (eq ? '<span class="cosmetic-equipped-badge">已佩戴</span>' : '') +
+            '<div class="cosmetic-preview-avatar"><img class="is-sprite" src="' + Astral.getSpriteUrl(m.speciesId, m.isShiny) + '" alt="" /></div>' +
+            '<strong>' + Astral.formatMaidenName(sp, m.isShiny) + '</strong>' +
+            '<small>当前出战编队少女</small>' +
+          '</button>';
+        }).join('');
+
+        gridHtml = '<div class="wardrobe-grid">' + presetCards + '</div>' +
+          (teamAvatars ? ('<div class="wardrobe-sub-heading">当前出战编队少女头像</div><div class="wardrobe-grid">' + teamAvatars + '</div>') : '');
+      } else if (wTab === 'appearance') {
+        gridHtml = '<div class="wardrobe-grid">' + (Astral.COSMETIC_APPEARANCES || []).map(function (item) {
+          const eq = c.appearanceId === item.id;
+          return '<button type="button" class="cosmetic-card ' + (eq ? 'equipped' : '') + '" data-equip-kind="appearance" data-equip-id="' + item.id + '">' +
+            (item.tag ? '<span class="cosmetic-tag-badge">' + item.tag + '</span>' : '') +
+            (eq ? '<span class="cosmetic-equipped-badge">已佩戴</span>' : '') +
+            '<div class="cosmetic-preview-app"><img src="' + item.img + '" alt="" /></div>' +
+            '<strong>' + item.name + '</strong>' +
+            '<small>' + item.desc + '</small>' +
+          '</button>';
+        }).join('') + '</div>';
+      } else {
+        gridHtml = '<div class="wardrobe-grid">' + (Astral.COSMETIC_FRAMES || []).map(function (item) {
+          const eq = c.frameId === item.id;
+          return '<button type="button" class="cosmetic-card ' + (eq ? 'equipped' : '') + '" data-equip-kind="frame" data-equip-id="' + item.id + '">' +
+            (item.rarity ? '<span class="cosmetic-tag-badge">' + item.rarity + '</span>' : '') +
+            (eq ? '<span class="cosmetic-equipped-badge">已佩戴</span>' : '') +
+            '<div class="avatar-frame-box cosmetic-preview-frame ' + item.cls + '">' +
+              '<span class="avatar-frame-inner"><img class="' + (av.isSprite ? 'is-sprite' : '') + '" src="' + av.img + '" alt="" /></span>' +
+              '<span class="avatar-frame-ornament" aria-hidden="true"></span>' +
+            '</div>' +
+            '<strong>' + item.name + '</strong>' +
+            '<small>' + item.desc + '</small>' +
+          '</button>';
+        }).join('') + '</div>';
+      }
+
+      contentHtml = previewHtml + wTabsHtml + gridHtml;
+    }
+
+    body.innerHTML = headHtml + contentHtml;
+
+    const closeBtn = document.getElementById('btn-close-contractor');
+    if (closeBtn) closeBtn.onclick = function () { document.getElementById('modal-contractor').classList.add('hidden'); };
+
+    body.querySelectorAll('[data-cm-mode]').forEach(function (btn) {
+      btn.onclick = function () {
+        Astral.runtime.contractorModalMode = btn.getAttribute('data-cm-mode');
+        Astral.renderContractorModal();
+      };
+    });
+
+    const goWardrobe = document.getElementById('btn-goto-wardrobe');
+    if (goWardrobe) {
+      goWardrobe.onclick = function () {
+        Astral.runtime.contractorModalMode = 'wardrobe';
+        Astral.renderContractorModal();
+      };
+    }
+
+    const saveNameBtn = document.getElementById('btn-save-profile-name');
+    if (saveNameBtn) {
+      saveNameBtn.onclick = function () {
+        const inp = document.getElementById('inp-profile-name');
+        const nextName = (inp && inp.value || '').trim();
+        Astral.state.contractor.name = nextName || '星海旅人';
+        Astral.saveGame();
+        Astral.refreshHud();
+        Astral.toast('名号已更新为「' + Astral.state.contractor.name + '」', 'ok');
+      };
+    }
+
+    body.querySelectorAll('[data-w-tab]').forEach(function (btn) {
+      btn.onclick = function () {
+        Astral.runtime.wardrobeTab = btn.getAttribute('data-w-tab');
+        Astral.renderContractorModal();
+      };
+    });
+
+    body.querySelectorAll('[data-equip-kind]').forEach(function (card) {
+      card.onclick = function () {
+        const kind = card.getAttribute('data-equip-kind');
+        const id = card.getAttribute('data-equip-id');
+        if (Astral.setContractorCosmetic(kind, id)) {
+          Astral.refreshHud();
+          Astral.renderContractorModal();
+          const label = kind === 'avatar' ? '头像' : (kind === 'appearance' ? '形象' : '头像框');
+          Astral.toast('已更换' + label, 'ok');
+        }
+      };
+    });
+  };
+
+  // ---------------- 对方契约师 VS 亮相过场控制 ----------------
+  Astral.showVsSplash = function (rival) {
+    const ov = document.getElementById('vs-splash-overlay');
+    if (!ov || !rival) return;
+    const pImg = document.getElementById('vs-player-img');
+    const app = Astral.getPlayerAppearance ? Astral.getPlayerAppearance() : { img: 'art/icons/contractor_player_m.png', flipForVs: false };
+    if (pImg) {
+      pImg.src = app.img;
+      pImg.classList.toggle('vs-img-flip', !!app.flipForVs);
+    }
+    const rImg = document.getElementById('vs-rival-img');
+    if (rImg) rImg.src = rival.portrait || 'art/icons/contractor_rival.png';
+    const pName = document.getElementById('vs-player-name');
+    if (pName) pName.textContent = (Astral.state.contractor && Astral.state.contractor.name) || '星海旅人';
+    const pSub = document.getElementById('vs-player-sub');
+    if (pSub) pSub.textContent = '出战编队 ' + (Astral.state.team ? Astral.state.team.length : 1) + ' 位';
+    const rName = document.getElementById('vs-rival-name');
+    if (rName) rName.textContent = rival.name || '对方契约师';
+    const rSub = document.getElementById('vs-rival-sub');
+    if (rSub) rSub.textContent = '持战少女 ' + (rival.team ? rival.team.length : 2) + ' 位';
+    ov.classList.remove('hidden');
+    Astral.updateVsSplash(0);
+  };
+
+  Astral.updateVsSplash = function (progress) {
+    const ov = document.getElementById('vs-splash-overlay');
+    if (!ov || ov.classList.contains('hidden')) return;
+    const p = Math.max(0, Math.min(1, progress || 0));
+    const bL = document.getElementById('vs-band-left');
+    const bR = document.getElementById('vs-band-right');
+    const slash = document.getElementById('vs-slash-line');
+    const em = document.getElementById('vs-emblem');
+    const easeOut = function (t) { return 1 - Math.pow(1 - t, 3); };
+    const easeIn = function (t) { return t * t * t; };
+
+    let txPct = 0;
+    let vsScale = 1;
+    let slashScale = 0;
+    let ovAlpha = 1;
+
+    if (p < 0.28) {
+      // 滑入亮相
+      const u = easeOut(p / 0.28);
+      txPct = (1 - u) * 115;
+      slashScale = Math.min(1, p / 0.22);
+      vsScale = u < 0.6 ? 0 : Math.min(1.22, ((u - 0.6) / 0.4) * 1.22);
+    } else if (p < 0.72) {
+      // 中央定格蓄势 + VS 回弹
+      const u = (p - 0.28) / 0.44;
+      txPct = -1.2 * Math.sin(u * Math.PI);
+      slashScale = 1;
+      vsScale = u < 0.18 ? (1.22 - (u / 0.18) * 0.22) : (1.0 + Math.sin(u * Math.PI * 2) * 0.04);
+    } else {
+      // 双方快速退至框外开始对战
+      const u = easeIn((p - 0.72) / 0.28);
+      txPct = u * 125;
+      slashScale = Math.max(0, 1 - u * 1.4);
+      vsScale = Math.max(0, 1 - u * 1.3);
+      ovAlpha = Math.max(0, 1 - u);
+    }
+
+    if (bL) bL.style.transform = 'translate(' + (-txPct).toFixed(2) + '%, -50%)';
+    if (bR) bR.style.transform = 'translate(' + txPct.toFixed(2) + '%, -50%)';
+    if (slash) slash.style.transform = 'translateX(-50%) skewX(-18deg) scaleY(' + slashScale.toFixed(3) + ')';
+    if (em) em.style.transform = 'translate(-50%, -50%) scale(' + vsScale.toFixed(3) + ')';
+    ov.style.opacity = ovAlpha.toFixed(3);
+  };
+
+  Astral.hideVsSplash = function () {
+    const ov = document.getElementById('vs-splash-overlay');
+    if (ov) {
+      ov.classList.add('hidden');
+      ov.style.opacity = '1';
+    }
+  };
 
   function boot() {
     bindGlobalEvents();
@@ -1438,7 +2069,7 @@
       showPrologue();
     } else {
       const elapsed = Math.floor((Date.now() - (Astral.state.lastSaveAt || Date.now())) / 1000);
-      Astral.startChapter(Astral.state.currentChapterId || 'ch1', false);
+      Astral.startChapter(Astral.state.currentChapterId || 'ch1', false, { preserveSteps: true });
       Astral.refreshHud();
       if (elapsed >= 60) Astral.runOfflineSimulation(elapsed);
     }

@@ -53,7 +53,7 @@
       <div id="starter-detail" class="starter-detail"></div>
       <label class="shiny-opt-row">
         <input type="checkbox" id="chk-starter-shiny" />
-        <span class="gold-text">✦ 以星辉异化形态启程</span>
+        <span class="gold-text">★ 以星辉闪光形态启程</span>
       </label>
       <button id="btn-confirm-starter" class="btn-astral btn-gold btn-xl">缔结契约：拉菲</button>
     </div>
@@ -64,6 +64,12 @@
     <!-- 顶部浮空星穹状态栏 -->
     <header class="top-hud">
       <div class="hud-left">
+        <button id="hud-player-avatar-btn" class="hud-avatar-btn avatar-frame-box frame-astral-gold" title="契约师信息卡与装扮">
+          <span class="avatar-frame-inner">
+            <img id="hud-player-avatar-img" src="art/icons/contractor_player_m.png" alt="玩家头像" />
+          </span>
+          <span class="avatar-frame-ornament" aria-hidden="true"></span>
+        </button>
         <button id="hud-chapter-pill" class="hud-pill hud-chapter-pill" title="打开万界星图">
           <img id="hud-crystal-ico" src="art/icons/ico_crystal_1.png" alt="" />
           <span class="pill-main">
@@ -94,16 +100,33 @@
     <main class="stage-hero">
       <canvas id="stage-canvas" width="1280" height="720"></canvas>
 
-      <!-- 顶部中央流光航行进度 -->
-      <div class="voyage-ribbon">
-        <div class="ribbon-top">
-          <span id="ribbon-segment">港区外海航道</span>
-          <span id="ribbon-step">1 / 16</span>
+      <!-- 顶部中央当前区域铭牌（替代原线性进度条，点击查看地域详情与镇灵使试炼） -->
+      <button id="zone-location-pill" class="zone-location-pill" title="查看当前地域详情与镇灵使试炼">
+        <img id="zlp-ico" class="zlp-ico" src="art/icons/ico_crystal_1.png" alt="" />
+        <div class="zlp-meta">
+          <div class="zlp-top-line">
+            <strong id="zlp-zone">港区外海航道</strong>
+            <span id="zlp-tier" class="zlp-tier tier-0">初始区域</span>
+          </div>
+          <div class="zlp-sub-line">
+            <span id="zlp-region">皇冠结晶</span>
+            <span class="zlp-dot">·</span>
+            <span id="zlp-steps">已探索 0 步</span>
+          </div>
         </div>
-        <div class="ribbon-track">
-          <div id="ribbon-fill" class="ribbon-fill" style="width:0%"></div>
-          <div id="ribbon-nodes" class="ribbon-nodes"></div>
+        <span id="zlp-trial-ready" class="zlp-trial-ready hidden">
+          <img src="art/icons/ico_trial_boss.png" alt="" />镇灵使可挑战
+        </span>
+      </button>
+
+      <!-- 挑战空间顶部状态栏（进入远神全员讨伐空间时显示） -->
+      <div id="raid-top-bar" class="raid-top-bar hidden">
+        <img class="raid-top-ico" src="art/icons/ico_evt_yuanshen_raid.png" alt="" />
+        <div class="raid-top-meta">
+          <strong>星穹神域 · Lv.100 远神</strong>
+          <small id="raid-attempt-text">第 1 次讨伐 · 捕捉率 1%</small>
         </div>
+        <button id="btn-exit-raid" class="btn-astral btn-glass raid-exit-btn">撤离空间</button>
       </div>
 
       <!-- 角色头顶无数值极简状态栏（属性 / 血量条 / 行动条）+ 脚下静态等级名称铭牌 -->
@@ -146,6 +169,8 @@
           <span id="fe-lv" class="plate-lv">Lv.5</span>
           <strong id="fe-name">对手</strong>
         </div>
+
+        <div id="raid-ally-hud" class="raid-ally-hud hidden"></div>
       </div>
 
       <!-- 战斗顶部行动微胶囊 -->
@@ -165,7 +190,7 @@
       <div id="enemy-contractor-hud" class="enemy-contractor-hud hidden">
         <div class="ec-top-row">
           <span id="ec-role" class="ec-role">对方契约师</span>
-          <strong id="ec-name">星航见习 · 莱恩</strong>
+          <strong id="ec-name">星航见习 · 蕾娜</strong>
         </div>
         <div id="ec-crystals" class="ec-crystals" aria-label="对方剩余可战魔力少女"></div>
       </div>
@@ -184,6 +209,33 @@
 
       <!-- 舞台底部 6 格出战速览换人条 -->
       <div id="quick-squad-strip" class="quick-squad-strip"></div>
+
+      <!-- 对方契约师相遇 VS 亮相过场（弹出 VS 后双方退至框外开始对战） -->
+      <div id="vs-splash-overlay" class="vs-splash-overlay hidden" aria-hidden="true">
+        <div id="vs-band-left" class="vs-band vs-band-left">
+          <div class="vs-band-bg"></div>
+          <img id="vs-player-img" class="vs-portrait vs-portrait-left" src="art/icons/contractor_player_m.png" alt="" />
+          <div class="vs-label vs-label-left">
+            <span class="vs-role">我方契约师</span>
+            <strong id="vs-player-name">星海旅人</strong>
+            <small id="vs-player-sub">出战编队 1 位</small>
+          </div>
+        </div>
+        <div id="vs-band-right" class="vs-band vs-band-right">
+          <div class="vs-band-bg"></div>
+          <img id="vs-rival-img" class="vs-portrait vs-portrait-right" src="art/icons/contractor_rival.png" alt="" />
+          <div class="vs-label vs-label-right">
+            <span class="vs-role vs-role-rival">对方契约师</span>
+            <strong id="vs-rival-name">星航见习 · 蕾娜</strong>
+            <small id="vs-rival-sub">持战少女 3 位</small>
+          </div>
+        </div>
+        <div id="vs-slash-line" class="vs-slash-line"></div>
+        <div id="vs-emblem" class="vs-emblem">
+          <div class="vs-emblem-ring"></div>
+          <span class="vs-text">VS</span>
+        </div>
+      </div>
 
       <!-- 镇灵者 / 四天王 / 冠军 / 法则少女 全屏登场幕布 -->
       <div id="boss-curtain" class="boss-curtain hidden">
@@ -223,10 +275,11 @@
               <div id="multiverse-orbits" class="multiverse-orbits"></div>
             </div>
             <div id="world-map-stage" class="world-map-stage"></div>
-            <div class="map-controls-bar">
-              <label class="toggle-chip"><input type="checkbox" id="chk-auto-advance" checked /><span>通关自动推进</span></label>
-              <label class="toggle-chip"><input type="checkbox" id="chk-auto-loop" /><span>多章循环挂机</span></label>
-              <span class="small-muted" id="loop-queue-text"></span>
+            <div class="map-controls-bar map-legend-bar">
+              <span class="map-legend-item"><i class="lg-dot lg-cur"></i>当前探索地域</span>
+              <span class="map-legend-item"><i class="lg-dot lg-ready"></i>镇灵使可挑战</span>
+              <span class="map-legend-item"><i class="lg-dot lg-done"></i>已征服</span>
+              <span class="small-muted" style="margin-left:auto;">点击地域节点查看区域生态、探索前置与挑战镇灵使</span>
             </div>
           </div>
 
@@ -307,6 +360,7 @@
             </div>
             <div class="events-filter-row" id="events-filter-row">
               <button class="hud-chip chip-on" data-evt-filter="all">全部</button>
+              <button class="hud-chip" data-evt-filter="challenge">高难挑战</button>
               <button class="hud-chip" data-evt-filter="checkin">福利签到</button>
               <button class="hud-chip" data-evt-filter="limited">限时海域</button>
               <button class="hud-chip" data-evt-filter="buff">增益庆典</button>
@@ -345,6 +399,7 @@
 
   <!-- ==================== 弹窗层 ==================== -->
   <div id="modal-profile" class="modal-backdrop hidden"><div class="modal-glass modal-lg"><div id="profile-body"></div></div></div>
+  <div id="modal-contractor" class="modal-backdrop hidden"><div class="modal-glass modal-lg contractor-modal-box"><div id="contractor-modal-body"></div></div></div>
   <div id="modal-chapter" class="modal-backdrop hidden"><div class="modal-glass modal-md"><div id="chapter-body"></div></div></div>
   <div id="modal-codex-detail" class="modal-backdrop hidden"><div class="modal-glass modal-lg"><div id="codex-detail-body"></div></div></div>
   <div id="modal-new-codex" class="modal-backdrop hidden"><div class="modal-glass modal-sm"><div id="new-codex-body"></div></div></div>
@@ -382,8 +437,8 @@
       <div class="modal-head"><h3>游玩指南</h3><button id="btn-close-guide" class="icon-close">✕</button></div>
       <div class="guide-content">
         <div class="guide-block">
-          <h4>航行与伤害色标</h4>
-          <p>进入海域后将自动按步巡航、遇敌交战并施放契约书收服。伤害数字以颜色直接区分类型：白色为普通、橙红/赤红为属性克制（×2/×4）、金色为暴击、淡蓝灰为被抵抗、暗灰 0 为属性无效。</p>
+          <h4>三层地图探索与镇灵使试炼</h4>
+          <p>世界分为「世界 → 地域 → 区域」。选定地域后将进入初始区域无限探索，步数推进中有概率发现并跃迁至生态迥异的新区域、开启星海宝箱或遭遇对方契约师。满足探索前置后，可在「万界星图」或点击顶部区域铭牌主动挑战镇灵使解锁下一地域；全队失能将返回当前地域初始区域重整。伤害数字以颜色区分类型：白色普通、橙红/赤红克制（×2/×4）、金色暴击、淡蓝灰抵抗、暗灰 0 无效。</p>
         </div>
         <div class="guide-block">
           <h4>能力公式与成长体系</h4>
@@ -391,11 +446,11 @@
         </div>
         <div class="guide-block">
           <h4>双重成长体系</h4>
-          <p>① 形态蜕变（达到等级条件自动进阶）；② 星辉异化（全种族值 +10%）。</p>
+          <p>① 形态蜕变（达到等级条件自动进阶）；② 星辉闪光（野生遭遇概率 1/2048，全种族值 +10%，名称带 ★）。</p>
         </div>
         <div class="guide-block">
           <h4>编队、后宅与重复收服</h4>
-          <p>同队同名同态限 1 位（常规与星辉异化分别计算）。同一家族超出持有上限的个体将自动转化为同家族经验。星海后宅共 4 个空位，每推进 25 步唤醒同家族结晶，并与家族全员共享经验。</p>
+          <p>同队同名同态限 1 位（常规与星辉闪光分别计算）。同一家族超出持有上限的个体将自动转化为同家族经验。星海后宅共 4 个空位，每推进 25 步唤醒同家族结晶，并与家族全员共享经验。</p>
         </div>
         <div class="guide-block">
           <h4>离线巡航与存档安全</h4>
@@ -425,14 +480,17 @@
     <div class="modal-glass modal-sm">
       <div class="modal-head"><h3>测试工具</h3><button id="btn-close-debug" class="icon-close">✕</button></div>
       <div class="debug-grid">
-        <button id="dbg-shiny" class="btn-astral btn-gold">✦ 下次必星辉</button>
+        <button id="dbg-shiny" class="btn-astral btn-gold">★ 下次必闪光</button>
         <button id="dbg-coins" class="btn-astral btn-glass">+50,000 星币</button>
         <button id="dbg-items" class="btn-astral btn-glass">补满道具</button>
         <button id="dbg-crystals" class="btn-astral btn-glass">解锁全结晶</button>
         <button id="dbg-dex" class="btn-astral btn-glass">点亮全图鉴</button>
         <button id="dbg-offline" class="btn-astral btn-glass">模拟 1 小时离线</button>
-        <button id="dbg-boss" class="btn-astral btn-glass">直达当前 Boss</button>
-        <button id="dbg-contractor" class="btn-astral btn-cyan">直达对方契约师</button>
+        <button id="dbg-boss" class="btn-astral btn-glass">直达地域镇灵使</button>
+        <button id="dbg-contractor" class="btn-astral btn-cyan">遭遇对方契约师</button>
+        <button id="dbg-chest" class="btn-astral btn-gold">发现星海宝箱</button>
+        <button id="dbg-zone-shift" class="btn-astral btn-cyan">跃迁探索区域</button>
+        <button id="dbg-raid-catch" class="btn-astral btn-gold">远神挑战必捕</button>
       </div>
     </div>
   </div>

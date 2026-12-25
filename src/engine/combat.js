@@ -105,6 +105,26 @@
     return bestIdx;
   }
 
+  function triggerSwitchAnim(side, prevMon, nextMon) {
+    if (!nextMon) return;
+    const isP = side === 'player';
+    Astral.runtime.switchAnim = {
+      side: side,
+      prevSpeciesId: prevMon ? prevMon.speciesId : null,
+      prevShiny: prevMon ? !!prevMon.isShiny : false,
+      nextSpeciesId: nextMon.speciesId,
+      nextShiny: !!nextMon.isShiny,
+      progress: 0,
+      hasRecall: !!prevMon,
+      recallEmitted: false,
+      burstEmitted: false
+    };
+    if (prevMon && Astral.Stage && Astral.Stage.emitRecallBeam) {
+      Astral.Stage.emitRecallBeam(isP);
+      Astral.runtime.switchAnim.recallEmitted = true;
+    }
+  }
+
   function autoDeployBestFighter(enemy, allowKeepCurrent, reasonPrefix) {
     const bestIdx = pickBestFighterIndex(enemy, allowKeepCurrent);
     if (bestIdx < 0) return false;
@@ -113,8 +133,8 @@
       Astral.runtime.activeIndex = bestIdx;
       resetAtbState(true, false);
       const next = Astral.state.team[bestIdx];
-      if (Astral.Stage && Astral.Stage.emitSendOutBurst) Astral.Stage.emitSendOutBurst(true, next.isShiny);
-      Astral.pushLog((reasonPrefix || '智能换阵') + '：' + Astral.getSpecies(next.speciesId).name + ' 上阵应战' + (prev && prev.hp > 0 ? '' : ''), 'contract');
+      triggerSwitchAnim('player', prev && prev.hp > 0 ? prev : null, next);
+      Astral.pushLog((reasonPrefix || '智能换阵') + '：' + Astral.formatMaidenName(next.speciesId, next.isShiny) + ' 上阵应战', 'contract');
       if (Astral.refreshHud) Astral.refreshHud();
     }
     return true;
@@ -151,36 +171,27 @@
     return list[0];
   }
 
-  function generateRoute(ch) {
-    const nodes = [];
-    for (let step = 1; step <= ch.totalSteps; step++) {
-      const seg = ch.segments.find(function (s) { return step >= s.steps[0] && step <= s.steps[1]; }) || ch.segments[0];
-      if (seg.isCenter) nodes.push({ step: step, type: 'center', seg: seg });
-      else if (seg.isBoss) nodes.push({ step: step, type: 'boss', seg: seg });
-      else {
-        const roll = Math.random();
-        if (roll < 0.12) nodes.push({ step: step, type: 'mystery', seg: seg });
-        else if (roll < 0.30) nodes.push({ step: step, type: 'contractor', seg: seg });
-        else nodes.push({ step: step, type: 'wild', seg: seg });
-      }
-    }
-    return nodes;
-  }
-
-  function buildContractorEncounter(seg) {
+  function buildContractorEncounter(zone) {
     const pool = Astral.RIVAL_CONTRACTORS || [];
     const base = pool.length ? pool[Math.floor(Math.random() * pool.length)] : { name: '对方契约师', teamMin: 2, teamMax: 3, quote: '' };
     const size = base.teamMin + Math.floor(Math.random() * (base.teamMax - base.teamMin + 1));
-    const spawns = (seg && seg.spawns && seg.spawns.length) ? seg.spawns : [{ id: 59, weight: 100 }];
-    const minLv = (seg && seg.minLv) || 5;
-    const maxLv = (seg && seg.maxLv) || minLv + 4;
+    const spawns = (zone && zone.spawns && zone.spawns.length) ? zone.spawns : [{ id: 59, weight: 100 }];
+    const minLv = (zone && zone.minLv) || 5;
+    const maxLv = (zone && zone.maxLv) || minLv + 4;
     const team = [];
     for (let i = 0; i < size; i++) {
       const pick = pickWeighted(spawns);
       const lv = minLv + Math.floor(Math.random() * (maxLv - minLv + 1));
       team.push({ id: pick.id, lv: lv });
     }
-    return { name: base.name, quote: base.quote || '', isContractor: true, team: team };
+    return {
+      name: base.name,
+      quote: base.quote || '',
+      gender: base.gender || 'female',
+      portrait: base.portrait || 'art/icons/contractor_rival.png',
+      isContractor: true,
+      team: team
+    };
   }
 
   const BASE_ATB_PER_SEC = 145;
@@ -210,44 +221,130 @@
     };
   }
 
-  Astral.startChapter = function (chId, resetHp) {
-    const ch = Astral.getChapterById(chId);
-    Astral.state.currentChapterId = ch.id;
-    Astral.runtime.routeNodes = generateRoute(ch);
-    Astral.runtime.routeIndex = 0;
-    Astral.runtime.currentNode = Astral.runtime.routeNodes[0];
-    Astral.runtime.enemy = null;
-    Astral.runtime.bossQueue = [];
-    Astral.runtime.currentTrainer = null;
-    Astral.runtime.trainerSlots = [];
-    Astral.runtime.trainerIndex = 0;
+  Astral.startChapter = function (chId, resetHp, opts) {
+    opts = opts || {};
+    const reg = Astral.getChapterById(chId);
+    const rt = Astral.runtime;
+    Astral.state.currentChapterId = reg.id;
+    rt.raidMode = false;
+    rt.raidState = null;
+    rt.isRegionTrial = false;
+    rt.trialRegionId = null;
+    rt.trialWaveIndex = 0;
+    rt.trialWaves = [];
+    rt.captureState = null;
+    rt.treasureState = null;
+    rt.zoneShiftState = null;
+    rt.wildAppearState = null;
+    rt.switchAnim = null;
+    rt.escapeState = null;
+    rt.vsSplashState = null;
+    rt.forceNextEvent = null;
+    rt.zoneIndex = 0;
+    rt.zoneSteps = 0;
+    rt.enemy = null;
+    rt.bossQueue = [];
+    rt.currentTrainer = null;
+    rt.trainerSlots = [];
+    rt.trainerIndex = 0;
+    rt.manualLockEnemy = null;
+    if (Astral.hideVsSplash) Astral.hideVsSplash();
+    if (Astral.getRegionProgress) Astral.getRegionProgress(reg.id);
+    if (!opts.preserveSteps && Astral.resetRegionSteps) {
+      Astral.resetRegionSteps(reg.id);
+    }
     resetAtbState(true, true);
-    Astral.runtime.phase = 'travel';
-    Astral.runtime.phaseTimer = 0;
-    Astral.runtime.travelProgress = 0;
+    rt.phase = 'travel';
+    rt.phaseTimer = 0;
+    rt.travelProgress = 0;
     if (resetHp) Astral.healAllTeam();
     ensureAliveIndex();
     Astral.Stage && Astral.Stage.resetOffsets();
     Astral.saveGame();
     if (Astral.refreshHud) Astral.refreshHud();
   };
+  Astral.enterRegion = Astral.startChapter;
+
+  function launchTrialWave(waveIdx) {
+    const rt = Astral.runtime;
+    const wave = rt.trialWaves[waveIdx];
+    const reg = Astral.getChapterById(rt.trialRegionId || Astral.state.currentChapterId);
+    if (!wave) return;
+    if (wave.healBefore) {
+      Astral.healAllTeam();
+      Astral.pushLog('星穹休整殿：全员状态已恢复！', 'heal');
+    }
+    rt.trialWaveIndex = waveIdx;
+    rt.currentTrainer = { name: wave.name, quote: wave.quote || '', isContractor: false, isRegionTrial: true };
+    rt.bossQueue = wave.team.map(function (it) { return spawnEnemyFromSpec(it.id, it.lv, true, false); });
+    rt.trainerSlots = wave.team.map(function (_, i) { return i === 0 ? 'active' : 'alive'; });
+    rt.trainerIndex = 0;
+    rt.enemy = rt.bossQueue.shift();
+    rt.manualLockEnemy = null;
+    rt.enemyLagHp = 100;
+    resetAtbState(true, true);
+    if (Astral.state.settings.autoSwitch) autoDeployBestFighter(rt.enemy, true, '智能选人');
+    const eye = reg.isSanctum ? 'LAW MAIDENS' : (reg.isCrown ? 'STARLIGHT ARENA' : 'REGION GUARDIAN');
+    showBossCurtain(wave.name, wave.quote, eye);
+    Astral.pushLog('挑战' + (rt.trialWaves.length > 1 ? ('（' + (waveIdx + 1) + '/' + rt.trialWaves.length + '）') : '') + '：' + wave.name, 'boss');
+    rt.phase = 'boss_intro';
+    rt.phaseTimer = 1.95;
+    if (Astral.refreshHud) Astral.refreshHud();
+  }
+
+  Astral.challengeRegionBoss = function (regionId, bypassPrereq) {
+    const reg = Astral.getChapterById(regionId);
+    if (!reg || !reg.trialBoss || !reg.trialBoss.waves || !reg.trialBoss.waves.length) return false;
+    if (!Astral.isChapterUnlocked(reg)) {
+      if (Astral.toast) Astral.toast('请先击败前置地域镇灵使解锁本地域', 'warn');
+      return false;
+    }
+    if (!bypassPrereq && !Astral.isRegionTrialReady(reg.id)) {
+      const pre = reg.trialPrereq || { minSteps: 4, minZones: 1 };
+      if (Astral.toast) Astral.toast('需先探索满 ' + pre.minSteps + ' 步并踏足 ' + pre.minZones + ' 个区域', 'warn');
+      return false;
+    }
+    document.querySelectorAll('.modal-backdrop').forEach(function (el) { el.classList.add('hidden'); });
+    if (Astral.switchTab) Astral.switchTab('voyage');
+    const rt = Astral.runtime;
+    if (Astral.state.currentChapterId !== reg.id) {
+      Astral.state.currentChapterId = reg.id;
+      rt.zoneIndex = 0;
+      rt.zoneSteps = 0;
+    }
+    rt.raidMode = false;
+    rt.raidState = null;
+    rt.treasureState = null;
+    rt.zoneShiftState = null;
+    rt.captureState = null;
+    rt.isRegionTrial = true;
+    rt.trialRegionId = reg.id;
+    rt.trialWaves = reg.trialBoss.waves.slice();
+    rt.trialWaveIndex = 0;
+    Astral.healAllTeam();
+    ensureAliveIndex();
+    launchTrialWave(0);
+    return true;
+  };
 
   Astral.switchActiveMaiden = function (idx) {
     const m = Astral.state.team[idx];
     if (!m || m.hp <= 0 || idx === Astral.runtime.activeIndex) return;
+    const prev = Astral.state.team[Astral.runtime.activeIndex];
     Astral.runtime.activeIndex = idx;
     resetAtbState(true, false);
     // 玩家手动换阵后锁定当前对手，本场不再被自动换阵覆盖
     if (Astral.runtime.enemy && Astral.runtime.phase !== 'travel' && Astral.runtime.phase !== 'center' && Astral.runtime.phase !== 'mystery') {
       Astral.runtime.manualLockEnemy = Astral.runtime.enemy;
     }
-    Astral.Stage.emitSendOutBurst(true, m.isShiny);
-    Astral.pushLog('手动切换：' + Astral.getSpecies(m.speciesId).name + ' 出战', 'contract');
+    triggerSwitchAnim('player', prev && prev.hp > 0 ? prev : null, m);
+    Astral.pushLog('手动切换：' + Astral.formatMaidenName(m.speciesId, m.isShiny) + ' 出战', 'contract');
     if (Astral.refreshHud) Astral.refreshHud();
   };
 
   function spawnEnemyFromSpec(speciesId, level, isTrainer, forceShiny) {
-    const shinyRate = Astral.isBuffActive('macaron') ? 0.05 : 0.02;
+    const baseRate = (Astral.CONFIG && Astral.CONFIG.SHINY_BASE_RATE) || (1 / 2048);
+    const shinyRate = Astral.isBuffActive('macaron') ? (baseRate * 2.5) : baseRate;
     const isShiny = !isTrainer && (forceShiny || Astral.runtime.forceNextShiny || Math.random() < shinyRate);
     if (Astral.runtime.forceNextShiny && !isTrainer) Astral.runtime.forceNextShiny = false;
     const sp = Astral.getSpecies(speciesId);
@@ -269,127 +366,205 @@
     setTimeout(function () { el.classList.add('hidden'); }, 2200);
   }
 
-  function triggerNode(node) {
-    Astral.runtime.currentNode = node;
-    const ch = Astral.getChapterById(Astral.state.currentChapterId);
-    if (node.type === 'center') {
-      Astral.healAllTeam();
+  function resumeEndlessTravel() {
+    const rt = Astral.runtime;
+    rt.enemy = null;
+    rt.currentTrainer = null;
+    rt.trainerSlots = [];
+    rt.trainerIndex = 0;
+    rt.manualLockEnemy = null;
+    rt.treasureState = null;
+    rt.zoneShiftState = null;
+    rt.captureState = null;
+    rt.phase = 'travel';
+    rt.travelProgress = 0;
+    if (Astral.refreshHud) Astral.refreshHud();
+  }
+
+  function rollTreasureLoot(reg, zone) {
+    const prog = Astral.getRegionProgress(reg.id);
+    prog.chestsOpened = (prog.chestsOpened || 0) + 1;
+    const roll = Math.random();
+    if (roll < 0.50) {
+      const mult = 0.28 + (zone.tier || 0) * 0.14 + Math.random() * 0.24;
+      const coins = Math.max(200, Math.round(reg.rewardMin * mult * (Astral.isBuffActive('soda') ? 1.35 : 1)));
+      Astral.state.coins += coins;
+      return { kind: 'coin', text: '星币 +' + coins.toLocaleString() };
+    }
+    if (roll < 0.78) {
       const keys = Object.keys(Astral.BUFF_SWEETS);
       const sk = keys[Math.floor(Math.random() * keys.length)];
       Astral.state.sweets[sk] = (Astral.state.sweets[sk] || 0) + 1;
-      Astral.pushLog('停靠 ' + node.seg.name + '，全员恢复并获赠 ' + Astral.BUFF_SWEETS[sk].name, 'heal');
-      if (Astral.Stage && Astral.Stage.emitHealBurst) Astral.Stage.emitHealBurst();
-      Astral.runtime.phase = 'center';
-      Astral.runtime.phaseTimer = 1.4;
-      Astral.saveGame();
-    } else if (node.type === 'mystery') {
-      const isCoin = Math.random() < 0.6;
-      const coins = Math.round((ch.rewardMin * 0.35 + Math.random() * ch.rewardMin * 0.25) * (Astral.isBuffActive('soda') ? 1.35 : 1));
-      if (isCoin) {
-        Astral.state.coins += coins;
-        Astral.pushLog('星海空投：星币 +' + coins.toLocaleString(), 'loot');
+      return { kind: 'sweet', text: Astral.BUFF_SWEETS[sk].name + ' ×1' };
+    }
+    const cry = Astral.getCrystalCount();
+    const ek = (cry >= 5 && Math.random() < 0.32) ? 'elixir_l' : ((cry >= 2 && Math.random() < 0.55) ? 'elixir_m' : 'elixir_s');
+    Astral.state.elixirs[ek] = (Astral.state.elixirs[ek] || 0) + 1;
+    return { kind: 'elixir', text: Astral.ELIXIR_ITEMS[ek].name + ' ×1' };
+  }
+
+  function triggerExplorationStep() {
+    const rt = Astral.runtime;
+    const reg = Astral.getCurrentRegion();
+    const curZone = Astral.getCurrentZone();
+    if (!reg || !curZone) { resumeEndlessTravel(); return; }
+    const prog = Astral.getRegionProgress(reg.id);
+    rt.zoneSteps = (rt.zoneSteps || 0) + 1;
+    prog.steps = (prog.steps || 0) + 1;
+    Astral.tickDormStep(false);
+
+    // 检查是否刚达成镇灵使挑战前置
+    if (!prog.bossDefeated && Astral.isRegionTrialReady(reg.id) && !prog._notifiedReady) {
+      prog._notifiedReady = true;
+      Astral.pushLog('前置达成！可在万界星图中挑战「' + reg.trialBoss.name + '」', 'boss');
+      if (Astral.toast) Astral.toast('✦ 「' + reg.badgeName + '」镇灵使现已可挑战！', 'ok');
+    }
+
+    const forced = rt.forceNextEvent;
+    rt.forceNextEvent = null;
+
+    // 1. 区域跃迁判定（探索满足一定步数后有概率发现/进入新区域，不同区域有不同生态）
+    const canShift = reg.zones.length > 1;
+    const minSteps = curZone.minStepsToAdvance || 4;
+    const shiftChance = rt.zoneSteps >= minSteps ? Math.min(0.45, 0.22 + (rt.zoneSteps - minSteps) * 0.06) : 0;
+    if (canShift && (forced === 'zone_shift' || (!forced && Math.random() < shiftChance))) {
+      let nextIdx;
+      if (rt.zoneIndex < reg.zones.length - 1 && Math.random() < 0.78) {
+        nextIdx = rt.zoneIndex + 1;
+      } else if (reg.zones.length >= 3 && rt.zoneIndex >= 1) {
+        // 深层区域与核心区域之间穿梭，避免随机跌回初始区域清空探索步数
+        const deeper = [];
+        for (let i = 1; i < reg.zones.length; i++) if (i !== rt.zoneIndex) deeper.push(i);
+        nextIdx = deeper[Math.floor(Math.random() * deeper.length)];
       } else {
-        const keys = Object.keys(Astral.BUFF_SWEETS);
-        const sk = keys[Math.floor(Math.random() * keys.length)];
-        Astral.state.sweets[sk] = (Astral.state.sweets[sk] || 0) + 1;
-        Astral.pushLog('星海空投：获得 ' + Astral.BUFF_SWEETS[sk].name, 'loot');
+        const cands = [];
+        for (let i = 0; i < reg.zones.length; i++) if (i !== rt.zoneIndex) cands.push(i);
+        nextIdx = cands[Math.floor(Math.random() * cands.length)];
       }
-      Astral.runtime.mysteryState = { progress: 0, impacted: false };
-      Astral.runtime.phase = 'mystery';
-      Astral.runtime.phaseTimer = 1.35;
+      const nextZone = reg.zones[nextIdx];
+      const isNew = prog.discoveredZones.indexOf(nextZone.id) < 0;
+      if (isNew) prog.discoveredZones.push(nextZone.id);
+      rt.zoneIndex = nextIdx;
+      rt.zoneSteps = 0;
+      rt.zoneShiftState = { progress: 0, fromName: curZone.name, toName: nextZone.name, isNew: isNew };
+      if (Astral.Stage && Astral.Stage.emitZoneShiftSweep) Astral.Stage.emitZoneShiftSweep();
+      Astral.pushLog((isNew ? '发现新区域：' : '进入区域：') + nextZone.name + '（' + nextZone.tierLabel + ' · Lv.' + nextZone.minLv + '-' + nextZone.maxLv + '）', 'voyage');
+      if (isNew && Astral.toast) Astral.toast('✦ 发现新区域：' + nextZone.name, 'info');
+      rt.phase = 'zone_shift';
+      rt.phaseTimer = 1.25;
       Astral.saveGame();
-    } else if (node.type === 'contractor') {
-      const c = buildContractorEncounter(node.seg);
-      Astral.runtime.currentTrainer = c;
-      Astral.runtime.bossQueue = c.team.map(function (it) { return spawnEnemyFromSpec(it.id, it.lv, true, false); });
-      Astral.runtime.trainerSlots = c.team.map(function (_, i) { return i === 0 ? 'active' : 'alive'; });
-      Astral.runtime.trainerIndex = 0;
-      Astral.runtime.enemy = Astral.runtime.bossQueue.shift();
-      Astral.runtime.manualLockEnemy = null;
-      Astral.runtime.enemyLagHp = 100;
+      if (Astral.refreshHud) Astral.refreshHud();
+      return;
+    }
+
+    // 2. 随机事件池（宝箱 / 休整 / 契约师 / 野生生态遭遇）
+    const roll = Math.random();
+    if (forced === 'treasure' || (!forced && roll < 0.13)) {
+      const loot = rollTreasureLoot(reg, curZone);
+      rt.treasureState = { progress: 0, opened: false, lootText: loot.text, lootKind: loot.kind };
+      Astral.pushLog('发现星海宝箱：' + loot.text, 'loot');
+      rt.phase = 'treasure';
+      rt.phaseTimer = 1.65;
+      Astral.saveGame();
+    } else if (!forced && roll < 0.21) {
+      Astral.healAllTeam();
+      Astral.pushLog('在 ' + curZone.name + ' 遇见星光补给泉，全员体力已恢复', 'heal');
+      if (Astral.Stage && Astral.Stage.emitHealBurst) Astral.Stage.emitHealBurst();
+      rt.phase = 'center';
+      rt.phaseTimer = 1.25;
+      Astral.saveGame();
+    } else if (forced === 'contractor' || (!forced && roll < 0.39)) {
+      const c = buildContractorEncounter(curZone);
+      rt.currentTrainer = c;
+      rt.bossQueue = c.team.map(function (it) { return spawnEnemyFromSpec(it.id, it.lv, true, false); });
+      rt.trainerSlots = c.team.map(function (_, i) { return i === 0 ? 'active' : 'alive'; });
+      rt.trainerIndex = 0;
+      rt.enemy = rt.bossQueue.shift();
+      rt.manualLockEnemy = null;
+      rt.enemyLagHp = 100;
       resetAtbState(true, true);
-      if (Astral.state.settings.autoSwitch) autoDeployBestFighter(Astral.runtime.enemy, true, '智能选人');
-      Astral.Stage.emitSendOutBurst(false, false);
+      rt.vsSplashState = { progress: 0, duration: 1.75, rivalName: c.name, rivalCount: c.team.length, sendOutDone: false };
+      if (Astral.showVsSplash) Astral.showVsSplash(c);
       Astral.pushLog('遭遇对方契约师：' + c.name + '（' + c.team.length + '位）', 'boss');
-      Astral.runtime.phase = 'encounter';
-      Astral.runtime.phaseTimer = 0.85;
-    } else if (node.type === 'boss') {
-      const b = node.seg.boss;
-      Astral.runtime.currentTrainer = b;
-      Astral.runtime.bossQueue = b.team.map(function (it) { return spawnEnemyFromSpec(it.id, it.lv, true, false); });
-      Astral.runtime.trainerSlots = b.team.map(function (_, i) { return i === 0 ? 'active' : 'alive'; });
-      Astral.runtime.trainerIndex = 0;
-      Astral.runtime.enemy = Astral.runtime.bossQueue.shift();
-      Astral.runtime.manualLockEnemy = null;
-      Astral.runtime.enemyLagHp = 100;
-      resetAtbState(true, true);
-      if (Astral.state.settings.autoSwitch) autoDeployBestFighter(Astral.runtime.enemy, true, '智能选人');
-      const eye = ch.isSanctum ? 'LAW MAIDENS' : (ch.isCrown ? 'STARLIGHT ARENA' : 'TRIAL GUARDIAN');
-      showBossCurtain(b.name, b.quote, eye);
-      Astral.pushLog('挑战强敌：' + b.name, 'boss');
-      Astral.runtime.phase = 'boss_intro';
-      Astral.runtime.phaseTimer = 2.0;
+      rt.phase = 'contractor_vs';
+      rt.phaseTimer = 1.75;
     } else {
-      const pick = pickWeighted(node.seg.spawns || [{ id: 59, weight: 100 }]);
-      const lv = node.seg.minLv + Math.floor(Math.random() * (node.seg.maxLv - node.seg.minLv + 1));
-      Astral.runtime.currentTrainer = null;
-      Astral.runtime.bossQueue = [];
-      Astral.runtime.trainerSlots = [];
-      Astral.runtime.trainerIndex = 0;
-      Astral.runtime.enemy = spawnEnemyFromSpec(pick.id, lv, false, false);
-      Astral.runtime.manualLockEnemy = null;
-      Astral.runtime.enemyLagHp = 100;
+      const pick = pickWeighted(curZone.spawns || [{ id: 59, weight: 100 }]);
+      const lv = curZone.minLv + Math.floor(Math.random() * (curZone.maxLv - curZone.minLv + 1));
+      rt.currentTrainer = null;
+      rt.bossQueue = [];
+      rt.trainerSlots = [];
+      rt.trainerIndex = 0;
+      rt.enemy = spawnEnemyFromSpec(pick.id, lv, false, false);
+      rt.manualLockEnemy = null;
+      rt.enemyLagHp = 100;
       resetAtbState(true, true);
-      if (Astral.state.settings.autoSwitch) autoDeployBestFighter(Astral.runtime.enemy, true, '智能选人');
-      Astral.Stage.emitSendOutBurst(false, Astral.runtime.enemy.isShiny);
-      Astral.pushLog('遭遇 ' + (Astral.runtime.enemy.isShiny ? '星辉 · ' : '') + Astral.getSpecies(pick.id).name + ' Lv.' + lv, Astral.runtime.enemy.isShiny ? 'loot' : 'battle');
-      Astral.runtime.phase = 'encounter';
-      Astral.runtime.phaseTimer = 0.6;
+      if (Astral.state.settings.autoSwitch) autoDeployBestFighter(rt.enemy, true, '智能选人');
+      rt.wildAppearState = { progress: 0, isShiny: !!rt.enemy.isShiny, fxEmitted: false };
+      const wName = Astral.formatMaidenName(pick.id, rt.enemy.isShiny);
+      Astral.pushLog('遭遇 ' + (rt.enemy.isShiny ? '星辉闪光 · ' : '') + wName + ' Lv.' + lv, rt.enemy.isShiny ? 'loot' : 'battle');
+      if (rt.enemy.isShiny && Astral.toast) Astral.toast('★ 遭遇星辉闪光：' + wName + '！', 'ok');
+      rt.phase = 'wild_appear';
+      rt.phaseTimer = rt.enemy.isShiny ? 1.15 : 0.72;
     }
     if (Astral.refreshHud) Astral.refreshHud();
   }
 
-  function advanceToNextNode() {
-    Astral.tickDormStep(false);
-    Astral.runtime.routeIndex += 1;
-    if (Astral.runtime.routeIndex >= Astral.runtime.routeNodes.length) {
-      // 通关本章！
-      const ch = Astral.getChapterById(Astral.state.currentChapterId);
-      const reward = Math.round((ch.rewardMin + Math.random() * (ch.rewardMax - ch.rewardMin)) * (Astral.isBuffActive('soda') ? 1.35 : 1));
-      Astral.state.coins += reward;
-      Astral.state.clearedChapters[ch.id] = true;
-      const firstClear = !ch.isDungeon && !Astral.state.crystals[ch.id];
-      if (!ch.isDungeon) Astral.state.crystals[ch.id] = true;
-      Astral.pushLog('通关 ' + ch.badgeName + '，星币 +' + reward.toLocaleString() + (firstClear ? '（获得世界结晶）' : ''), 'boss');
-      if (firstClear && Astral.toast) Astral.toast('获得世界结晶 · ' + ch.badgeName, 'ok');
-
-      // 决定下一章
-      let nextId = ch.id;
-      if (Astral.state.settings.autoLoop && Astral.state.loopQueue.length > 0) {
-        const idx = Astral.state.loopQueue.indexOf(ch.id);
-        nextId = Astral.state.loopQueue[(idx + 1) % Astral.state.loopQueue.length];
-      } else if (Astral.state.settings.autoAdvance && !ch.isDungeon) {
-        const mainIdx = Astral.MAIN_CRYSTAL_IDS.indexOf(ch.id);
-        if (mainIdx >= 0 && mainIdx < Astral.MAIN_CRYSTAL_IDS.length - 1) {
-          nextId = Astral.MAIN_CRYSTAL_IDS[mainIdx + 1];
-        }
+  function finishRegionTrialVictory() {
+    const rt = Astral.runtime;
+    const reg = Astral.getChapterById(rt.trialRegionId || Astral.state.currentChapterId);
+    const prog = Astral.getRegionProgress(reg.id);
+    const reward = Math.round((reg.rewardMin + Math.random() * (reg.rewardMax - reg.rewardMin)) * (Astral.isBuffActive('soda') ? 1.35 : 1));
+    Astral.state.coins += reward;
+    Astral.state.clearedChapters[reg.id] = true;
+    const firstClear = !reg.isDungeon && !Astral.state.crystals[reg.id];
+    if (!reg.isDungeon) Astral.state.crystals[reg.id] = true;
+    prog.bossDefeated = true;
+    rt.isRegionTrial = false;
+    rt.trialWaves = [];
+    rt.trialWaveIndex = 0;
+    let unlockMsg = '';
+    if (firstClear) {
+      const mainIdx = Astral.MAIN_CRYSTAL_IDS.indexOf(reg.id);
+      if (mainIdx >= 0 && mainIdx < Astral.MAIN_CRYSTAL_IDS.length - 1) {
+        const nextReg = Astral.getChapterById(Astral.MAIN_CRYSTAL_IDS[mainIdx + 1]);
+        unlockMsg = '，已解锁「' + nextReg.badgeName + '」';
       }
-      Astral.startChapter(nextId, false);
-      return;
     }
-    Astral.runtime.phase = 'travel';
-    Astral.runtime.travelProgress = 0;
-    Astral.runtime.currentNode = Astral.runtime.routeNodes[Astral.runtime.routeIndex];
+    Astral.pushLog('试炼胜利！击败 ' + reg.trialBoss.name + '，星币 +' + reward.toLocaleString() + (firstClear ? ('（获得世界结晶' + unlockMsg + '）') : ''), 'boss');
+    if (Astral.toast) Astral.toast('✦ 征服【' + reg.badgeName + '】' + unlockMsg, 'ok');
+    Astral.saveGame();
+    resumeEndlessTravel();
   }
 
   function handleTeamWipeout() {
-    Astral.pushLog('队伍全员体力耗尽，已返回起点满状态重整', 'warn');
-    Astral.runtime.currentTrainer = null;
-    Astral.runtime.trainerSlots = [];
-    Astral.runtime.trainerIndex = 0;
+    const rt = Astral.runtime;
+    const reg = Astral.getCurrentRegion();
+    const wasTrial = !!rt.isRegionTrial;
+    rt.isRegionTrial = false;
+    rt.trialWaves = [];
+    rt.trialWaveIndex = 0;
+    rt.currentTrainer = null;
+    rt.trainerSlots = [];
+    rt.trainerIndex = 0;
+    rt.enemy = null;
     resetAtbState(true, true);
     Astral.healAllTeam();
-    Astral.startChapter(Astral.state.currentChapterId, true);
+    rt.zoneIndex = 0;
+    rt.zoneSteps = 0;
+    rt.vsSplashState = null;
+    rt.wildAppearState = null;
+    rt.switchAnim = null;
+    rt.escapeState = null;
+    if (Astral.hideVsSplash) Astral.hideVsSplash();
+    if (reg && Astral.resetRegionSteps) Astral.resetRegionSteps(reg.id);
+    const initZone = reg && reg.zones && reg.zones[0] ? reg.zones[0].name : '初始区域';
+    Astral.pushLog((wasTrial ? '试炼失利，' : '队伍全员失去战斗能力，') + '已返回「' + initZone + '」满状态重整，本地域探索步数已清空', 'warn');
+    if (wasTrial && Astral.toast) Astral.toast('镇灵使试炼失利，已返回初始区域休整', 'warn');
+    rt.phase = 'travel';
+    rt.travelProgress = 0;
+    Astral.saveGame();
+    if (Astral.refreshHud) Astral.refreshHud();
   }
 
   function applyStatusTick(mon, maxHp, isEnemy) {
@@ -508,7 +683,7 @@
   function onEnemyDefeated() {
     const rt = Astral.runtime;
     const enemy = rt.enemy;
-    if (!enemy) { advanceToNextNode(); return; }
+    if (!enemy) { resumeEndlessTravel(); return; }
     distributeVictoryExp(enemy);
     const coins = Math.round((45 + enemy.level * 12) * (enemy.isTrainer ? 1.8 : 1) * (Astral.isBuffActive('soda') ? 1.35 : 1));
     Astral.state.coins += coins;
@@ -522,6 +697,7 @@
         if (rt.trainerSlots && rt.trainerIndex < rt.trainerSlots.length) {
           rt.trainerSlots[rt.trainerIndex] = 'active';
         }
+        const prevEnemy = enemy;
         rt.enemy = rt.bossQueue.shift();
         rt.manualLockEnemy = null;
         rt.enemyLagHp = 100;
@@ -529,19 +705,23 @@
         rt.consecutiveSide = null;
         rt.consecutiveCount = 0;
         if (Astral.state.settings.autoSwitch) autoDeployBestFighter(rt.enemy, true, '智能选人');
-        Astral.Stage.emitSendOutBurst(false, false);
+        triggerSwitchAnim('enemy', prevEnemy, rt.enemy);
         rt.phase = 'encounter';
-        rt.phaseTimer = 0.65;
+        rt.phaseTimer = 0.72;
         if (Astral.refreshHud) Astral.refreshHud();
         return;
       }
+      if (rt.isRegionTrial) {
+        if (rt.trialWaveIndex + 1 < rt.trialWaves.length) {
+          Astral.pushLog('击败 ' + (rt.currentTrainer ? rt.currentTrainer.name : '强敌') + '，星币 +' + coins, 'boss');
+          launchTrialWave(rt.trialWaveIndex + 1);
+          return;
+        }
+        finishRegionTrialVictory();
+        return;
+      }
       Astral.pushLog('击败 ' + (rt.currentTrainer ? rt.currentTrainer.name : '强敌') + '，星币 +' + coins, 'boss');
-      rt.enemy = null;
-      rt.currentTrainer = null;
-      rt.trainerSlots = [];
-      rt.trainerIndex = 0;
-      rt.manualLockEnemy = null;
-      advanceToNextNode();
+      resumeEndlessTravel();
       return;
     }
 
@@ -561,17 +741,21 @@
     if (sec < 60) return;
     const steps = Math.max(1, Math.floor(sec / 18));
     const ch = Astral.getChapterById(Astral.state.currentChapterId);
+    const prog = Astral.getRegionProgress(ch.id);
     let coins = 0, expTotal = 0, catches = 0, hatched = 0;
     for (let i = 0; i < steps; i++) {
+      prog.steps = (prog.steps || 0) + 1;
       coins += Math.round((85 + Math.random() * 60) * (ch.rewardMin / 1200) * (Astral.isBuffActive('soda') ? 1.35 : 1));
       const gain = Math.round(90 * (1 + Astral.getCrystalCount() * 0.45));
       expTotal += gain;
       Astral.state.team.forEach(function (m, idx) { Astral.addExpToMaiden(m, idx === 0 ? gain : Math.round(gain * 0.5), true); });
-      if (Math.random() < 0.08) {
-        const seg = ch.segments.find(function (s) { return s.spawns && s.spawns.length > 0; });
-        if (seg) {
-          const spId = pickWeighted(seg.spawns).id;
-          const r = Astral.tryCaptureAndAdd(spId, seg.minLv, Math.random() < 0.02, true);
+      if (Math.random() < 0.08 && ch.zones && ch.zones.length) {
+        const z = ch.zones[Math.floor(Math.random() * ch.zones.length)];
+        if (z && z.spawns && z.spawns.length) {
+          const spId = pickWeighted(z.spawns).id;
+          const baseRate = (Astral.CONFIG && Astral.CONFIG.SHINY_BASE_RATE) || (1 / 2048);
+          const offShiny = Math.random() < (baseRate * (Astral.isBuffActive('macaron') ? 2.5 : 1));
+          const r = Astral.tryCaptureAndAdd(spId, z.minLv, offShiny, true);
           if (r.added) catches += 1;
         }
       }
@@ -594,28 +778,473 @@
     document.getElementById('modal-offline').classList.remove('hidden');
   };
 
+  function spawnRaidYuanshen() {
+    const baseRate = (Astral.CONFIG && Astral.CONFIG.SHINY_BASE_RATE) || (1 / 2048);
+    const shinyRate = Astral.isBuffActive('macaron') ? (baseRate * 2.5) : baseRate;
+    const isShiny = !!(Astral.runtime.forceNextShiny || Math.random() < shinyRate);
+    if (Astral.runtime.forceNextShiny) Astral.runtime.forceNextShiny = false;
+    const sp = Astral.getSpecies(9001);
+    const eff = Astral.getEffectiveBaseStats(sp, isShiny, 0);
+    const st = Astral.computeOfficialStats(eff, 100, 1.0);
+    const bossMaxHp = Math.round(st.maxHp * 4.5);
+    return {
+      speciesId: sp.id, level: 100, isShiny: isShiny, isTrainer: false, isRaidBoss: true,
+      hp: bossMaxHp, maxHp: bossMaxHp, stats: st, status: null
+    };
+  }
+
+  function ensureRaidAllyMaps(rs) {
+    if (!rs.allyAtb) rs.allyAtb = {};
+    if (!rs.allyOffsets) rs.allyOffsets = {};
+    Astral.state.team.forEach(function (m) {
+      if (rs.allyAtb[m.uid] === undefined) rs.allyAtb[m.uid] = 0;
+      if (!rs.allyOffsets[m.uid]) rs.allyOffsets[m.uid] = { x: 0, y: 0, flash: 0 };
+    });
+  }
+
+  function restartRaidAttempt(reasonMsg, isWipeout) {
+    const rt = Astral.runtime;
+    const rs = rt.raidState;
+    if (!rt.raidMode || !rs) return;
+    Astral.healAllTeam();
+    rs.attempts += 1;
+    rs.allyAtb = {};
+    rs.allyOffsets = {};
+    rs.bossAtb = 0;
+    rs.bossOffset = { x: 0, y: 0, flash: 0 };
+    rs.pendingSide = null;
+    rs.pendingAllyIdx = -1;
+    rs.pendingTargets = [];
+    rs.pendingMove = null;
+    rs.pendingResults = [];
+    rs.isBossAoe = false;
+    ensureRaidAllyMaps(rs);
+    resetAtbState(true, true);
+    rt.captureState = null;
+    rt.enemy = spawnRaidYuanshen();
+    rt.enemyLagHp = 100;
+    if (Astral.Stage && Astral.Stage.emitRaidSendOutBursts) Astral.Stage.emitRaidSendOutBursts();
+    rt.phase = 'raid_intro';
+    rt.phaseTimer = 0.65;
+    Astral.pushLog((reasonMsg || '挑战重整') + '，正在发起第 ' + rs.attempts + ' 次挑战', isWipeout ? 'warn' : 'boss');
+    if (Astral.refreshHud) Astral.refreshHud();
+  }
+
+  Astral.enterYuanshenRaid = function () {
+    if (!Astral.state.started || !Astral.state.team || Astral.state.team.length === 0) return;
+    // 关闭弹窗并切回主舞台
+    document.querySelectorAll('.modal-backdrop').forEach(function (el) { el.classList.add('hidden'); });
+    if (Astral.switchTab) Astral.switchTab('voyage');
+    Astral.healAllTeam();
+    const rt = Astral.runtime;
+    rt.raidMode = true;
+    rt.currentTrainer = null;
+    rt.bossQueue = [];
+    rt.trainerSlots = [];
+    rt.trainerIndex = 0;
+    rt.manualLockEnemy = null;
+    rt.captureState = null;
+    const rs = {
+      attempts: 1,
+      bossScale: 1.30,
+      allyAtb: {},
+      allyOffsets: {},
+      bossAtb: 0,
+      bossOffset: { x: 0, y: 0, flash: 0 },
+      pendingSide: null,
+      pendingAllyIdx: -1,
+      pendingTargets: [],
+      pendingMove: null,
+      pendingResults: [],
+      isBossAoe: false
+    };
+    ensureRaidAllyMaps(rs);
+    rt.raidState = rs;
+    rt.enemy = spawnRaidYuanshen();
+    rt.enemyLagHp = 100;
+    resetAtbState(true, true);
+    if (Astral.Stage && Astral.Stage.emitRaidSendOutBursts) Astral.Stage.emitRaidSendOutBursts();
+    showBossCurtain('异界古神 · 远神 Lv.100', '跨越万界星穹而来的旅人啊，让我见证你们全员的羁绊吧。', 'EX-RAID · CELESTIAL SANCTUM');
+    rt.phase = 'raid_intro';
+    rt.phaseTimer = 1.9;
+    Astral.pushLog('踏入星穹神域：全员出击挑战 Lv.100 远神（第 1 次）', 'boss');
+    if (Astral.refreshHud) Astral.refreshHud();
+  };
+
+  Astral.exitYuanshenRaid = function (returnToLatest) {
+    const rt = Astral.runtime;
+    const targetChId = returnToLatest ? Astral.getLatestUnlockedChapterId() : (Astral.state.currentChapterId || 'ch1');
+    rt.raidMode = false;
+    rt.raidState = null;
+    rt.enemy = null;
+    rt.captureState = null;
+    Astral.startChapter(targetChId, true);
+    const ch = Astral.getChapterById(targetChId);
+    Astral.pushLog('已离开星穹神域，返回 ' + ch.badgeName + ' · ' + ch.subTitle + ' 巡航', 'voyage');
+    if (Astral.refreshHud) Astral.refreshHud();
+  };
+
+  function getRaidDamageColor(res) {
+    if (res.isCrit) return { color: '#ffd94a', px: 3 };
+    if (res.effectiveness >= 4) return { color: '#ff425e', px: 2 };
+    if (res.effectiveness > 1) return { color: '#ff8040', px: 2 };
+    if (res.effectiveness < 1) return { color: '#7fa6cc', px: 2 };
+    return { color: '#ffffff', px: 2 };
+  }
+
+  function executeRaidStrike() {
+    const rt = Astral.runtime;
+    const rs = rt.raidState;
+    if (!rt.raidMode || !rs || !rt.enemy) return;
+    const bossAn = Astral.Stage.getRaidAnchors();
+
+    if (rs.pendingSide === 'player') {
+      const m = Astral.state.team[rs.pendingAllyIdx];
+      if (!m || m.hp <= 0) { rt.phase = 'raid_recover'; rt.phaseTimer = 0.2; return; }
+      const slot = bossAn.allySlots[rs.pendingAllyIdx] || bossAn.allySlots[0];
+      const off = rs.allyOffsets[m.uid] || (rs.allyOffsets[m.uid] = { x: 0, y: 0, flash: 0 });
+      const mv = rs.pendingMove;
+      const res = rs.pendingResults[0];
+      if (m.status === 'freeze') {
+        if (Math.random() < 0.35) { m.status = null; Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 解除冰冻', 'battle'); }
+        else { Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 因冰冻无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return; }
+      }
+      if (m.status === 'para' && Math.random() < 0.25) {
+        Astral.pushLog(Astral.getSpecies(m.speciesId).name + ' 因麻痹无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return;
+      }
+      off.x = 24;
+      if (res.isImmune) {
+        Astral.Stage.emitRaidHitNumber(bossAn.boss.x, bossAn.boss.footY - 94, '0', '#8d97ad', 2);
+      } else {
+        rt.enemy.hp = Math.max(0, rt.enemy.hp - res.damage);
+        if (mv.type === 'fire' && rt.enemy.status === 'freeze') rt.enemy.status = null;
+        rs.bossOffset.flash = 1.0;
+        rs.bossOffset.x = 10;
+        Astral.Stage.emitRaidAttackFx(slot.x + 18, slot.y - 30, bossAn.boss.x, bossAn.boss.footY - 64, mv.type, res.isCrit, false);
+        const dc = getRaidDamageColor(res);
+        Astral.Stage.emitRaidHitNumber(bossAn.boss.x, bossAn.boss.footY - 94, String(res.damage), dc.color, dc.px);
+        if (res.recoilDamage > 0) m.hp = Math.max(0, m.hp - res.recoilDamage);
+        if (mv.status && !rt.enemy.status && rt.enemy.hp > 0 && Math.random() < mv.status.chance) {
+          const eSp = Astral.getSpecies(rt.enemy.speciesId);
+          const sId = mv.status.id;
+          const imm = (sId === 'burn' && eSp.types.indexOf('fire') >= 0) ||
+            (sId === 'poison' && (eSp.types.indexOf('poison') >= 0 || eSp.types.indexOf('steel') >= 0)) ||
+            (sId === 'para' && eSp.types.indexOf('electric') >= 0) ||
+            (sId === 'freeze' && eSp.types.indexOf('ice') >= 0);
+          if (!imm) rt.enemy.status = sId;
+        }
+      }
+      if (rt.enemy.status && (rt.enemy.status === 'burn' || rt.enemy.status === 'poison') && rt.enemy.hp > 0) {
+        const tick = Math.max(1, Math.floor(rt.enemy.maxHp / (rt.enemy.status === 'burn' ? 24 : 12)));
+        rt.enemy.hp = Math.max(0, rt.enemy.hp - tick);
+        Astral.Stage.emitRaidHitNumber(bossAn.boss.x, bossAn.boss.footY - 76, String(tick), rt.enemy.status === 'burn' ? '#ff9a62' : '#c97aff', 2);
+      }
+    } else {
+      const mv = rs.pendingMove;
+      if (rt.enemy.status === 'freeze') {
+        if (Math.random() < 0.35) { rt.enemy.status = null; Astral.pushLog('远神 解除冰冻', 'battle'); }
+        else { Astral.pushLog('远神 因冰冻无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return; }
+      }
+      if (rt.enemy.status === 'para' && Math.random() < 0.25) {
+        Astral.pushLog('远神 因麻痹无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return;
+      }
+      rs.bossOffset.x = -26;
+      for (let i = 0; i < rs.pendingTargets.length; i++) {
+        const tIdx = rs.pendingTargets[i];
+        const m = Astral.state.team[tIdx];
+        if (!m || m.hp <= 0) continue;
+        const slot = bossAn.allySlots[tIdx] || bossAn.allySlots[0];
+        const off = rs.allyOffsets[m.uid] || (rs.allyOffsets[m.uid] = { x: 0, y: 0, flash: 0 });
+        const res = rs.pendingResults[i];
+        const dmg = res.isImmune ? 0 : (rs.isBossAoe ? Math.max(1, Math.round(res.damage * 0.55)) : res.damage);
+        if (res.isImmune) {
+          Astral.Stage.emitRaidHitNumber(slot.x, slot.footY - 48, '0', '#8d97ad', 2);
+        } else {
+          m.hp = Math.max(0, m.hp - dmg);
+          off.flash = 1.0;
+          off.x = -10;
+          Astral.Stage.emitRaidAttackFx(bossAn.boss.x - 24, bossAn.boss.footY - 64, slot.x, slot.footY - 26, mv.type, res.isCrit, rs.isBossAoe);
+          const dc = getRaidDamageColor(res);
+          Astral.Stage.emitRaidHitNumber(slot.x, slot.footY - 48, String(dmg), dc.color, dc.px);
+        }
+        if (m.status && (m.status === 'burn' || m.status === 'poison') && m.hp > 0) {
+          const mst = Astral.getMaidenStats(m);
+          const tick = Math.max(1, Math.floor(mst.maxHp / (m.status === 'burn' ? 16 : 8)));
+          m.hp = Math.max(0, m.hp - tick);
+          Astral.Stage.emitRaidHitNumber(slot.x, slot.footY - 34, String(tick), m.status === 'burn' ? '#ff9a62' : '#c97aff', 2);
+        }
+      }
+    }
+
+    rt.phase = 'raid_recover';
+    rt.phaseTimer = 0.28;
+    if (Astral.refreshHud) Astral.refreshHud();
+  }
+
+  function onRaidBossDefeated() {
+    const rt = Astral.runtime;
+    const rs = rt.raidState;
+    if (!rt.enemy || !rs) return;
+    Astral.state.team.forEach(function (m) {
+      if (m.hp <= 0) return;
+      const gain = Astral.calcGen9ExpGain(9001, 100, m, true, false);
+      Astral.addExpToMaiden(m, gain, false);
+    });
+    const coins = Math.round(3500 * (Astral.isBuffActive('soda') ? 1.35 : 1));
+    Astral.state.coins += coins;
+    // 严格 1% 概率捕捉
+    const success = rt.forceRaidCatch ? true : (Math.random() < 0.01);
+    rt.forceRaidCatch = false;
+    rt.captureState = { progress: 0, success: success, resolved: false, emittedBurst: false, particleAcc: 0 };
+    rt.phase = 'raid_capture';
+    rt.phaseTimer = 1.42;
+    Astral.pushLog('击败 Lv.100 远神（星币 +' + coins.toLocaleString() + '）！展开星穹契约（1% 收服判定）…', 'boss');
+    if (Astral.refreshHud) Astral.refreshHud();
+  }
+
+  function stepRaidSimulation(sDt) {
+    const rt = Astral.runtime;
+    const rs = rt.raidState;
+    if (!rs) return;
+    ensureRaidAllyMaps(rs);
+
+    if (rt.phase === 'raid_intro') {
+      rt.phaseTimer -= sDt;
+      if (rt.phaseTimer <= 0) {
+        if (!rt.enemy) rt.enemy = spawnRaidYuanshen();
+        rt.phase = 'raid_atb';
+      }
+    } else if (rt.phase === 'raid_atb') {
+      if (!rt.enemy || rt.enemy.hp <= 0) { onRaidBossDefeated(); return; }
+      const aliveIdxs = [];
+      for (let i = 0; i < Astral.state.team.length; i++) {
+        if (Astral.state.team[i] && Astral.state.team[i].hp > 0) aliveIdxs.push(i);
+      }
+      if (aliveIdxs.length === 0) {
+        restartRaidAttempt('全员力竭，已满状态重整', true);
+        return;
+      }
+
+      const bSpe = Math.max(5, rt.enemy.stats.spe * (rt.enemy.status === 'para' ? 0.5 : 1));
+      let speSum = bSpe;
+      const allyStats = {};
+      aliveIdxs.forEach(function (idx) {
+        const m = Astral.state.team[idx];
+        const st = Astral.getMaidenStats(m);
+        const sp = Math.max(5, st.spe * (m.status === 'para' ? 0.5 : 1));
+        allyStats[idx] = { st: st, spe: sp };
+        speSum += sp;
+      });
+      const refSpe = Math.max(10, speSum / (aliveIdxs.length + 1));
+      const clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+
+      aliveIdxs.forEach(function (idx) {
+        const m = Astral.state.team[idx];
+        const rate = 68 * clamp(Math.pow(allyStats[idx].spe / refSpe, 0.72), 0.52, 1.56);
+        rs.allyAtb[m.uid] = (rs.allyAtb[m.uid] || 0) + rate * sDt;
+        if (rt.consecutiveSide === 'player' && rt.consecutiveCount >= 3 && rs.allyAtb[m.uid] > 99.5) {
+          rs.allyAtb[m.uid] = 99.5;
+        }
+      });
+
+      const bossRate = 155 * clamp(Math.pow(bSpe / refSpe, 0.72), 0.52, 1.56);
+      rs.bossAtb = (rs.bossAtb || 0) + bossRate * sDt;
+      if (rt.consecutiveSide === 'enemy' && rt.consecutiveCount >= 3 && rs.bossAtb > 99.5) {
+        rs.bossAtb = 99.5;
+      }
+
+      // 选择行动者
+      let bestAllyIdx = -1;
+      let bestAllyAtb = 99.999;
+      aliveIdxs.forEach(function (idx) {
+        const m = Astral.state.team[idx];
+        const val = rs.allyAtb[m.uid] || 0;
+        if (val >= 100 && val > bestAllyAtb) {
+          bestAllyAtb = val;
+          bestAllyIdx = idx;
+        }
+      });
+      const bossReady = rs.bossAtb >= 100;
+      if (bestAllyIdx >= 0 || bossReady) {
+        let pickSide;
+        if (bestAllyIdx >= 0 && bossReady) {
+          pickSide = allyStats[bestAllyIdx].spe >= bSpe ? 'player' : 'enemy';
+        } else {
+          pickSide = bestAllyIdx >= 0 ? 'player' : 'enemy';
+        }
+
+        if (rt.consecutiveSide === pickSide) rt.consecutiveCount += 1;
+        else { rt.consecutiveSide = pickSide; rt.consecutiveCount = 1; }
+
+        if (pickSide === 'player') {
+          const m = Astral.state.team[bestAllyIdx];
+          rs.allyAtb[m.uid] = 0;
+          const pSp = Astral.getSpecies(m.speciesId);
+          const eSp = Astral.getSpecies(rt.enemy.speciesId);
+          const pick = Astral.pickBestMove({
+            attackerSpecies: pSp, defenderSpecies: eSp,
+            attackerLevel: m.level, attackerStats: allyStats[bestAllyIdx].st, defenderStats: rt.enemy.stats,
+            attackerStatus: m.status, weather: rt.weather, preferredMoveId: m.lockedMoveId
+          });
+          const res = Astral.calculateDamage({
+            attackerSpecies: pSp, defenderSpecies: eSp,
+            attackerLevel: m.level, attackerStats: allyStats[bestAllyIdx].st, defenderStats: rt.enemy.stats,
+            attackerStatus: m.status, move: pick.move, weather: rt.weather
+          });
+          rs.pendingSide = 'player';
+          rs.pendingAllyIdx = bestAllyIdx;
+          rs.pendingTargets = [];
+          rs.pendingMove = pick.move;
+          rs.pendingResults = [res];
+          rs.isBossAoe = false;
+        } else {
+          rs.bossAtb = 0;
+          const bSp = Astral.getSpecies(rt.enemy.speciesId);
+          const doAoe = aliveIdxs.length >= 2 && Math.random() < 0.38;
+          if (doAoe) {
+            const mvId = Math.random() < 0.5 ? 'starlight_nova' : 'dazzling_gleam';
+            const mvDef = (Astral.MOVE_POOL && (Astral.MOVE_POOL[mvId] || Astral.MOVE_POOL.dazzling_gleam)) || Astral.STRUGGLE_MOVE;
+            const mv = Object.assign({ id: mvId }, mvDef);
+            rs.pendingSide = 'enemy';
+            rs.pendingAllyIdx = -1;
+            rs.pendingTargets = aliveIdxs.slice();
+            rs.pendingMove = mv;
+            rs.isBossAoe = true;
+            rs.pendingResults = rs.pendingTargets.map(function (tIdx) {
+              const tm = Astral.state.team[tIdx];
+              return Astral.calculateDamage({
+                attackerSpecies: bSp, defenderSpecies: Astral.getSpecies(tm.speciesId),
+                attackerLevel: 100, attackerStats: rt.enemy.stats, defenderStats: allyStats[tIdx].st,
+                attackerStatus: rt.enemy.status, move: mv, weather: rt.weather
+              });
+            });
+          } else {
+            const tIdx = aliveIdxs[Math.floor(Math.random() * aliveIdxs.length)];
+            const tm = Astral.state.team[tIdx];
+            const dSp = Astral.getSpecies(tm.speciesId);
+            const pick = Astral.pickBestMove({
+              attackerSpecies: bSp, defenderSpecies: dSp,
+              attackerLevel: 100, attackerStats: rt.enemy.stats, defenderStats: allyStats[tIdx].st,
+              attackerStatus: rt.enemy.status, weather: rt.weather, preferredMoveId: null
+            });
+            const res = Astral.calculateDamage({
+              attackerSpecies: bSp, defenderSpecies: dSp,
+              attackerLevel: 100, attackerStats: rt.enemy.stats, defenderStats: allyStats[tIdx].st,
+              attackerStatus: rt.enemy.status, move: pick.move, weather: rt.weather
+            });
+            rs.pendingSide = 'enemy';
+            rs.pendingAllyIdx = -1;
+            rs.pendingTargets = [tIdx];
+            rs.pendingMove = pick.move;
+            rs.isBossAoe = false;
+            rs.pendingResults = [res];
+          }
+        }
+        rt.phase = 'raid_windup';
+        rt.phaseTimer = 0.18;
+      }
+    } else if (rt.phase === 'raid_windup') {
+      rt.phaseTimer -= sDt;
+      if (rt.phaseTimer <= 0) executeRaidStrike();
+    } else if (rt.phase === 'raid_recover') {
+      rt.phaseTimer -= sDt;
+      if (rt.phaseTimer <= 0) {
+        if (!rt.enemy || rt.enemy.hp <= 0) onRaidBossDefeated();
+        else if (!Astral.state.team.some(function (m) { return m && m.hp > 0; })) restartRaidAttempt('全员力竭，已满状态重整', true);
+        else rt.phase = 'raid_atb';
+      }
+    } else if (rt.phase === 'raid_capture') {
+      if (rt.captureState) rt.captureState.progress = Math.min(1, rt.captureState.progress + sDt / 1.35);
+      rt.phaseTimer -= sDt;
+      if (rt.phaseTimer <= 0 && rt.captureState && !rt.captureState.resolved) {
+        rt.captureState.resolved = true;
+        if (rt.captureState.success && rt.enemy) {
+          const attempts = rs.attempts;
+          Astral.tryCaptureAndAdd(9001, 100, rt.enemy.isShiny, false);
+          if (Astral.toast) Astral.toast('✦ 成功捕捉 Lv.100 远神！（共历经 ' + attempts + ' 次挑战）正在返回最新海域', 'ok');
+          Astral.pushLog('成功收服 Lv.100 远神（共挑战 ' + attempts + ' 次），返回最新海域巡航', 'contract');
+          Astral.exitYuanshenRaid(true);
+        } else {
+          restartRaidAttempt('远神挣脱了星穹契约（第 ' + rs.attempts + ' 次）', false);
+        }
+      }
+    }
+  }
+
   function stepSimulation(dt) {
     const rt = Astral.runtime;
     if (!Astral.state.started || !Astral.state.settings.autoVoyage) return;
     const sDt = dt * (rt.speedMult || 1);
+    if (rt.raidMode && rt.raidState) {
+      stepRaidSimulation(sDt);
+      return;
+    }
+
+    // 推进收回/派出角色过渡动画（与主战斗阶段并行平滑运行）
+    if (rt.switchAnim) {
+      rt.switchAnim.progress += dt / 0.56;
+      const hitAt = rt.switchAnim.hasRecall ? 0.48 : 0.24;
+      if (rt.switchAnim.progress >= hitAt && !rt.switchAnim.burstEmitted) {
+        rt.switchAnim.burstEmitted = true;
+        if (Astral.Stage && Astral.Stage.emitSendOutBurst) {
+          Astral.Stage.emitSendOutBurst(rt.switchAnim.side === 'player', rt.switchAnim.nextShiny);
+        }
+      }
+      if (rt.switchAnim.progress >= 1) rt.switchAnim = null;
+    }
 
     if (rt.phase === 'travel') {
       rt.travelProgress += sDt * 0.92;
       if (rt.travelProgress >= 1) {
         rt.travelProgress = 0;
-        triggerNode(rt.currentNode || rt.routeNodes[rt.routeIndex]);
+        triggerExplorationStep();
       }
     } else if (rt.phase === 'center') {
       rt.phaseTimer -= sDt;
-      if (rt.phaseTimer <= 0) advanceToNextNode();
-    } else if (rt.phase === 'mystery') {
-      rt.mysteryState.progress = Math.min(1, rt.mysteryState.progress + sDt / 1.25);
-      if (rt.mysteryState.progress >= 0.45 && !rt.mysteryState.impacted) {
-        rt.mysteryState.impacted = true;
-        Astral.Stage.emitMysteryImpact();
+      if (rt.phaseTimer <= 0) resumeEndlessTravel();
+    } else if (rt.phase === 'treasure' && rt.treasureState) {
+      rt.treasureState.progress = Math.min(1, rt.treasureState.progress + sDt / 1.6);
+      if (rt.treasureState.progress >= 0.46 && !rt.treasureState.opened) {
+        rt.treasureState.opened = true;
+        if (Astral.Stage && Astral.Stage.emitTreasureBurst) Astral.Stage.emitTreasureBurst();
       }
       rt.phaseTimer -= sDt;
-      if (rt.phaseTimer <= 0) advanceToNextNode();
+      if (rt.phaseTimer <= 0) resumeEndlessTravel();
+    } else if (rt.phase === 'zone_shift' && rt.zoneShiftState) {
+      rt.zoneShiftState.progress = Math.min(1, rt.zoneShiftState.progress + sDt / 1.2);
+      rt.phaseTimer -= sDt;
+      if (rt.phaseTimer <= 0) resumeEndlessTravel();
+    } else if (rt.phase === 'wild_appear' && rt.wildAppearState) {
+      const dur = rt.wildAppearState.isShiny ? 1.15 : 0.72;
+      rt.wildAppearState.progress = Math.min(1, rt.wildAppearState.progress + sDt / dur);
+      if (rt.wildAppearState.progress >= 0.36 && !rt.wildAppearState.fxEmitted) {
+        rt.wildAppearState.fxEmitted = true;
+        if (Astral.Stage && Astral.Stage.emitWildAppearFx && rt.enemy) {
+          const sp = Astral.getSpecies(rt.enemy.speciesId);
+          Astral.Stage.emitWildAppearFx(!!rt.enemy.isShiny, sp.types && sp.types[0]);
+        }
+      }
+      rt.phaseTimer -= sDt;
+      if (rt.phaseTimer <= 0) {
+        rt.wildAppearState = null;
+        if (!ensureAliveIndex()) { handleTeamWipeout(); return; }
+        rt.phase = 'atb_charge';
+      }
+    } else if (rt.phase === 'contractor_vs' && rt.vsSplashState) {
+      // VS 亮相过场适当阻尼倍速，确保 3 倍速下仍清晰有张力
+      const vsDt = dt * Math.min(1.5, rt.speedMult || 1);
+      rt.vsSplashState.progress = Math.min(1, rt.vsSplashState.progress + vsDt / rt.vsSplashState.duration);
+      if (Astral.updateVsSplash) Astral.updateVsSplash(rt.vsSplashState.progress);
+      rt.phaseTimer -= vsDt;
+      if (rt.phaseTimer <= 0) {
+        if (Astral.hideVsSplash) Astral.hideVsSplash();
+        rt.vsSplashState = null;
+        if (Astral.state.settings.autoSwitch) autoDeployBestFighter(rt.enemy, true, '智能选人');
+        triggerSwitchAnim('enemy', null, rt.enemy);
+        rt.phase = 'encounter';
+        rt.phaseTimer = 0.58;
+        if (Astral.refreshHud) Astral.refreshHud();
+      }
     } else if (rt.phase === 'boss_intro' || rt.phase === 'encounter') {
       rt.phaseTimer -= sDt;
       if (rt.phaseTimer <= 0) {
@@ -676,11 +1305,12 @@
                   if (sc > safeScore) { safeScore = sc; safeIdx = i; }
                 }
                 if (safeIdx >= 0 && safeScore >= curScore + 28) {
+                  const prev = Astral.state.team[rt.activeIndex];
                   rt.activeIndex = safeIdx;
                   resetAtbState(true, false);
                   const next = Astral.state.team[safeIdx];
-                  if (Astral.Stage && Astral.Stage.emitSendOutBurst) Astral.Stage.emitSendOutBurst(true, next.isShiny);
-                  Astral.pushLog('智能轮换：' + Astral.getSpecies(next.speciesId).name + ' 接替残血队友', 'contract');
+                  triggerSwitchAnim('player', prev && prev.hp > 0 ? prev : null, next);
+                  Astral.pushLog('智能轮换：' + Astral.formatMaidenName(next.speciesId, next.isShiny) + ' 接替残血队友', 'contract');
                   if (Astral.refreshHud) Astral.refreshHud();
                 }
               }
@@ -696,12 +1326,33 @@
         rt.captureState.resolved = true;
         if (rt.captureState.success && rt.enemy) {
           Astral.tryCaptureAndAdd(rt.enemy.speciesId, rt.enemy.level, rt.enemy.isShiny, false);
+          rt.enemy = null;
+          rt.captureState = null;
+          resumeEndlessTravel();
         } else if (rt.enemy) {
-          Astral.pushLog(Astral.getSpecies(rt.enemy.speciesId).name + ' 挣脱了六芒星契约阵', 'warn');
+          Astral.pushLog(Astral.formatMaidenName(rt.enemy.speciesId, rt.enemy.isShiny) + ' 挣脱契约逃走了！', 'warn');
+          rt.captureState = null;
+          rt.escapeState = { progress: 0, burstEmitted: false, dustAcc: 0 };
+          rt.phase = 'capture_escape';
+          rt.phaseTimer = 0.86;
+          if (Astral.refreshHud) Astral.refreshHud();
+        } else {
+          rt.enemy = null;
+          rt.captureState = null;
+          resumeEndlessTravel();
         }
+      }
+    } else if (rt.phase === 'capture_escape' && rt.escapeState) {
+      rt.escapeState.progress = Math.min(1, rt.escapeState.progress + sDt / 0.82);
+      if (!rt.escapeState.burstEmitted && rt.escapeState.progress >= 0.08) {
+        rt.escapeState.burstEmitted = true;
+        if (Astral.Stage && Astral.Stage.emitEscapeBurst) Astral.Stage.emitEscapeBurst();
+      }
+      rt.phaseTimer -= sDt;
+      if (rt.phaseTimer <= 0) {
+        rt.escapeState = null;
         rt.enemy = null;
-        rt.captureState = null;
-        advanceToNextNode();
+        resumeEndlessTravel();
       }
     }
   }

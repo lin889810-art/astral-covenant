@@ -12,7 +12,10 @@
     codexCollapsed: { w02_clockwork: true, w03_skysea: true, w04_cyber: true },
     archiveCollapsed: false,
     forceNextShiny: false,
-    phase: 'travel', // travel | encounter | windup | strike | recover | capture | boss_intro | center | mystery | wipeout
+    raidMode: false,
+    raidState: null,
+    forceRaidCatch: false,
+    phase: 'travel', // travel | encounter | windup | strike | recover | capture | boss_intro | center | mystery | wipeout | raid_intro | raid_atb | raid_windup | raid_recover | raid_capture
     phaseTimer: 0,
     travelProgress: 0,
     speedMult: 1,
@@ -23,9 +26,19 @@
     currentTrainer: null,
     trainerSlots: [],
     trainerIndex: 0,
-    currentNode: null,
-    routeNodes: [],
-    routeIndex: 0,
+    zoneIndex: 0,
+    zoneSteps: 0,
+    isRegionTrial: false,
+    trialRegionId: null,
+    trialWaveIndex: 0,
+    trialWaves: [],
+    treasureState: null,
+    zoneShiftState: null,
+    wildAppearState: null,
+    switchAnim: null,
+    escapeState: null,
+    vsSplashState: null,
+    forceNextEvent: null,
     pendingMove: null,
     pendingAttacker: null,
     pendingResult: null,
@@ -47,11 +60,12 @@
   function createDefaultState() {
     return {
       started: false,
-      contractor: { name: '星海旅人', gender: 'male' },
+      contractor: { name: '星海旅人', gender: 'male', avatarId: '', appearanceId: '', frameId: 'frame_astral_gold' },
       coins: 3000,
       currentChapterId: 'ch1',
       crystals: {},
       clearedChapters: {},
+      regionProgress: {},
       loopQueue: [],
       team: [],
       archive: [],
@@ -105,9 +119,11 @@
       const base = createDefaultState();
       Astral.state = Object.assign(base, data);
       Astral.state.contractor = Object.assign(base.contractor, data.contractor || {});
+      Astral.ensureContractorCosmetics();
       Astral.state.elixirs = Object.assign(base.elixirs, data.elixirs || {});
       Astral.state.sweets = Object.assign(base.sweets, data.sweets || {});
       Astral.state.settings = Object.assign(base.settings, data.settings || {});
+      if (!Astral.state.regionProgress || typeof Astral.state.regionProgress !== 'object') Astral.state.regionProgress = {};
       if (!Astral.state.dorm || !Array.isArray(Astral.state.dorm.slots)) Astral.state.dorm = base.dorm;
       while (Astral.state.dorm.slots.length < 4) Astral.state.dorm.slots.push({ uid: null, steps: 0 });
       Astral.reconcileDormActors();
@@ -152,6 +168,154 @@
   Astral.isChapterUnlocked = function (ch) {
     if (!ch || !ch.unlockReq) return true;
     return !!(Astral.state.crystals[ch.unlockReq] || Astral.state.clearedChapters[ch.unlockReq]);
+  };
+
+  Astral.getCurrentRegion = function () {
+    return Astral.getChapterById(Astral.state.currentChapterId || 'ch1');
+  };
+
+  Astral.getCurrentZone = function () {
+    const reg = Astral.getCurrentRegion();
+    const zones = (reg && reg.zones) || [];
+    if (!zones.length) return null;
+    const idx = Math.max(0, Math.min(zones.length - 1, Astral.runtime.zoneIndex || 0));
+    return zones[idx];
+  };
+
+  Astral.getRegionProgress = function (regionId) {
+    if (!Astral.state.regionProgress || typeof Astral.state.regionProgress !== 'object') {
+      Astral.state.regionProgress = {};
+    }
+    const reg = Astral.getChapterById(regionId);
+    const firstZoneId = (reg && reg.zones && reg.zones[0]) ? reg.zones[0].id : null;
+    if (!Astral.state.regionProgress[regionId]) {
+      Astral.state.regionProgress[regionId] = {
+        steps: 0,
+        discoveredZones: firstZoneId ? [firstZoneId] : [],
+        chestsOpened: 0,
+        bossDefeated: !!(Astral.state.crystals[regionId] || Astral.state.clearedChapters[regionId])
+      };
+    }
+    const p = Astral.state.regionProgress[regionId];
+    if (!Array.isArray(p.discoveredZones)) p.discoveredZones = [];
+    if (firstZoneId && p.discoveredZones.indexOf(firstZoneId) < 0) p.discoveredZones.push(firstZoneId);
+    if (Astral.state.crystals[regionId] || Astral.state.clearedChapters[regionId]) p.bossDefeated = true;
+    return p;
+  };
+
+  Astral.isRegionTrialReady = function (regionId) {
+    const reg = Astral.getChapterById(regionId);
+    if (!reg || !Astral.isChapterUnlocked(reg)) return false;
+    const prog = Astral.getRegionProgress(reg.id);
+    if (prog.bossDefeated) return true;
+    const pre = reg.trialPrereq || { minSteps: 4, minZones: 1 };
+    return (prog.steps || 0) >= (pre.minSteps || 0) && prog.discoveredZones.length >= (pre.minZones || 1);
+  };
+
+  Astral.formatMaidenName = function (speciesOrId, isShiny) {
+    const sp = (typeof speciesOrId === 'object' && speciesOrId) ? speciesOrId : Astral.getSpecies(speciesOrId);
+    return (isShiny ? '★' : '') + (sp ? sp.name : '未知');
+  };
+
+  // ---------------- 契约师装扮（头像 / 形象 / 头像框） ----------------
+  Astral.ensureContractorCosmetics = function () {
+    if (!Astral.state.contractor || typeof Astral.state.contractor !== 'object') {
+      Astral.state.contractor = { name: '星海旅人', gender: 'male' };
+    }
+    const c = Astral.state.contractor;
+    const isFemale = c.gender === 'female';
+    if (!c.avatarId) c.avatarId = isFemale ? 'avatar_player_f' : 'avatar_player_m';
+    if (!c.appearanceId) c.appearanceId = isFemale ? 'app_player_f' : 'app_player_m';
+    if (!c.frameId) c.frameId = 'frame_astral_gold';
+    const hasFrame = (Astral.COSMETIC_FRAMES || []).some(function (f) { return f.id === c.frameId; });
+    if (!hasFrame) c.frameId = 'frame_astral_gold';
+    return c;
+  };
+
+  Astral.syncContractorDefaultByGender = function (gender) {
+    const c = Astral.ensureContractorCosmetics();
+    c.gender = gender === 'female' ? 'female' : 'male';
+    c.avatarId = c.gender === 'female' ? 'avatar_player_f' : 'avatar_player_m';
+    c.appearanceId = c.gender === 'female' ? 'app_player_f' : 'app_player_m';
+  };
+
+  Astral.getPlayerAvatar = function () {
+    const c = Astral.ensureContractorCosmetics();
+    const id = c.avatarId || '';
+    if (id.indexOf('species_') === 0) {
+      const rest = id.slice(8);
+      const isShiny = rest.indexOf('_s') > 0;
+      const spId = parseInt(rest.replace('_s', ''), 10);
+      const sp = Astral.getSpecies(spId);
+      if (sp) {
+        return {
+          id: id,
+          name: Astral.formatMaidenName(sp, isShiny),
+          tag: isShiny ? '闪光' : '编队',
+          img: Astral.getSpriteUrl(spId, isShiny),
+          isSprite: true,
+          isShiny: isShiny
+        };
+      }
+    }
+    const list = Astral.COSMETIC_AVATARS || [];
+    const found = list.find(function (a) { return a.id === id; });
+    return found || list[0] || { id: 'avatar_player_m', name: '星海青年', img: 'art/icons/contractor_player_m.png' };
+  };
+
+  Astral.getPlayerAppearance = function () {
+    const c = Astral.ensureContractorCosmetics();
+    const list = Astral.COSMETIC_APPEARANCES || [];
+    const found = list.find(function (a) { return a.id === c.appearanceId; });
+    return found || list[0] || { id: 'app_player_m', name: '星海青年', img: 'art/icons/contractor_player_m.png', flipForVs: false };
+  };
+
+  Astral.getPlayerFrame = function () {
+    const c = Astral.ensureContractorCosmetics();
+    const list = Astral.COSMETIC_FRAMES || [];
+    const found = list.find(function (f) { return f.id === c.frameId; });
+    return found || list[0] || { id: 'frame_astral_gold', name: '星海鎏金', cls: 'frame-astral-gold' };
+  };
+
+  Astral.setContractorCosmetic = function (kind, id) {
+    const c = Astral.ensureContractorCosmetics();
+    if (kind === 'avatar') {
+      const validPreset = (Astral.COSMETIC_AVATARS || []).some(function (a) { return a.id === id; });
+      const validSpecies = typeof id === 'string' && id.indexOf('species_') === 0;
+      if (!validPreset && !validSpecies) return false;
+      c.avatarId = id;
+    } else if (kind === 'appearance') {
+      const valid = (Astral.COSMETIC_APPEARANCES || []).some(function (a) { return a.id === id; });
+      if (!valid) return false;
+      c.appearanceId = id;
+    } else if (kind === 'frame') {
+      const valid = (Astral.COSMETIC_FRAMES || []).some(function (f) { return f.id === id; });
+      if (!valid) return false;
+      c.frameId = id;
+    } else {
+      return false;
+    }
+    Astral.saveGame();
+    return true;
+  };
+
+  Astral.resetRegionSteps = function (regionId) {
+    const prog = Astral.getRegionProgress(regionId);
+    prog.steps = 0;
+    prog._notifiedReady = false;
+    return prog;
+  };
+
+  Astral.getLatestUnlockedChapterId = function () {
+    const order = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'sp_mirror_sanctum'];
+    let latest = 'ch1';
+    for (let i = 0; i < order.length; i++) {
+      const ch = Astral.getChapterById(order[i]);
+      if (ch && ch.id === order[i] && Astral.isChapterUnlocked(ch)) {
+        latest = ch.id;
+      }
+    }
+    return latest;
   };
 
   Astral.getMaidenStats = function (m) {
@@ -514,11 +678,12 @@
       if (s.steps >= need) {
         s.steps = 0;
         const baseId = fam.length > 0 ? fam[0].id : sp.id;
-        const shiny = Math.random() < (Astral.isBuffActive('macaron') ? 0.06 : 0.02);
+        const baseRate = Astral.CONFIG.SHINY_BASE_RATE || (1 / 2048);
+        const shiny = Math.random() < (baseRate * (Astral.isBuffActive('macaron') ? 2.5 : 1));
         const res = Astral.tryCaptureAndAdd(baseId, 1, shiny, silent);
         hatched += 1;
         if (!silent && Astral.runtime.activeTab === 'dorm') {
-          Astral.spawnDormEmote(i, res.added ? ('唤醒 ' + Astral.getSpecies(baseId).name) : '转为家族经验', '#f4d078');
+          Astral.spawnDormEmote(i, res.added ? ('唤醒 ' + Astral.formatMaidenName(baseId, shiny)) : '转为家族经验', '#f4d078');
         }
       }
     }

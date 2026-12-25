@@ -1,8 +1,19 @@
 // ============================================================================
-// 《星海契约 · ASTRAL COVENANT》万界航标轨道 + W-01 交互式 SVG 群岛星图
+// 《星海契约 · ASTRAL COVENANT》万界航标轨道 + W-01 交互式星图 + 地域生态详情面板
+// 地图结构：世界 (World) → 地域 (Region) → 区域 (Zone)
 // ============================================================================
 (function () {
   const Astral = (window.Astral = window.Astral || {});
+
+  const THEME_BG_URLS = {
+    azure_harbor:   'art/bg/bg_voyage_azure.png',
+    azure_sunset:   'art/bg/bg_voyage_azure.png',
+    sakura_isle:    'art/bg/bg_voyage_sakura.png',
+    iron_storm:     'art/bg/bg_voyage_iron.png',
+    polar_ice:      'art/bg/bg_voyage_polar.png',
+    mirror_sanctum: 'art/bg/bg_voyage_sanctum.png',
+    raid_yuanshen:  'art/bg/bg_raid_yuanshen.png'
+  };
 
   function renderWorldOrbits() {
     const row = document.getElementById('multiverse-orbits');
@@ -24,62 +35,187 @@
     });
   }
 
-  function openChapterModal(ch) {
-    const unlocked = Astral.isChapterUnlocked(ch);
-    const cleared = !!Astral.state.crystals[ch.id] || !!Astral.state.clearedChapters[ch.id];
-    const inLoop = Astral.state.loopQueue.indexOf(ch.id) >= 0;
-    const spawns = {};
-    ch.segments.forEach(function (s) {
-      (s.spawns || []).forEach(function (it) { spawns[it.id] = true; });
-    });
-    const spIds = Object.keys(spawns).map(Number);
+  function renderZoneEcologyHtml(zone) {
+    if (!zone) return '';
+    const spawns = zone.spawns || [];
+    const listHtml = spawns.map(function (it) {
+      const sp = Astral.getSpecies(it.id);
+      const caught = !!Astral.state.pokedex[it.id];
+      const rar = sp.rarity || 1;
+      return '<div class="zone-eco-card rarity-' + rar + (caught ? ' is-caught' : '') + '">' +
+        '<img src="' + Astral.getSpriteUrl(it.id, false) + '" alt="" />' +
+        '<div class="zone-eco-meta">' +
+          '<strong>' + sp.name + (caught ? '<i class="eco-caught">✦</i>' : '') + '</strong>' +
+          '<small>' + (sp.types || []).map(function (tid) { return (Astral.TYPES[tid] && Astral.TYPES[tid].name) || tid; }).join(' / ') + '</small>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="zone-eco-panel">' +
+      '<div class="zone-eco-head">' +
+        '<div><strong>' + zone.name + '</strong><span class="zlp-tier tier-' + (zone.tier || 0) + '">' + (zone.tierLabel || '区域') + '</span></div>' +
+        '<small>等级范围 Lv.' + zone.minLv + '~' + zone.maxLv + '</small>' +
+      '</div>' +
+      '<p class="zone-eco-desc">' + (zone.ecologyDesc || '该区域栖息着独特的魔力少女生态。') + '</p>' +
+      '<div class="zone-eco-grid">' + listHtml + '</div>' +
+    '</div>';
+  }
+
+  function openChapterModal(reg, selectedZoneIdx) {
+    if (!reg) return;
+    const unlocked = Astral.isChapterUnlocked(reg);
+    const prog = Astral.getRegionProgress(reg.id);
+    const cleared = !!prog.bossDefeated;
+    const trialReady = Astral.isRegionTrialReady(reg.id);
+    const isCurrentReg = Astral.state.currentChapterId === reg.id && !Astral.runtime.raidMode;
+    const zones = reg.zones || [];
+    const activeZIdx = (selectedZoneIdx !== undefined)
+      ? Math.max(0, Math.min(zones.length - 1, selectedZoneIdx))
+      : (isCurrentReg ? Math.max(0, Math.min(zones.length - 1, Astral.runtime.zoneIndex || 0)) : 0);
+    const activeZone = zones[activeZIdx];
+    const prereq = reg.trialPrereq || { minSteps: 4, minZones: 1 };
+    const stepOk = (prog.steps || 0) >= (prereq.minSteps || 0);
+    const zoneOk = prog.discoveredZones.length >= (prereq.minZones || 1);
+
+    const modalEl = document.getElementById('modal-chapter');
+    const glass = modalEl ? modalEl.querySelector('.modal-glass') : null;
+    if (glass) {
+      glass.classList.remove('modal-md');
+      glass.classList.add('modal-lg');
+    }
+
+    const bgUrl = THEME_BG_URLS[reg.theme] || THEME_BG_URLS.azure_harbor;
+    const bossInfo = reg.trialBoss || { name: '地域镇灵使', roleLabel: '镇灵使试炼', quote: '', waves: [] };
+    const firstWave = (bossInfo.waves && bossInfo.waves[0]) || { team: [] };
+    const lastWave = (bossInfo.waves && bossInfo.waves[bossInfo.waves.length - 1]) || firstWave;
+    const aceId = lastWave.team && lastWave.team.length ? lastWave.team[lastWave.team.length - 1].id : 13;
+
+    // 3 区域生态选择卡片
+    const zonesStripHtml = zones.map(function (z, idx) {
+      const discovered = prog.discoveredZones.indexOf(z.id) >= 0;
+      const sailingHere = isCurrentReg && (Astral.runtime.zoneIndex || 0) === idx;
+      const stateText = sailingHere ? '巡航中' : (discovered ? '已踏足' : '未踏足');
+      const stateCls = sailingHere ? 'zs-active' : (discovered ? 'zs-seen' : 'zs-lock');
+      return '<button type="button" class="zone-atlas-card' + (idx === activeZIdx ? ' selected' : '') + (discovered ? '' : ' undiscovered') + '" data-select-zone="' + idx + '">' +
+        '<div class="zac-top"><span class="zlp-tier tier-' + (z.tier || 0) + '">' + z.tierLabel + '</span><span class="zac-state ' + stateCls + '">' + stateText + '</span></div>' +
+        '<strong>' + z.name + '</strong>' +
+        '<small>Lv.' + z.minLv + '~' + z.maxLv + ' · ' + (z.spawns ? z.spawns.length : 0) + ' 种生态</small>' +
+      '</button>';
+    }).join('');
+
+    // 试炼阵容头像预览（去重展示核心压阵阵容）
+    const waveLabel = (bossInfo.waves && bossInfo.waves.length > 1) ? ('共 ' + bossInfo.waves.length + ' 轮连战') : ((firstWave.team || []).length + ' 位魔力少女');
+    const previewTeam = (lastWave.team || []).map(function (it) {
+      const sp = Astral.getSpecies(it.id);
+      return '<span class="trial-team-chip"><img src="' + Astral.getSpriteUrl(it.id, false) + '" alt="" /><span>' + sp.name + ' Lv.' + it.lv + '</span></span>';
+    }).join('');
 
     const body = document.getElementById('chapter-body');
     body.innerHTML =
-      '<div class="modal-head">' +
-        '<div style="display:flex;align-items:center;gap:10px;"><img class="px" src="' + ch.crystalIcon + '" style="width:28px;height:28px;" /><h3>' + ch.badgeName + ' · ' + ch.subTitle + '</h3></div>' +
-        '<button class="icon-close" id="btn-close-chapter">✕</button>' +
+      '<div class="region-modal-hero" style="background-image:url(' + bgUrl + ');">' +
+        '<div class="region-hero-scrim"></div>' +
+        '<button class="icon-close region-hero-close" id="btn-close-chapter">✕</button>' +
+        '<div class="region-hero-content">' +
+          '<div class="region-hero-title-row">' +
+            '<img class="region-hero-crystal" src="' + reg.crystalIcon + '" alt="" />' +
+            '<div>' +
+              '<div class="region-hero-eyebrow">W-01 苍蓝星海 · ' + (reg.isDungeon ? '秘境地域' : '主线地域') + '</div>' +
+              '<h3>' + reg.badgeName + ' <small>' + (reg.regionName || reg.subTitle) + '</small></h3>' +
+            '</div>' +
+            '<span class="region-status-badge ' + (cleared ? 'rs-cleared' : (unlocked ? 'rs-open' : 'rs-locked')) + '">' +
+              (cleared ? '已征服' : (unlocked ? '已解锁' : '未解锁')) +
+            '</span>' +
+          '</div>' +
+          '<div class="region-hero-stats">' +
+            '<span>推荐等级 <strong>' + reg.recLv + '</strong></span>' +
+            '<span>已探索 <strong>' + (prog.steps || 0) + '</strong> 步</span>' +
+            '<span>已踏足区域 <strong>' + prog.discoveredZones.length + '/' + zones.length + '</strong></span>' +
+            '<span>开启宝箱 <strong>' + (prog.chestsOpened || 0) + '</strong></span>' +
+          '</div>' +
+        '</div>' +
       '</div>' +
-      '<p class="small-muted">推荐等级：<strong>' + ch.recLv + '</strong> · 航路奖励：<strong>' + ch.rewardMin.toLocaleString() + '~' + ch.rewardMax.toLocaleString() + ' 星币</strong> · 状态：' + (cleared ? '<span class="gold-text">已通关</span>' : (unlocked ? '可启航' : '未解锁')) + '</p>' +
-      (spIds.length ? '<div style="margin:12px 0;"><div class="section-label">本海域可遇少女</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-        spIds.slice(0, 14).map(function (id) {
-          const sp = Astral.getSpecies(id);
-          return '<div style="display:flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:rgba(16,26,56,0.85);border:1px solid rgba(255,255,255,0.12);font-size:11px;">' +
-            '<img class="px" src="' + Astral.getSpriteUrl(id, false) + '" style="width:20px;height:20px;object-fit:contain;" />' +
-            '<span>' + sp.name + '</span></div>';
-        }).join('') +
-      '</div></div>' : '') +
-      '<div class="modal-foot">' +
-        (unlocked ? '<button class="btn-astral btn-glass" id="btn-toggle-loop-ch">' + (inLoop ? '移出循环队列' : '加入循环队列') + '</button>' : '') +
-        (unlocked ? '<button class="btn-astral btn-gold" id="btn-sail-ch">立即启航</button>' : '<button class="btn-astral btn-glass" disabled>需先通关前置海域</button>') +
+
+      '<div class="region-section">' +
+        '<div class="section-label">地域下辖区域生态（点击查看各区域出没魔力少女）</div>' +
+        '<div class="zone-atlas-strip">' + zonesStripHtml + '</div>' +
+        '<div id="region-zone-eco-box">' + renderZoneEcologyHtml(activeZone) + '</div>' +
+      '</div>' +
+
+      '<div class="region-section">' +
+        '<div class="trial-boss-card' + (trialReady ? ' is-ready' : '') + '">' +
+          '<div class="trial-boss-left">' +
+            '<div class="trial-boss-portrait-wrap">' +
+              '<div class="trial-boss-halo"></div>' +
+              '<img class="trial-boss-portrait" src="' + Astral.getSpriteUrl(aceId, false) + '" alt="" />' +
+            '</div>' +
+            '<div class="trial-boss-info">' +
+              '<div class="trial-boss-head">' +
+                '<img class="trial-crest-ico" src="art/icons/ico_trial_boss.png" alt="" />' +
+                '<strong>' + bossInfo.name + '</strong>' +
+                '<span class="trial-role-pill">' + (bossInfo.roleLabel || '镇灵使试炼') + ' · ' + waveLabel + '</span>' +
+              '</div>' +
+              '<p class="trial-boss-quote">「' + (bossInfo.quote || '') + '」</p>' +
+              '<div class="trial-team-row">' + previewTeam + '</div>' +
+              '<div class="trial-reward-line">' +
+                '<img src="art/icons/ico_starcoin.png" alt="" />' +
+                '<span>试炼奖励：' + reg.rewardMin.toLocaleString() + '~' + reg.rewardMax.toLocaleString() + ' 星币' + (reg.isDungeon ? '' : ' + 世界结晶（解锁下一地域）') + '</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="trial-prereq-list">' +
+            '<div class="prereq-title">挑战前置条件</div>' +
+            '<div class="prereq-item ' + ((stepOk || cleared) ? 'ok' : 'todo') + '"><span>' + ((stepOk || cleared) ? '✓' : '○') + ' 地域探索步数</span><strong>' + (prog.steps || 0) + ' / ' + prereq.minSteps + '</strong></div>' +
+            '<div class="prereq-item ' + ((zoneOk || cleared) ? 'ok' : 'todo') + '"><span>' + ((zoneOk || cleared) ? '✓' : '○') + ' 踏足不同区域</span><strong>' + prog.discoveredZones.length + ' / ' + prereq.minZones + '</strong></div>' +
+            '<div class="prereq-item ' + (cleared ? 'ok' : 'todo') + '"><span>' + (cleared ? '✓' : '◆') + ' 镇灵使试炼</span><strong>' + (cleared ? '已击败' : (trialReady ? '已就绪' : '待解锁')) + '</strong></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="modal-foot region-modal-foot">' +
+        (unlocked
+          ? '<button class="btn-astral btn-glass" id="btn-sail-ch">' + (isCurrentReg ? '返回初始区域巡航' : '前往初始区域巡航') + '</button>'
+          : '<button class="btn-astral btn-glass" disabled>需先击败前置地域镇灵使</button>') +
+        (unlocked
+          ? ('<button class="btn-astral ' + (trialReady ? 'btn-gold' : 'btn-glass') + ' region-trial-btn" id="btn-challenge-boss" ' + (trialReady ? '' : 'disabled') + '>' +
+              '<img src="art/icons/ico_trial_boss.png" alt="" />' +
+              (cleared ? '再次挑战镇灵使' : (trialReady ? '挑战镇灵使' : ('需探索满 ' + prereq.minSteps + ' 步并踏足 ' + prereq.minZones + ' 区域'))) +
+            '</button>')
+          : '') +
       '</div>';
 
-    document.getElementById('modal-chapter').classList.remove('hidden');
+    modalEl.classList.remove('hidden');
     document.getElementById('btn-close-chapter').addEventListener('click', function () {
-      document.getElementById('modal-chapter').classList.add('hidden');
+      modalEl.classList.add('hidden');
+    });
+    body.querySelectorAll('[data-select-zone]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const zIdx = parseInt(btn.getAttribute('data-select-zone'), 10);
+        openChapterModal(reg, zIdx);
+      });
     });
     const sailBtn = document.getElementById('btn-sail-ch');
     if (sailBtn) {
       sailBtn.addEventListener('click', function () {
-        document.getElementById('modal-chapter').classList.add('hidden');
+        modalEl.classList.add('hidden');
         Astral.switchTab('voyage');
-        Astral.startChapter(ch.id, false);
-        Astral.pushLog('航线切换至：' + ch.badgeName, 'voyage');
-        if (Astral.toast) Astral.toast('已启航前往 ' + ch.badgeName, 'info');
+        Astral.startChapter(reg.id, false);
+        const initZ = reg.zones && reg.zones[0] ? reg.zones[0].name : '';
+        Astral.pushLog('已抵达 ' + reg.badgeName + ' · ' + initZ + ' 开始巡航', 'voyage');
+        if (Astral.toast) Astral.toast('已前往 ' + reg.badgeName + ' 初始区域', 'info');
       });
     }
-    const loopBtn = document.getElementById('btn-toggle-loop-ch');
-    if (loopBtn) {
-      loopBtn.addEventListener('click', function () {
-        const i = Astral.state.loopQueue.indexOf(ch.id);
-        if (i >= 0) Astral.state.loopQueue.splice(i, 1);
-        else Astral.state.loopQueue.push(ch.id);
-        Astral.saveGame();
-        openChapterModal(ch);
-        Astral.renderStarChart();
+    const bossBtn = document.getElementById('btn-challenge-boss');
+    if (bossBtn && !bossBtn.disabled) {
+      bossBtn.addEventListener('click', function () {
+        modalEl.classList.add('hidden');
+        Astral.challengeRegionBoss(reg.id, false);
       });
     }
   }
+
+  Astral.openRegionDetail = function (regionId) {
+    const reg = Astral.getChapterById(regionId || Astral.state.currentChapterId);
+    openChapterModal(reg);
+  };
 
   Astral.renderStarChart = function () {
     renderWorldOrbits();
@@ -98,7 +234,6 @@
       return;
     }
 
-    // 绘制 SVG 群岛星图（柔和海岛剪影 + 动态流光航线 + 罗盘玫瑰 + 双层星轨脉冲环）
     const chMap = {};
     Astral.CHAPTERS.forEach(function (c) { chMap[c.id] = c; });
 
@@ -121,7 +256,6 @@
       });
     });
 
-    // 背景星海经纬线、岛屿柔光轮廓与星尘点缀
     let gridSvg = '';
     for (let x = 100; x < 1000; x += 150) {
       gridSvg += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="480" stroke="rgba(92,230,255,0.06)" stroke-width="1" />';
@@ -156,23 +290,26 @@
     let nodesSvg = '';
     Astral.CHAPTERS.forEach(function (c) {
       const unlocked = Astral.isChapterUnlocked(c);
-      const cleared = !!Astral.state.crystals[c.id] || !!Astral.state.clearedChapters[c.id];
-      const isCur = Astral.state.currentChapterId === c.id;
-      const inLoop = Astral.state.loopQueue.indexOf(c.id) >= 0;
-      const ringCol = isCur ? '#5ce6ff' : (cleared ? '#f4d078' : (unlocked ? '#8bc9ff' : '#4f5d80'));
+      const prog = Astral.getRegionProgress(c.id);
+      const cleared = !!prog.bossDefeated;
+      const ready = unlocked && !cleared && Astral.isRegionTrialReady(c.id);
+      const isCur = Astral.state.currentChapterId === c.id && !Astral.runtime.raidMode;
+      const ringCol = isCur ? '#5ce6ff' : (ready ? '#ff7c8c' : (cleared ? '#f4d078' : (unlocked ? '#8bc9ff' : '#4f5d80')));
       const fillCol = cleared ? '#362a0f' : (isCur ? '#123866' : (unlocked ? '#102046' : '#0b1228'));
       const r = (c.isCrown || c.isSanctum) ? 28 : 22;
 
       nodesSvg +=
         '<g class="map-node-group" data-open-ch="' + c.id + '">' +
           (isCur ? '<circle class="chart-pulse-ring" cx="' + c.mapX + '" cy="' + c.mapY + '" r="' + (r + 9) + '" fill="none" stroke="#5ce6ff" stroke-width="2" />' : '') +
+          (ready ? '<circle class="chart-pulse-ring" cx="' + c.mapX + '" cy="' + c.mapY + '" r="' + (r + 7) + '" fill="none" stroke="#ff7c8c" stroke-width="2" />' : '') +
           '<circle class="node-halo" cx="' + c.mapX + '" cy="' + c.mapY + '" r="' + (r + 13) + '" fill="' + (isCur ? 'rgba(92,230,255,0.22)' : 'rgba(244,208,120,0.16)') + '" opacity="' + (isCur ? '1' : '0') + '" />' +
-          (inLoop ? '<circle cx="' + c.mapX + '" cy="' + c.mapY + '" r="' + (r + 6) + '" fill="none" stroke="#5ce085" stroke-width="2" stroke-dasharray="4 4" />' : '') +
-          '<circle cx="' + c.mapX + '" cy="' + c.mapY + '" r="' + r + '" fill="' + fillCol + '" stroke="' + ringCol + '" stroke-width="' + (isCur ? 3.5 : 2.2) + '" />' +
+          '<circle cx="' + c.mapX + '" cy="' + c.mapY + '" r="' + r + '" fill="' + fillCol + '" stroke="' + ringCol + '" stroke-width="' + ((isCur || ready) ? 3.5 : 2.2) + '" />' +
           '<image href="' + c.crystalIcon + '" x="' + (c.mapX - 16) + '" y="' + (c.mapY - 16) + '" width="32" height="32" style="image-rendering:pixelated;' + (unlocked ? '' : 'opacity:0.35;filter:grayscale(1);') + '" />' +
-          '<rect x="' + (c.mapX - 46) + '" y="' + (c.mapY + r + 3) + '" width="92" height="30" rx="7" fill="rgba(6,13,34,0.84)" stroke="rgba(160,190,255,0.16)" stroke-width="0.8" />' +
+          (ready ? ('<image href="art/icons/ico_trial_boss.png" x="' + (c.mapX + r - 11) + '" y="' + (c.mapY - r - 6) + '" width="20" height="20" style="image-rendering:pixelated;" />') : '') +
+          (cleared ? ('<circle cx="' + (c.mapX + r - 4) + '" cy="' + (c.mapY - r + 4) + '" r="8" fill="#1b3a28" stroke="#5ce085" stroke-width="1.4" /><text x="' + (c.mapX + r - 4) + '" y="' + (c.mapY - r + 7.5) + '" text-anchor="middle" fill="#8af5aa" font-size="10" font-weight="800">✓</text>') : '') +
+          '<rect x="' + (c.mapX - 48) + '" y="' + (c.mapY + r + 3) + '" width="96" height="30" rx="7" fill="rgba(6,13,34,0.86)" stroke="rgba(160,190,255,0.18)" stroke-width="0.8" />' +
           '<text x="' + c.mapX + '" y="' + (c.mapY + r + 15) + '" text-anchor="middle" fill="' + (unlocked ? '#f4f7ff' : '#7382a6') + '" font-size="11.5" font-weight="700">' + c.badgeName + '</text>' +
-          '<text x="' + c.mapX + '" y="' + (c.mapY + r + 28) + '" text-anchor="middle" fill="' + (isCur ? '#5ce6ff' : '#9db0d6') + '" font-size="9.5">' + c.recLv + (isCur ? ' · 当前' : '') + '</text>' +
+          '<text x="' + c.mapX + '" y="' + (c.mapY + r + 28) + '" text-anchor="middle" fill="' + (ready ? '#ff9aa4' : (isCur ? '#5ce6ff' : '#9db0d6')) + '" font-size="9.5">' + (ready ? '可挑战镇灵使' : (prog.discoveredZones.length + '/' + (c.zones ? c.zones.length : 1) + ' 区域' + (isCur ? ' · 当前' : ''))) + '</text>' +
         '</g>';
     });
 
@@ -189,16 +326,5 @@
         openChapterModal(ch);
       });
     });
-
-    const loopTxt = document.getElementById('loop-queue-text');
-    if (loopTxt) {
-      loopTxt.textContent = Astral.state.loopQueue.length
-        ? ('循环队列：' + Astral.state.loopQueue.map(function (id) { return Astral.getChapterById(id).badgeName; }).join(' → '))
-        : '点击海域节点可加入循环队列';
-    }
-    const chkAdv = document.getElementById('chk-auto-advance');
-    const chkLoop = document.getElementById('chk-auto-loop');
-    if (chkAdv) chkAdv.checked = !!Astral.state.settings.autoAdvance;
-    if (chkLoop) chkLoop.checked = !!Astral.state.settings.autoLoop;
   };
 })();
