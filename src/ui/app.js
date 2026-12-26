@@ -115,15 +115,19 @@
       avatarBtn.title = ((Astral.state.contractor && Astral.state.contractor.name) || '星海旅人') + ' · 点击查看信息卡与装扮';
     }
 
+    const raidCfg = isRaid ? (rt.raidState.config || null) : null;
+    const raidBossSp = (isRaid && rt.enemy) ? Astral.getSpecies(rt.enemy.speciesId) : null;
+    const raidBossName = raidBossSp ? raidBossSp.name : ((raidCfg && raidCfg.name) || '远神');
+    const raidSpaceName = (raidCfg && raidCfg.spaceName) || '星穹神域';
     const ico = document.getElementById('hud-crystal-ico');
-    if (ico) ico.src = isRaid ? 'art/icons/ico_evt_yuanshen_raid.png' : ch.crystalIcon;
+    if (ico) ico.src = isRaid ? ((raidCfg && raidCfg.icon) || 'art/icons/ico_evt_yuanshen_raid.png') : ch.crystalIcon;
     const curWDef = Astral.getWorldDef ? Astral.getWorldDef(ch.worldId || 'w01_azure') : { code: 'W-01', name: '苍蓝星海', id: 'w01_azure' };
     const isIsolatedWorld = !isRaid && Astral.isWorldLinked && !Astral.isWorldLinked(curWDef.id);
     document.getElementById('hud-world-label').textContent = isRaid
-      ? 'EX 异界神域'
+      ? ((raidCfg && raidCfg.worldLabel) || 'EX 异界神域')
       : (curWDef.code + ' ' + curWDef.name + (isIsolatedWorld ? ' · 独立' : ''));
     document.getElementById('hud-zone-label').textContent = isRaid
-      ? '星穹神域 · Lv.100 远神'
+      ? (raidSpaceName + ' · Lv.' + ((raidCfg && raidCfg.bossLv) || 100) + ' ' + raidBossName)
       : (ch.isGauntlet
           ? (ch.badgeName + ' · ' + ((rt.currentTrainer && rt.currentTrainer.stageName) || '冠位殿堂'))
           : (ch.badgeName + ' · ' + (curZone ? curZone.name : ch.subTitle)));
@@ -137,6 +141,12 @@
     if (zPill) zPill.classList.toggle('hidden', isRaid);
     if (rTop) rTop.classList.toggle('hidden', !isRaid);
     if (ticker) ticker.classList.toggle('raid-ticker-compact', isRaid);
+    if (isRaid) {
+      const rIco = document.getElementById('raid-top-ico');
+      const rTitle = document.getElementById('raid-top-title');
+      if (rIco) rIco.src = (raidCfg && raidCfg.icon) || 'art/icons/ico_evt_yuanshen_raid.png';
+      if (rTitle) rTitle.textContent = raidSpaceName + ' · Lv.' + ((raidCfg && raidCfg.bossLv) || 100) + ' ' + raidBossName;
+    }
     if (!isRaid && zPill && ch.isGauntlet) {
       const zIco = document.getElementById('zlp-ico');
       if (zIco) zIco.src = ch.crystalIcon;
@@ -176,20 +186,20 @@
       if (zReg) zReg.textContent = ch.badgeName;
       const zSteps = document.getElementById('zlp-steps');
       if (zSteps) {
-        zSteps.textContent = ch.noCrystal
+        zSteps.textContent = ch.isHorizon
           ? ('已探索 ' + (prog.steps || 0) + ' / ' + ((ch.trialPrereq && ch.trialPrereq.minSteps) || 50) + ' 步')
           : ('已探索 ' + (prog.steps || 0) + ' 步');
       }
       const zReady = document.getElementById('zlp-trial-ready');
       if (zReady) {
-        zReady.textContent = ch.noCrystal ? '可挑战劲敌' : '可挑战镇灵使';
+        zReady.textContent = ch.isHorizon ? '可挑战劲敌' : (ch.isEndgame ? '可挑战守望者' : '可挑战镇灵使');
         zReady.classList.toggle('hidden', !ready);
       }
       zPill.classList.toggle('trial-ready', ready);
     }
     if (isRaid) {
       const att = document.getElementById('raid-attempt-text');
-      if (att) att.textContent = '第 ' + (rt.raidState.attempts || 1) + ' 次讨伐 · 捕捉率 1%';
+      if (att) att.textContent = '第 ' + (rt.raidState.attempts || 1) + ' 次讨伐';
     }
 
     // 速度与自动按钮
@@ -479,7 +489,9 @@
 
     const eEl = document.getElementById('plate-enemy');
     const feEl = document.getElementById('foot-enemy');
-    const bossSp = Astral.CUSTOM_SPRITES[9001];
+    const curBossId = (Astral.runtime.enemy && Astral.runtime.enemy.speciesId) ||
+      (Astral.runtime.raidState && Astral.runtime.raidState.config && Astral.runtime.raidState.config.bossSpeciesId) || 9001;
+    const bossSp = Astral.CUSTOM_SPRITES[curBossId];
     const bSz = Math.round((bossSp ? (bossSp.stageSize || 98) : 92) * ran.boss.scale);
     const bHeadPt = Astral.Stage.projectAnchorToStage(ran.boss.x, ran.boss.footY - bSz - 2);
     const bFootPt = Astral.Stage.projectAnchorToStage(ran.boss.x, ran.boss.footY + 6);
@@ -561,7 +573,7 @@
       positionRaidOverheadPlates(false);
 
       const attEl = document.getElementById('raid-attempt-text');
-      if (attEl) attEl.textContent = '第 ' + (rs.attempts || 1) + ' 次讨伐 · 捕捉率 1%';
+      if (attEl) attEl.textContent = '第 ' + (rs.attempts || 1) + ' 次讨伐';
 
       Astral.getRaidTeam().forEach(function (m, idx) {
         const st = Astral.getMaidenStats(m);
@@ -626,7 +638,8 @@
       const banner = document.getElementById('stage-banner');
       const bTxt = document.getElementById('stage-banner-text');
       if (rt.phase === 'raid_intro') {
-        bTxt.textContent = '星穹神域 · 第 ' + rs.attempts + ' 次讨伐';
+        const introSpace = (rs.config && rs.config.spaceName) || '星穹神域';
+        bTxt.textContent = introSpace + ' · 第 ' + rs.attempts + ' 次讨伐';
         banner.style.borderColor = 'rgba(244, 208, 120, 0.72)';
         banner.classList.remove('hidden');
       } else if (rt.phase === 'raid_windup' || rt.phase === 'raid_recover') {
@@ -636,7 +649,7 @@
         banner.style.borderColor = mvType ? mvType.color : '';
         banner.classList.remove('hidden');
       } else if (rt.phase === 'raid_capture') {
-        bTxt.textContent = '星穹契约展开（1% 捕捉判定）…';
+        bTxt.textContent = '星穹契约展开…';
         banner.style.borderColor = 'rgba(244, 208, 120, 0.85)';
         banner.classList.remove('hidden');
       } else {
@@ -1003,9 +1016,20 @@
     archGrid.classList.toggle('hidden', !!Astral.runtime.archiveCollapsed);
 
     const sortBy = document.getElementById('sel-archive-sort').value || 'lv';
+    const getEffectiveBst = function (m) {
+      const sp = Astral.getSpecies(m.speciesId);
+      const eff = Astral.getEffectiveBaseStats(sp, !!m.isShiny);
+      return eff.baseHp + eff.baseAtk + eff.baseDef + eff.baseSpA + eff.baseSpD + eff.baseSpd;
+    };
     const sorted = Astral.state.archive.slice().sort(function (a, b) {
       if (sortBy === 'id') return a.speciesId - b.speciesId;
       if (sortBy === 'rarity') return Astral.getSpecies(b.speciesId).rarity - Astral.getSpecies(a.speciesId).rarity;
+      if (sortBy === 'bst') {
+        const diff = getEffectiveBst(b) - getEffectiveBst(a);
+        if (diff !== 0) return diff;
+        if (b.level !== a.level) return b.level - a.level;
+        return a.speciesId - b.speciesId;
+      }
       return b.level - a.level;
     });
     archGrid.innerHTML = sorted.length
@@ -1236,7 +1260,7 @@
     const movesOpen = !!Astral.runtime.profileMovesOpen;
     const movesDrawerHtml = movesOpen
       ? ('<div class="prof-moves-drawer" id="prof-moves-drawer">' +
-          '<div class="prof-moves-drawer-head"><span>可习得招式</span><span class="small-muted">点击已学会招式锁定优先施放</span></div>' +
+          '<div class="prof-moves-drawer-head"><span>可习得招式</span><span class="small-muted">点击锁定招式</span></div>' +
           '<div class="prof-moves-grid">' + learnable.map(function (mv) {
             const learned = m.level >= mv.learnLv;
             const locked = m.lockedMoveId === mv.id;
@@ -1720,8 +1744,10 @@
     const specials = [];
     if (speciesId === 1 || speciesId === 4 || speciesId === 7 || speciesId === 10) specials.push('W-01 苍蓝星海 · 初始契约选择');
     if (speciesId === 201 || speciesId === 204 || speciesId === 207) specials.push('W-02 绯月忍都 · 初始契约选择');
-    if (speciesId === 9001) specials.push('活动 · 星穹神域 Lv.100 远神讨伐（唯一获取 · 不在世界出没）');
-    if (speciesId === 9002) specials.push('活动 · 魔女旅伴（唯一获取 · 归属 W-01 苍蓝星海）');
+    if (speciesId === 149) specials.push('奇点 · 镜面圣域（20:00–08:00）');
+    if (speciesId === 150) specials.push('奇点 · 镜面圣域（08:00–20:00）');
+    if (speciesId === 9001) specials.push('活动 · 远神降临');
+    if (speciesId === 9002) specials.push('活动 · 魔女旅伴');
 
     return { zones: zones, maxPct: maxPct, evoFrom: evoFrom, specials: specials };
   }
@@ -2657,7 +2683,8 @@
       } else {
         Astral.MAIN_CRYSTAL_IDS.forEach(function (id) { Astral.state.crystals[id] = true; Astral.state.clearedChapters[id] = true; });
         Astral.state.clearedChapters['ch_horizon'] = true;
-        Astral.toast('已解锁 W-01 全结晶与遥远地平线，并开启 W-02 界门', 'ok');
+        Astral.state.clearedChapters['ch_end_sea'] = true;
+        Astral.toast('已解锁 W-01 全结晶、遥远地平线与终焉之海，并开启 W-02 界门', 'ok');
       }
       Astral.saveGame(); Astral.refreshHud(); if (Astral.runtime.activeTab === 'map') Astral.renderStarChart();
       const mc = document.getElementById('modal-contractor');
@@ -2773,7 +2800,7 @@
       '</div>' +
       '<div class="world-isolation-banner is-isolated" style="margin-bottom:14px;">' +
         '<span class="wib-badge">⚠ 资产暂时隔离</span>' +
-        '<p>苍蓝星海的魔力少女、星币、游戏币与道具已安全封存（星海后宅空位全万界通用）。在绯月忍都你将从 <strong>Lv.5 · 3,000 星币 · 0 游戏币 · LvCap 20</strong> 重新出发；通关 <strong>「绯月冠位通行证」</strong> 后两个世界将永久联通共享！</p>' +
+        '<p>原世界资产已安全封存；通关 <strong>「绯月冠位通行证」</strong> 后双界将永久互通。</p>' +
       '</div>' +
       '<div class="world-starter-grid">' + cardsHtml + '</div>' +
       '<div class="modal-foot" style="justify-content:flex-start;margin-top:14px;">' +
@@ -2861,7 +2888,7 @@
             (hasHd
               ? ('<button type="button" class="hd-ctrl-btn' + (useHd ? ' active' : '') + '" id="btn-hd-mode-hd">高清大图</button>' +
                  '<button type="button" class="hd-ctrl-btn' + (!useHd ? ' active' : '') + '" id="btn-hd-mode-px">像素动态</button>')
-              : '<span class="small-muted">当前角色暂无独立高清大图，已展示放大动态像素</span>') +
+              : '<span class="small-muted">动态像素立绘</span>') +
             (canToggleShiny
               ? ('<button type="button" class="hd-ctrl-btn is-shiny' + (curShiny ? ' active' : '') + '" id="btn-hd-toggle-shiny">★ 星辉闪光</button>')
               : '') +
@@ -2925,14 +2952,19 @@
     modal.classList.remove('hidden');
   };
 
-  // ---------------- Boss 挑战活动：队伍整备界面（仅限已通关/联通世界角色 + 一键推荐） ----------------
-  Astral.openRaidPrepModal = function (eventId) {
+  // ---------------- Boss 挑战活动 / 镜面圣域：队伍整备界面（仅限已通关/联通世界角色 + 一键推荐） ----------------
+  Astral.openRaidPrepModal = function (eventIdOrOpts) {
     const modal = document.getElementById('modal-raid-prep');
     const body = document.getElementById('raid-prep-body');
     if (!modal || !body) return;
-    const bossSpId = 9001;
-    const bossLv = 100;
+    const raidCfg = Astral.getRaidConfig ? Astral.getRaidConfig(eventIdOrOpts) : {
+      raidId: 'yuanshen', bossSpeciesId: 9001, bossLv: 100, name: '远神',
+      title: '星穹神域 · 远神降临', spaceName: '星穹神域'
+    };
+    const bossSpId = raidCfg.bossSpeciesId || raidCfg.speciesId || 9001;
+    const bossLv = raidCfg.bossLv || raidCfg.level || 100;
     const bossSp = Astral.getSpecies(bossSpId);
+    const bossName = (bossSp && bossSp.name) || raidCfg.name || '远神';
     const bEff = Astral.getEffectiveBaseStats(bossSp, false, 0);
     const bossStats = Astral.computeOfficialStats(bEff, bossLv, 1.0);
     const roster = Astral.getClearedWorldsRoster ? Astral.getClearedWorldsRoster() : Astral.getAllOwned();
@@ -2940,6 +2972,20 @@
       .filter(function (w) { return w.id !== 'otherworld' && w.unlocked && Astral.isWorldLinked(w.id); })
       .map(function (w) { return w.code + ' ' + w.name; })
       .join('、') || 'W-01 苍蓝星海';
+
+    // 动态计算弱点与免疫属性
+    const weakList = [];
+    const immuneList = [];
+    if (Astral.TYPE_ORDER && Astral.getTypeEffectiveness) {
+      Astral.TYPE_ORDER.forEach(function (tid) {
+        const eff = Astral.getTypeEffectiveness(tid, bossSp.types || []);
+        const tName = (Astral.TYPES[tid] && Astral.TYPES[tid].name) || tid;
+        if (eff >= 2) weakList.push(eff >= 4 ? (tName + '4×') : tName);
+        else if (eff === 0) immuneList.push(tName);
+      });
+    }
+    const matchupSummary = (weakList.length ? ('弱点：' + weakList.join(' / ')) : '无明显弱点') +
+      (immuneList.length ? (' · 免疫：' + immuneList.join(' / ')) : '');
 
     const evalMap = {};
     const evaluated = roster.map(function (m) {
@@ -3009,35 +3055,36 @@
         ? Math.round(selectedUids.reduce(function (s, id) { return s + ((rosterByUid[id] && rosterByUid[id].level) || 1); }, 0) / selectedUids.length)
         : 0;
       const underLvWarnHtml = (selectedUids.length > 0 && selAvgLv < 85)
-        ? ('<div class="raid-prep-warn">⚠ 当前出战均级 <strong>Lv.' + selAvgLv + '</strong>，远低于 Lv.100 远神，建议突破后期等级上限后再来挑战（仍可自由试战）。</div>')
+        ? ('<div class="raid-prep-warn">⚠ 当前出战均级 <strong>Lv.' + selAvgLv + '</strong>，低于 Lv.' + bossLv + ' ' + bossName + '</div>')
         : '';
 
       body.innerHTML =
         '<div class="raid-prep-hero">' +
           '<img class="raid-prep-boss-img" src="' + Astral.getSpriteUrl(bossSpId, false) + '" alt="" />' +
           '<div class="raid-prep-boss-meta">' +
-            '<div class="rpb-eyebrow">高难挑战 · 队伍整备（不影响当前巡航编队）</div>' +
-            '<h3>星穹神域 · 远神降临 <small>Lv.' + bossLv + '</small></h3>' +
+            '<div class="rpb-eyebrow">' + (raidCfg.raidId === 'mirror_sanctum' ? '主线 Boss · 队伍整备' : '高难挑战 · 队伍整备') + '</div>' +
+            '<h3>' + (raidCfg.title || ('星穹神域 · ' + bossName)) + ' <small>Lv.' + bossLv + '</small></h3>' +
             '<div class="rpb-tags">' +
               typePillsHtml(bossSp.types) +
-              '<span class="rpb-weak">弱点：毒 / 钢 · 免疫：龙</span>' +
+              '<span class="rpb-weak">' + matchupSummary + '</span>' +
+              (raidCfg.slotLabel ? ('<span class="rpb-slot-pill">' + raidCfg.slotLabel + '</span>') : '') +
             '</div>' +
           '</div>' +
           '<button type="button" class="icon-close" id="btn-close-raid-prep">✕</button>' +
         '</div>' +
         '<div class="raid-prep-notice">' +
-          '<span>可用范围：<strong>' + linkedWorldNames + '</strong>（未通关的独立世界角色暂不可上阵；战利品与捕获均归入已联通世界）</span>' +
+          '<span>可用范围：<strong>' + linkedWorldNames + '</strong></span>' +
         '</div>' +
         underLvWarnHtml +
         '<div class="raid-prep-toolbar">' +
-          '<span class="rpt-title">出战阵型（2×3 · 点击槽位下阵）</span>' +
+          '<span class="rpt-title">出战阵容</span>' +
           '<div class="rpt-actions">' +
             '<button type="button" class="btn-astral btn-cyan" id="btn-raid-recommend">✦ 一键推荐</button>' +
             '<button type="button" class="btn-astral btn-glass" id="btn-raid-clear">清空阵容</button>' +
           '</div>' +
         '</div>' +
         '<div class="raid-prep-slots">' + slotsHtml + '</div>' +
-        '<div class="section-label" style="margin:10px 0 6px;">候选角色（共 ' + evaluated.length + ' 位 · 同名同态限 1 位 · 按实战推荐度排序）</div>' +
+        '<div class="section-label" style="margin:10px 0 6px;">候选角色（' + evaluated.length + '）</div>' +
         '<div class="raid-prep-roster">' + rosterHtml + '</div>' +
         '<div class="modal-foot" style="justify-content:space-between;margin-top:12px;">' +
           '<button type="button" class="btn-astral btn-glass" id="btn-raid-cancel">取消</button>' +
@@ -3107,7 +3154,8 @@
       if (confirmBtn && !confirmBtn.disabled) {
         confirmBtn.addEventListener('click', function () {
           modal.classList.add('hidden');
-          Astral.enterYuanshenRaid(selectedUids.slice());
+          if (Astral.enterBossRaid) Astral.enterBossRaid(selectedUids.slice(), raidCfg);
+          else Astral.enterYuanshenRaid(selectedUids.slice(), raidCfg);
         });
       }
     }
@@ -3241,8 +3289,7 @@
           '</div>' +
         '</div>' +
         '<div class="world-crystals-section-title">' +
-          '<h4>已获结晶（按世界分类）</h4>' +
-          '<span class="small-muted">后续新世界开放后将在此自动分栏展示</span>' +
+          '<h4>已获结晶</h4>' +
         '</div>' +
         '<div class="world-crystals-list">' + buildWorldCrystalsHtml() + '</div>';
     } else {
@@ -3254,12 +3301,12 @@
               '<span class="avatar-frame-ornament" aria-hidden="true"></span>' +
             '</div>' +
             '<strong>' + av.name + ' · ' + fr.name + '</strong>' +
-            '<small>左上角 HUD 头像与头像框预览</small>' +
+            '<small>头像与头像框</small>' +
           '</div>' +
           '<div class="wp-card">' +
             '<img class="wp-appearance-img" src="' + app.img + '" alt="" />' +
             '<strong>' + app.name + '</strong>' +
-            '<small>信息卡 & 契约师对决亮相预览</small>' +
+            '<small>契约师形象</small>' +
           '</div>' +
         '</div>';
 

@@ -1780,7 +1780,7 @@
       id: 'ch_horizon', num: '✦', worldId: 'w01_azure', noCrystal: true, isHorizon: true,
       badgeName: '遥远地平线', regionName: '星海终途 · 遥远地平线', subTitle: '终途航道 · 劲敌试炼',
       crystalIcon: 'art/icons/ico_stargate.png', theme: 'azure_sunset',
-      mapX: 838, mapY: 295, links: ['ch9'],
+      mapX: 808, mapY: 252, links: ['ch9'],
       recLv: 'Lv.62-75', rewardMin: 32000, rewardMax: 46000, unlockReq: 'ch8',
       trialPrereq: { minSteps: 50, minZones: 1 },
       zones: [
@@ -1810,7 +1810,7 @@
       id: 'ch9', num: '👑', worldId: 'w01_azure',
       badgeName: '冠位通行证', regionName: '星穹竞技场 · 总司令部', subTitle: '五殿15连战 · 四天王与冠军',
       crystalIcon: 'art/icons/ico_crystal_crown.png', theme: 'mirror_sanctum',
-      mapX: 918, mapY: 200, links: ['sp_mirror_sanctum'], isCrown: true, isGauntlet: true,
+      mapX: 918, mapY: 184, links: ['ch_end_sea'], isCrown: true, isGauntlet: true,
       recLv: 'Lv.70-100', rewardMin: 60000, rewardMax: 90000, unlockReq: 'ch_horizon',
       trialPrereq: { minSteps: 0, minZones: 0 },
       zones: [],
@@ -1824,7 +1824,7 @@
       trialBoss: {
         name: '四天王 & 星穹冠军', roleLabel: '五殿15连战', isContractor: true, gender: 'female',
         portrait: 'art/icons/contractor_rival.png',
-        quote: '每殿须先击败两名侍从契约师（各持4位少女），方可直面四天王与星穹冠军（各持6位少女）！初次击败四天王可提升等级上限并全队恢复。', paletteKey: 'eagle',
+        quote: '跨越五重星穹殿堂，证明你配得上冠位之名！', paletteKey: 'eagle',
         waves: [
           // 第一殿 · 苍穹星翼殿（瑟琳娜 · 飞行系 · 约克城II Lv.75）
           { stageIdx: 0, stageName: '第一殿 · 苍穹星翼殿', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '翼殿侍从 · 艾米莉', quote: '请先通过第一殿的外围星翼防线。', team: [{id:49,lv:67},{id:67,lv:68},{id:70,lv:68},{id:91,lv:69}] },
@@ -1847,6 +1847,36 @@
           { stageIdx: 4, stageName: '最终殿 · 极霜冠位王座', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '冠位首席 · 斯维特兰娜', quote: '去吧，阿纳斯塔西娅陛下已在极霜王座等候多时！', team: [{id:12,lv:91},{id:131,lv:92},{id:133,lv:92},{id:137,lv:93}] },
           { stageIdx: 4, stageName: '最终殿 · 极霜冠位王座', subIdx: 2, roleTag: '星穹冠军', isContractor: true, isMaster: true, isChampion: true, aceId: 148, portrait: 'art/icons/contractor_rival.png', name: '星穹冠军 · 阿纳斯塔西娅', quote: '终于站到我面前了，契约师。以「苏维埃同盟」与星穹冠军之名，全力一战！', team: [{id:137,lv:94},{id:141,lv:95},{id:142,lv:96},{id:146,lv:97},{id:143,lv:98},{id:148,lv:100}] }
         ]
+      }
+    },
+    {
+      id: 'ch_end_sea', num: '∞', worldId: 'w01_azure', noCrystal: true, isEndgame: true,
+      badgeName: '终焉之海', regionName: '星海尽境 · 终焉之海', subTitle: '后冠位海域 · 传奇栖息地',
+      crystalIcon: 'art/icons/ico_stargate.png', theme: 'mirror_sanctum',
+      mapX: 918, mapY: 296, links: ['sp_mirror_sanctum'],
+      recLv: 'Lv.78-96', rewardMin: 48000, rewardMax: 72000, unlockReq: 'ch9',
+      trialPrereq: { minSteps: 8, minZones: 2 },
+      zones: [
+        { id: 'ch_es_z0', name: '终焉外洋 · 记忆残响', tier: 0, tierLabel: '初始区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_sp_ms_z0.jpg', minLv: 78, maxLv: 84, minStepsToAdvance: 5,
+          ecologyDesc: '倒映过往星海航迹的终焉外洋，驻守着高阶终态与传奇共鸣少女。',
+          spawns: [{id:125,weight:16},{id:135,weight:16},{id:137,weight:16},{id:140,weight:17},{id:141,weight:17},{id:142,weight:18}] },
+        { id: 'ch_es_z1', name: '星渊裂隙 · 绯蓝潮汐', tier: 1, tierLabel: '深层区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_sp_ms_z1.jpg', minLv: 84, maxLv: 90, minStepsToAdvance: 6,
+          ecologyDesc: '绯蓝星潮翻涌的深渊裂隙，现身苍蓝星海的顶级传说少女。',
+          spawns: [{id:143,weight:17},{id:144,weight:17},{id:145,weight:17},{id:146,weight:17},{id:147,weight:16},{id:148,weight:16}] },
+        { id: 'ch_es_z2', name: '镜门前渊 · 终幕星礁', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', bg: 'art/bg/zones/bg_sp_ms_z2.jpg', minLv: 90, maxLv: 96, minStepsToAdvance: 7,
+          ecologyDesc: '直面奇点镜门的最后海域，汇聚着苍蓝星海最强大的传说少女们。',
+          spawns: [{id:142,weight:14},{id:143,weight:14},{id:144,weight:14},{id:145,weight:14},{id:146,weight:14},{id:147,weight:15},{id:148,weight:15}] }
+      ],
+      trialBoss: {
+        name: '终焉守望者 · 赛琳', roleLabel: '终焉守望试炼', isContractor: true, gender: 'female',
+        portrait: 'art/icons/contractor_rival.png',
+        quote: '已登临冠位之巅的契约师……跨越终焉之海的最后考验，便能亲手推开「奇点 · 镜面圣域」的法则之门！', paletteKey: 'law',
+        waves: [{
+          name: '终焉守望者 · 赛琳', roleTag: '终焉守望者', isContractor: true, isMaster: true,
+          portrait: 'art/icons/contractor_rival.png',
+          quote: '已登临冠位之巅的契约师……跨越终焉之海的最后考验，便能亲手推开「奇点 · 镜面圣域」的法则之门！',
+          team: [{id:142,lv:92},{id:144,lv:94},{id:145,lv:95},{id:146,lv:96},{id:147,lv:97},{id:148,lv:98}]
+        }]
       }
     },
     // 三大秘境地域
@@ -1900,26 +1930,16 @@
     },
     {
       id: 'sp_mirror_sanctum', num: '◈', worldId: 'w01_azure',
-      badgeName: '奇点 · 镜面圣域', regionName: '法则圣域 · 镜面圣域', subTitle: '法则圣域 · 双法则共鸣',
+      badgeName: '奇点 · 镜面圣域', regionName: '法则圣域 · 镜面圣域', subTitle: '主线Boss挑战 · 昼夜交替',
       crystalIcon: 'art/icons/ico_crystal_crown.png', theme: 'mirror_sanctum',
-      mapX: 918, mapY: 395, links: [], isDungeon: true, isSanctum: true,
-      recLv: 'Lv.78-100', rewardMin: 68000, rewardMax: 110000, unlockReq: 'ch9',
-      trialPrereq: { minSteps: 6, minZones: 2 },
-      zones: [
-        { id: 'sp_ms_z0', name: '镜面外廊 · 记忆残响', tier: 0, tierLabel: '初始区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_sp_ms_z0.jpg', minLv: 78, maxLv: 84, minStepsToAdvance: 4,
-          ecologyDesc: '倒映星海记忆的镜像长廊，驻守高阶终态与传奇共鸣体。',
-          spawns: [{id:125,weight:16},{id:135,weight:16},{id:137,weight:16},{id:140,weight:17},{id:141,weight:17},{id:142,weight:18}] },
-        { id: 'sp_ms_z1', name: '奇点裂隙 · 星辉回廊', tier: 1, tierLabel: '深层区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_sp_ms_z1.jpg', minLv: 84, maxLv: 90, minStepsToAdvance: 5,
-          ecologyDesc: '时空交错的裂隙边缘，现身世界顶级传说少女。',
-          spawns: [{id:143,weight:17},{id:144,weight:17},{id:145,weight:17},{id:146,weight:17},{id:147,weight:16},{id:148,weight:16}] },
-        { id: 'sp_ms_z2', name: '双法则核心镜域', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', bg: 'art/bg/zones/bg_sp_ms_z2.jpg', minLv: 90, maxLv: 96, minStepsToAdvance: 6,
-          ecologyDesc: '万界法则交汇之处，驻守苍蓝星海的顶级传说与法则少女。',
-          spawns: [{id:147,weight:22},{id:148,weight:22},{id:149,weight:28},{id:150,weight:28}] }
-      ],
+      mapX: 918, mapY: 408, links: [], isDungeon: true, isSanctum: true, isSanctumRaid: true,
+      recLv: 'Lv.100 · 全员讨伐', rewardMin: 68000, rewardMax: 110000, unlockReq: 'ch_end_sea',
+      trialPrereq: { minSteps: 0, minZones: 0 },
+      zones: [],
       trialBoss: {
-        name: '法则少女 · 观察者·零 & 空想', roleLabel: '法则终极试炼',
-        quote: '八大结晶已然共鸣，契约师……让我们见证你的万象之道。', paletteKey: 'law',
-        waves: [{ name: '法则少女 · 观察者·零 & 空想', quote: '八大结晶已然共鸣，契约师……让我们见证你的万象之道。', team: [{id:148,lv:94},{id:149,lv:97},{id:150,lv:100}] }]
+        name: '法则少女 · 空想 / 观察者·零', roleLabel: '昼夜全员讨伐',
+        quote: '白昼由「空想」坐镇，永夜由「观察者·零」降临。', paletteKey: 'law',
+        waves: [{ name: '镜面圣域 · 昼夜法则', quote: '白昼由空想坐镇，永夜由观察者·零降临。', team: [{id:150,lv:100},{id:149,lv:100}] }]
       }
     }
   ];
@@ -1929,4 +1949,37 @@
     return Astral.CHAPTERS.find(function (c) { return c.id === chId; }) || Astral.CHAPTERS[0];
   };
   Astral.getRegionById = Astral.getChapterById;
+
+  Astral.getMirrorSanctumBoss = function (dateObj) {
+    const h = (dateObj || new Date()).getHours();
+    const isDay = (h >= 8 && h < 20);
+    if (isDay) {
+      return {
+        raidId: 'mirror_sanctum', sourceRegionId: 'sp_mirror_sanctum',
+        period: 'day', speciesId: 150, bossSpeciesId: 150, level: 100, bossLv: 100, name: '空想',
+        spaceName: '镜面圣域', worldLabel: 'W-01 镜面圣域',
+        title: '镜面圣域 · 白昼法则 · 空想',
+        curtainTitle: '白昼法则 · 空想 Lv.100',
+        curtainEyebrow: 'MAIN RAID · MIRROR SANCTUM (08:00–20:00)',
+        curtainQuote: '白昼法则降临于镜面圣域！哼哼，全员一起上也尽管放马过来吧！',
+        slotLabel: '白昼时段（08:00–20:00）', nextLabel: '20:00 后切换为 观察者·零',
+        otherSpeciesId: 149, otherName: '观察者·零', otherSlotLabel: '永夜时段（20:00–次日08:00）',
+        bgKey: 'mirror_sanctum', icon: 'art/icons/ico_crystal_crown.png',
+        aoeMoves: ['draco_meteor', 'heat_wave']
+      };
+    }
+    return {
+      raidId: 'mirror_sanctum', sourceRegionId: 'sp_mirror_sanctum',
+      period: 'night', speciesId: 149, bossSpeciesId: 149, level: 100, bossLv: 100, name: '观察者·零',
+      spaceName: '镜面圣域', worldLabel: 'W-01 镜面圣域',
+      title: '镜面圣域 · 永夜法则 · 观察者·零',
+      curtainTitle: '永夜法则 · 观察者·零 Lv.100',
+      curtainEyebrow: 'MAIN RAID · MIRROR SANCTUM (20:00–08:00)',
+      curtainQuote: '夜幕笼罩镜面圣域……让我观测你们全员羁绊所能抵达的终末吧。',
+      slotLabel: '永夜时段（20:00–次日08:00）', nextLabel: '08:00 后切换为 空想',
+      otherSpeciesId: 150, otherName: '空想', otherSlotLabel: '白昼时段（08:00–20:00）',
+      bgKey: 'mirror_sanctum', icon: 'art/icons/ico_crystal_crown.png',
+      aoeMoves: ['psystrike', 'surf']
+    };
+  };
 })();

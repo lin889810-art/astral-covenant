@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070c1c" />
   <title>星海契约 · ASTRAL COVENANT</title>
   <link rel="icon" type="image/png" href="art/icons/ico_grimoire.png" />
-  <link rel="stylesheet" href="styles/astral.css?v=20261226v3b" />
+  <link rel="stylesheet" href="styles/astral.css?v=20261226v4c" />
 </head>
 <body>
   <!-- ==================== 开场：星海学院序幕 ==================== -->
@@ -120,10 +120,10 @@
 
       <!-- 挑战空间顶部状态栏（进入远神全员讨伐空间时显示） -->
       <div id="raid-top-bar" class="raid-top-bar hidden">
-        <img class="raid-top-ico" src="art/icons/ico_evt_yuanshen_raid.png" alt="" />
+        <img id="raid-top-ico" class="raid-top-ico" src="art/icons/ico_evt_yuanshen_raid.png" alt="" />
         <div class="raid-top-meta">
-          <strong>星穹神域 · Lv.100 远神</strong>
-          <small id="raid-attempt-text">第 1 次讨伐 · 捕捉率 1%</small>
+          <strong id="raid-top-title">星穹神域 · Lv.100 远神</strong>
+          <small id="raid-attempt-text">第 1 次讨伐</small>
         </div>
         <button id="btn-exit-raid" class="btn-astral btn-glass raid-exit-btn">撤离空间</button>
       </div>
@@ -283,7 +283,6 @@
               <span class="map-legend-item"><i class="lg-dot lg-cur"></i>当前探索地域</span>
               <span class="map-legend-item"><i class="lg-dot lg-ready"></i>镇灵使可挑战</span>
               <span class="map-legend-item"><i class="lg-dot lg-done"></i>已征服</span>
-              <span class="small-muted" style="margin-left:auto;">点击地域节点查看区域生态、探索前置与挑战镇灵使</span>
             </div>
           </div>
 
@@ -292,7 +291,6 @@
             <div class="squad-section">
               <div class="sub-head-row">
                 <h3>出战编队</h3>
-                <span class="small-muted">拖拽卡片可上下阵或调整站位</span>
               </div>
               <div id="squad-grid" class="squad-grid"></div>
             </div>
@@ -305,6 +303,7 @@
                     <option value="lv">按等级</option>
                     <option value="id">按编号</option>
                     <option value="rarity">按星级</option>
+                    <option value="bst">按种族值</option>
                   </select>
                 </div>
               </div>
@@ -337,13 +336,11 @@
           <div id="tab-dorm" class="tab-pane hidden">
             <div class="dorm-canvas-frame" id="dorm-canvas-drop">
               <canvas id="dorm-canvas" width="1280" height="440"></canvas>
-              <div class="dorm-overlay-tip">全万界通用露台 · 漫步共享同家族经验 · 每 25 步唤醒新生结晶</div>
             </div>
             <div id="dorm-slots-grid" class="dorm-slots-grid"></div>
             <div class="dorm-roster-zone" id="dorm-roster-zone">
               <div class="sub-head-row">
                 <h3>可入住少女</h3>
-                <span class="small-muted">拖拽至上方露台或空位摆放，拖回此处请离</span>
               </div>
               <div id="dorm-roster-grid" class="archive-grid"></div>
             </div>
@@ -381,7 +378,7 @@
               <div class="events-hero-copy">
                 <div class="events-eyebrow">ASTRAL EVENTS</div>
                 <h3>星海庆典与限时航线</h3>
-                <p>后续版本将在此持续开放福利签到、限时海域与星辉共鸣庆典活动。</p>
+                <p>星海庆典、高难讨伐与常驻游乐汇集之地。</p>
               </div>
               <img class="px events-hero-ico" src="art/icons/ico_nav_events.png" alt="" />
             </div>
@@ -482,15 +479,15 @@
       <div class="guide-content">
         <div class="guide-block">
           <h4>ATB 行动条与属性克制</h4>
-          <p>速度决定血条下方 ATB 行动条积攒快慢（含防连续压制平衡）。沿用 18 属性第六世代+ 克制矩阵与物理/特殊招式分家。每位镇灵使与四天王皆拥有明确属性倾向（如钢系、飞行系），战前可在地域详情点击「一键克制编队」针对布阵。伤害颜色：白色普通、橙红/赤红克制（×2/×4）、金色暴击、淡蓝灰抵抗、暗灰 0 无效。</p>
+          <p>速度决定血条下方 ATB 行动条积攒快慢（含防连续压制平衡）。沿用 18 属性第六世代+ 克制矩阵与物理/特殊招式分家。每位镇灵使与四天王皆拥有明确属性倾向（如钢系、飞行系），战前可在地域详情查看对方属性倾向针对布阵。伤害颜色：白色普通、橙红/赤红克制（×2/×4）、金色暴击、淡蓝灰抵抗、暗灰 0 无效。</p>
         </div>
         <div class="guide-block">
           <h4>三层星图探索与补给节奏</h4>
           <p>世界分为「世界 → 地域 → 区域」。进入地域后从初始区域无限巡航，有概率发现新区域、开启星海宝箱、遭遇女性契约师或偶遇星光补给泉（基础 1% 概率，血量越低概率越高，两次恢复至少间隔 10 步）。常规全队失能将返回当前地域初始区域并重置步数；在「远神降临」活动中手动撤离则保留原探索进度。</p>
         </div>
         <div class="guide-block">
-          <h4>冠位殿堂与分阶等级上限</h4>
-          <p>收集 8 枚地域结晶期间等级上限依序提升至 Lv.20→60，跨越 50 步「遥远地平线」劲敌试炼后解锁「冠位通行证」（五殿 15 连战：每殿 2 名各持 4 位少女的侍从 + 6 人编队的四天王/冠军）。初次击败每名四天王将突破等级上限（75→82→88→94→100）并全队满状态恢复，最终迎战唯一 Lv.100 压轴的冠军。</p>
+          <h4>冠位殿堂、终焉之海与镜面圣域</h4>
+          <p>收集 8 枚地域结晶后跨越 50 步「遥远地平线」劲敌试炼即可进入「冠位通行证」（五殿 15 连战，首胜四天王提升等级上限 75→82→88→94→100 并满血恢复）。登顶后解锁传奇栖息地「终焉之海」，击败终焉守望者即可在万界星图挑战主线 Boss 圣域「奇点 · 镜面圣域」（早 08:00–20:00「空想」/ 晚 20:00–08:00「观察者·零」，所有全员 Boss 血量 ×6，收服后按常规计算）。</p>
         </div>
         <div class="guide-block">
           <h4>成长、后宅与离线巡航</h4>
@@ -536,16 +533,16 @@
   </div>
 
   <!-- 经典脚本顺序加载（兼容双击 file:// 直接运行） -->
-  <script src="src/core/config.js?v=20261226v3b"></script>
-  <script src="src/data/types_moves.js?v=20261226v3b"></script>
-  <script src="src/data/world_azure.js?v=20261226v3b"></script>
-  <script src="src/data/world_shinobi.js?v=20261226v3b"></script>
-  <script src="src/engine/store.js?v=20261226v3b"></script>
-  <script src="src/engine/move_vfx.js?v=20261226v3b"></script>
-  <script src="src/engine/stage.js?v=20261226v3b"></script>
-  <script src="src/engine/combat.js?v=20261226v3b"></script>
-  <script src="src/ui/starchart.js?v=20261226v3b"></script>
-  <script src="src/ui/arcade.js?v=20261226v3b"></script>
-  <script src="src/ui/app.js?v=20261226v3b"></script>
+  <script src="src/core/config.js?v=20261226v4c"></script>
+  <script src="src/data/types_moves.js?v=20261226v4c"></script>
+  <script src="src/data/world_azure.js?v=20261226v4c"></script>
+  <script src="src/data/world_shinobi.js?v=20261226v4c"></script>
+  <script src="src/engine/store.js?v=20261226v4c"></script>
+  <script src="src/engine/move_vfx.js?v=20261226v4c"></script>
+  <script src="src/engine/stage.js?v=20261226v4c"></script>
+  <script src="src/engine/combat.js?v=20261226v4c"></script>
+  <script src="src/ui/starchart.js?v=20261226v4c"></script>
+  <script src="src/ui/arcade.js?v=20261226v4c"></script>
+  <script src="src/ui/app.js?v=20261226v4c"></script>
 </body>
 </html>

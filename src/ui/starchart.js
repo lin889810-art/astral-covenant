@@ -58,13 +58,13 @@
       const sp = Astral.getSpecies(it.id);
       const caught = !!Astral.state.pokedex[it.id];
       const rar = sp.rarity || 1;
-      return '<div class="zone-eco-card rarity-' + rar + (caught ? ' is-caught' : '') + '">' +
+      return '<button type="button" class="zone-eco-card rarity-' + rar + (caught ? ' is-caught' : '') + '" data-eco-codex-id="' + it.id + '" title="查看「' + sp.name + '」图鉴信息">' +
         '<img src="' + Astral.getSpriteUrl(it.id, false) + '" alt="" />' +
         '<div class="zone-eco-meta">' +
           '<strong>' + sp.name + '</strong>' +
           '<small>' + (sp.types || []).map(function (tid) { return (Astral.TYPES[tid] && Astral.TYPES[tid].name) || tid; }).join(' / ') + '</small>' +
         '</div>' +
-      '</div>';
+      '</button>';
     }).join('');
     return '<div class="zone-eco-panel">' +
       '<div class="zone-eco-head">' +
@@ -105,16 +105,99 @@
     const lastWave = (bossInfo.waves && bossInfo.waves[bossInfo.waves.length - 1]) || firstWave;
     const aceId = lastWave.team && lastWave.team.length ? lastWave.team[lastWave.team.length - 1].id : 13;
     const isGauntlet = !!reg.isGauntlet;
-    const isHorizon = !!reg.noCrystal;
+    const isHorizon = !!reg.isHorizon;
+    const isEndgame = !!reg.isEndgame;
+    const isSanctumRaid = !!reg.isSanctumRaid;
     const wDef = Astral.getWorldDef ? Astral.getWorldDef(reg.worldId || 'w01_azure') : { code: 'W-01', name: '苍蓝星海', id: 'w01_azure' };
     const isShinobi = wDef.id === 'w02_shinobi';
     const bossPortraitUrl = bossInfo.isContractor ? (bossInfo.portrait || 'art/icons/contractor_rival.png') : Astral.getSpriteUrl(aceId, false);
     const waveLabel = (bossInfo.waves && bossInfo.waves.length > 1) ? ('共 ' + bossInfo.waves.length + ' 轮连战') : ((firstWave.team || []).length + ' 位魔力少女');
 
     const body = document.getElementById('chapter-body');
+    if (isSanctumRaid) {
+      const liveBoss = Astral.getMirrorSanctumBoss ? Astral.getMirrorSanctumBoss() : null;
+      const activePeriod = liveBoss ? liveBoss.period : 'day';
+      const activeSpId = liveBoss ? liveBoss.speciesId : 150;
+      const activeName = liveBoss ? liveBoss.name : '空想';
+      const spDay = Astral.getSpecies(150);
+      const spNight = Astral.getSpecies(149);
+      const caughtDay = !!(Astral.state.pokedex && Astral.state.pokedex[150]);
+      const caughtNight = !!(Astral.state.pokedex && Astral.state.pokedex[149]);
+      const renderShiftCard = function (isDayCard, sp, caught) {
+        const isActive = isDayCard ? (activePeriod === 'day') : (activePeriod === 'night');
+        const typesHtml = (sp.types || []).map(function (tid) {
+          const t = Astral.TYPES[tid] || Astral.TYPES.normal;
+          return '<span class="type-pill" style="background:' + t.bg + ';color:' + t.color + '">' + t.name + '</span>';
+        }).join('');
+        return '<div class="sanctum-shift-card ' + (isDayCard ? 'is-day' : 'is-night') + (isActive ? ' is-active' : '') + '">' +
+          '<div class="ssc-top">' +
+            '<span class="ssc-time">' + (isDayCard ? '☀ 早 · 08:00–20:00' : '🌙 晚 · 20:00–次日08:00') + '</span>' +
+            '<span class="ssc-badge' + (isActive ? ' is-live' : '') + '">' + (isActive ? '当前坐镇' : '待轮换') + '</span>' +
+          '</div>' +
+          '<div class="ssc-body">' +
+            '<div class="ssc-portrait">' +
+              '<img src="' + Astral.getSpriteUrl(sp.id, false) + '" alt="' + sp.name + '" />' +
+            '</div>' +
+            '<div class="ssc-meta">' +
+              '<div class="ssc-name-row"><strong>' + sp.name + '</strong><small>No.' + sp.id + ' · Lv.100</small></div>' +
+              '<div class="ssc-types">' + typesHtml + (caught ? '<span class="ssc-caught">✓ 已收录</span>' : '') + '</div>' +
+              '<p class="ssc-desc">' + (isDayCard ? '白昼法则 · 炽烈龙炎与流星雨轰击全场' : '永夜法则 · 超能潮汐与精神击破席卷星域') + '</p>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      };
+
+      body.innerHTML =
+        '<div class="region-modal-hero" style="background-image:url(' + bgUrl + ');">' +
+          '<div class="region-hero-scrim"></div>' +
+          '<button class="icon-close region-hero-close" id="btn-close-chapter">✕</button>' +
+          '<div class="region-hero-content">' +
+            '<div class="region-hero-title-row">' +
+              '<img class="region-hero-crystal" src="' + reg.crystalIcon + '" alt="" />' +
+              '<div>' +
+                '<div class="region-hero-eyebrow">' + wDef.code + ' ' + wDef.name + ' · 主线章节 Boss 讨伐</div>' +
+                '<h3>' + reg.badgeName + ' <small>' + (reg.regionName || reg.subTitle) + '</small></h3>' +
+              '</div>' +
+              '<span class="region-status-badge ' + (cleared ? 'rs-cleared' : (unlocked ? 'rs-open' : 'rs-locked')) + '">' +
+                (cleared ? '已征服' : (unlocked ? '可挑战' : '未解锁')) +
+              '</span>' +
+            '</div>' +
+            '<div class="region-hero-stats">' +
+              '<span>当前坐镇 <strong>' + activeName + ' Lv.100</strong></span>' +
+              '<span>昼夜交替 <strong>早/晚 8:00</strong></span>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="region-section">' +
+          '<div class="section-label">昼夜法则轮换</div>' +
+          '<div class="sanctum-shift-grid">' +
+            renderShiftCard(true, spDay, caughtDay) +
+            renderShiftCard(false, spNight, caughtNight) +
+          '</div>' +
+        '</div>' +
+        '<div class="modal-foot region-modal-foot">' +
+          (unlocked
+            ? '<button class="btn-astral btn-gold region-trial-btn" id="btn-enter-sanctum-raid"><img src="art/icons/ico_trial_boss.png" alt="" />队伍整备 · 挑战 ' + activeName + ' Lv.100</button>'
+            : '<button class="btn-astral btn-glass" disabled>需先击败「终焉之海」终焉守望者</button>') +
+        '</div>';
+
+      modalEl.classList.remove('hidden');
+      document.getElementById('btn-close-chapter').addEventListener('click', function () {
+        modalEl.classList.add('hidden');
+      });
+      const enterBtn = document.getElementById('btn-enter-sanctum-raid');
+      if (enterBtn && !enterBtn.disabled) {
+        enterBtn.addEventListener('click', function () {
+          modalEl.classList.add('hidden');
+          if (Astral.openRaidPrepModal) Astral.openRaidPrepModal('sp_mirror_sanctum');
+          else if (Astral.enterBossRaid) Astral.enterBossRaid(null, Astral.getMirrorSanctumBoss ? Astral.getMirrorSanctumBoss() : null);
+        });
+      }
+      return;
+    }
     if (isGauntlet) {
       const halls = reg.gauntletHalls || [];
-      const sanctumName = isShinobi ? '绯月真源 · 深渊圣域' : '奇点 · 镜面圣域';
+      const sanctumName = isShinobi ? '绯月真源 · 深渊圣域' : '终焉之海';
       const horizonName = isShinobi ? '断界长廊' : '遥远地平线';
       const rewardLineText = isShinobi
         ? ('登顶奖励：' + reg.rewardMin.toLocaleString() + '~' + reg.rewardMax.toLocaleString() + ' 星币 + 冠位结晶（永久联通双界资产，并解锁「' + sanctumName + '」）')
@@ -124,11 +207,11 @@
         const eDefeated = h.stageIdx < 4 && Astral.isEliteStageDefeated && Astral.isEliteStageDefeated(wDef.id, h.stageIdx);
         const capTagText = h.unlockCap
           ? (eDefeated ? ('✓ 已解锁 Lv.' + h.unlockCap) : ('首胜上限 → Lv.' + h.unlockCap))
-          : '唯一 Lv.100 压轴';
+          : 'Lv.100 压轴';
         return '<div class="gauntlet-hall-card' + (h.stageIdx === 4 ? ' is-champion' : '') + '">' +
           '<div class="gh-head">' +
             '<span class="gh-role">' + h.roleTag + '</span>' +
-            (h.healAfter ? '<span class="gh-heal-tag">战后全队恢复</span>' : '<span class="gh-heal-tag is-final">终极冠位战</span>') +
+            (h.healAfter ? '' : '<span class="gh-heal-tag is-final">终极冠位战</span>') +
           '</div>' +
           '<div class="gh-title">' + h.hallName + '</div>' +
           '<div class="gh-master"><strong>' + h.masterName + '</strong></div>' +
@@ -138,7 +221,7 @@
           '</div>' +
           '<div class="gh-ace">' +
             '<img src="' + Astral.getSpriteUrl(h.aceId, false) + '" alt="" />' +
-            '<div><span>王牌少女 · <b>' + (h.aceName || (aceSp && aceSp.name) || '') + '</b></span><small>' + h.retainerCount + ' 名侍从（各4位）→ ' + h.roleTag + '（6位 · 最高Lv.' + (h.aceLv || 100) + '）</small></div>' +
+            '<div><span>王牌少女 · <b>' + (h.aceName || (aceSp && aceSp.name) || '') + '</b></span><small>最高 Lv.' + (h.aceLv || 100) + '</small></div>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -168,14 +251,12 @@
             '</div>' +
             '<div class="region-hero-stats">' +
               '<span>推荐等级 <strong>' + reg.recLv + '</strong></span>' +
-              '<span>赛制 <strong>五殿15连战</strong></span>' +
-              '<span>休整 <strong>每击败四天王全队恢复</strong></span>' +
-              '<span>生态 <strong>无野生出没</strong></span>' +
+              '<span>赛制 <strong>五殿连战</strong></span>' +
             '</div>' +
           '</div>' +
         '</div>' +
         '<div class="region-section">' +
-          '<div class="section-label">冠位殿堂赛程（全员女性契约师 · 击败每殿 2 名侍从后直面四天王 / 冠军）</div>' +
+          '<div class="section-label">冠位殿堂赛程</div>' +
           '<div class="gauntlet-halls-grid">' + hallsHtml + '</div>' +
         '</div>' +
         '<div class="region-section">' +
@@ -198,18 +279,9 @@
                 '</div>' +
               '</div>' +
             '</div>' +
-            '<div class="trial-prereq-list">' +
-              '<div class="prereq-title">殿堂规则说明</div>' +
-              '<div class="prereq-item ok"><span>◆ 无随机巡航</span><strong>直接连战</strong></div>' +
-              '<div class="prereq-item ok"><span>▲ 首胜天王</span><strong>提升等级上限</strong></div>' +
-              '<div class="prereq-item ok"><span>✓ 战后休整</span><strong>击败天王满血</strong></div>' +
-            '</div>' +
           '</div>' +
         '</div>' +
         '<div class="modal-foot region-modal-foot">' +
-          (unlocked
-            ? '<button class="btn-astral btn-cyan" id="btn-trial-auto-squad">⚡ 一键克制编队</button>'
-            : '') +
           (unlocked
             ? '<button class="btn-astral btn-gold region-trial-btn" id="btn-challenge-boss"><img src="art/icons/ico_trial_boss.png" alt="" />' + (cleared ? '再次进入冠位殿堂 · 15连战' : '进入冠位殿堂 · 开始连战') + '</button>'
             : '<button class="btn-astral btn-glass" disabled>需先在「' + horizonName + '」击败劲敌契约师</button>') +
@@ -219,14 +291,6 @@
       document.getElementById('btn-close-chapter').addEventListener('click', function () {
         modalEl.classList.add('hidden');
       });
-      const autoSqBtn = document.getElementById('btn-trial-auto-squad');
-      if (autoSqBtn) {
-        autoSqBtn.addEventListener('click', function () {
-          if (!Astral.recommendBestTrialSquad) return;
-          const res = Astral.recommendBestTrialSquad(reg.id);
-          if (Astral.toast) Astral.toast(res.ok ? ('⚡ 已智能配置 ' + res.count + ' 人应战阵容（核心：' + res.names + '）') : (res.msg || '编队失败'), res.ok ? 'ok' : 'warn');
-        });
-      }
       const bossBtn = document.getElementById('btn-challenge-boss');
       if (bossBtn && !bossBtn.disabled) {
         bossBtn.addEventListener('click', function () {
@@ -259,13 +323,19 @@
     const crownName = isShinobi ? '绯月冠位通行证' : '冠位通行证';
     const eyebrowText = isHorizon
       ? (wDef.code + ' ' + wDef.name + ' · 终途地域（无镇灵使）')
-      : (wDef.code + ' ' + wDef.name + ' · ' + (reg.isDungeon ? '秘境地域' : '主线地域'));
+      : (isEndgame
+          ? (wDef.code + ' ' + wDef.name + ' · 后冠位终焉海域')
+          : (wDef.code + ' ' + wDef.name + ' · ' + (reg.isDungeon ? '秘境地域' : '主线地域')));
     const rewardText = isHorizon
       ? ('试炼奖励：' + reg.rewardMin.toLocaleString() + '~' + reg.rewardMax.toLocaleString() + ' 星币 + 解锁「' + crownName + '」地域')
-      : ('试炼奖励：' + reg.rewardMin.toLocaleString() + '~' + reg.rewardMax.toLocaleString() + ' 星币' + (reg.isDungeon ? '' : ' + 世界结晶（解锁下一地域）'));
+      : (isEndgame
+          ? ('试炼奖励：' + reg.rewardMin.toLocaleString() + '~' + reg.rewardMax.toLocaleString() + ' 星币 + 解锁「奇点 · 镜面圣域」主线 Boss 挑战')
+          : ('试炼奖励：' + reg.rewardMin.toLocaleString() + '~' + reg.rewardMax.toLocaleString() + ' 星币' + (reg.isDungeon ? '' : ' + 世界结晶（解锁下一地域）')));
     const bossActionLabel = isHorizon
       ? (cleared ? '再次挑战劲敌契约师' : (trialReady ? '挑战劲敌契约师' : ('需探索满 ' + prereq.minSteps + ' 步')))
-      : (cleared ? '再次挑战镇灵使' : (trialReady ? '挑战镇灵使' : ('需探索满 ' + prereq.minSteps + ' 步并踏足 ' + prereq.minZones + ' 区域')));
+      : (isEndgame
+          ? (cleared ? '再次挑战终焉守望者' : (trialReady ? '挑战终焉守望者' : ('需探索满 ' + prereq.minSteps + ' 步并踏足 ' + prereq.minZones + ' 区域')))
+          : (cleared ? '再次挑战镇灵使' : (trialReady ? '挑战镇灵使' : ('需探索满 ' + prereq.minSteps + ' 步并踏足 ' + prereq.minZones + ' 区域'))));
 
     let counterLabel = '';
     if (bossInfo.typeTheme && Astral.TYPE_ORDER && Astral.getTypeEffectiveness) {
@@ -300,7 +370,7 @@
       '</div>' +
 
       '<div class="region-section">' +
-        '<div class="section-label">地域下辖区域生态（点击查看各区域出没魔力少女）</div>' +
+        '<div class="section-label">区域生态</div>' +
         '<div class="zone-atlas-strip">' + zonesStripHtml + '</div>' +
         '<div id="region-zone-eco-box">' + renderZoneEcologyHtml(activeZone) + '</div>' +
       '</div>' +
@@ -332,7 +402,7 @@
             '<div class="prereq-title">挑战前置条件</div>' +
             '<div class="prereq-item ' + ((stepOk || cleared) ? 'ok' : 'todo') + '"><span>' + ((stepOk || cleared) ? '✓' : '○') + ' 地域探索步数</span><strong>' + (prog.steps || 0) + ' / ' + prereq.minSteps + '</strong></div>' +
             (isHorizon ? '' : ('<div class="prereq-item ' + ((zoneOk || cleared) ? 'ok' : 'todo') + '"><span>' + ((zoneOk || cleared) ? '✓' : '○') + ' 踏足不同区域</span><strong>' + prog.discoveredZones.length + ' / ' + prereq.minZones + '</strong></div>')) +
-            '<div class="prereq-item ' + (cleared ? 'ok' : 'todo') + '"><span>' + (cleared ? '✓' : '◆') + ' ' + (isHorizon ? '劲敌试炼' : '镇灵使试炼') + '</span><strong>' + (cleared ? '已击败' : (trialReady ? '已就绪' : '待解锁')) + '</strong></div>' +
+            '<div class="prereq-item ' + (cleared ? 'ok' : 'todo') + '"><span>' + (cleared ? '✓' : '◆') + ' ' + (isHorizon ? '劲敌试炼' : (isEndgame ? '终焉守望试炼' : '镇灵使试炼')) + '</span><strong>' + (cleared ? '已击败' : (trialReady ? '已就绪' : '待解锁')) + '</strong></div>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -341,9 +411,6 @@
         (unlocked
           ? '<button class="btn-astral btn-glass" id="btn-sail-ch">' + (isCurrentReg ? '返回初始区域巡航' : '前往初始区域巡航') + '</button>'
           : '<button class="btn-astral btn-glass" disabled>需先击败前置地域镇灵使</button>') +
-        (unlocked
-          ? '<button class="btn-astral btn-cyan" id="btn-trial-auto-squad">⚡ 一键克制编队</button>'
-          : '') +
         (unlocked
           ? ('<button class="btn-astral ' + (trialReady ? 'btn-gold' : 'btn-glass') + ' region-trial-btn" id="btn-challenge-boss" ' + (trialReady ? '' : 'disabled') + '>' +
               '<img src="art/icons/ico_trial_boss.png" alt="" />' +
@@ -356,14 +423,12 @@
     document.getElementById('btn-close-chapter').addEventListener('click', function () {
       modalEl.classList.add('hidden');
     });
-    const autoSqBtn = document.getElementById('btn-trial-auto-squad');
-    if (autoSqBtn) {
-      autoSqBtn.addEventListener('click', function () {
-        if (!Astral.recommendBestTrialSquad) return;
-        const res = Astral.recommendBestTrialSquad(reg.id);
-        if (Astral.toast) Astral.toast(res.ok ? ('⚡ 已智能配置 ' + res.count + ' 人克制阵容（核心：' + res.names + '）') : (res.msg || '编队失败'), res.ok ? 'ok' : 'warn');
+    body.querySelectorAll('[data-eco-codex-id]').forEach(function (card) {
+      card.addEventListener('click', function () {
+        const sid = parseInt(card.getAttribute('data-eco-codex-id'), 10);
+        if (sid && Astral.openCodexDetail) Astral.openCodexDetail(sid, false);
       });
-    }
+    });
     body.querySelectorAll('[data-select-zone]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const zIdx = parseInt(btn.getAttribute('data-select-zone'), 10);
@@ -437,8 +502,8 @@
       ? ('<div class="world-isolation-banner ' + (isLinked ? 'is-linked' : 'is-isolated') + '">' +
           '<span class="wib-badge">' + (isLinked ? '✦ 双界已联通' : '⚠ 独立开荒中') + '</span>' +
           '<p>' + (isLinked
-            ? '已通关「绯月冠位通行证」，W-01 苍蓝星海与 W-02 绯月忍都的魔力少女、星币、游戏币与道具已永久共享（星海后宅空位全万界通用），点击任意地域即可往返。'
-            : '进入后暂不共享苍蓝星海的魔力少女、星币、游戏币与道具（星海后宅空位全万界通用；首次进入可选择绯月初始契约少女）。通关「绯月冠位通行证」后将永久联通双界！') + '</p>' +
+            ? '双界已互通，点击任意地域即可往返。'
+            : '独立开荒世界，通关「绯月冠位通行证」后双界互通。') + '</p>' +
         '</div>')
       : '';
 
@@ -475,11 +540,14 @@
         (ready ? ' is-ready' : '') +
         (cleared ? ' is-cleared' : '') +
         (!unlocked ? ' is-locked' : '');
-      const progLabel = c.isGauntlet
-        ? '五殿15连战'
-        : (c.noCrystal
-            ? ((prog.steps || 0) + '/' + ((c.trialPrereq && c.trialPrereq.minSteps) || 50) + ' 步')
-            : (prog.discoveredZones.length + '/' + (c.zones ? c.zones.length : 1) + ' 区域'));
+      const liveSanctum = c.isSanctumRaid && Astral.getMirrorSanctumBoss ? Astral.getMirrorSanctumBoss() : null;
+      const progLabel = c.isSanctumRaid
+        ? ((liveSanctum && liveSanctum.period === 'day' ? '白昼 · ' : '永夜 · ') + (liveSanctum ? liveSanctum.name : '昼夜双 Boss'))
+        : (c.isGauntlet
+            ? '五殿15连战'
+            : (c.isHorizon
+                ? ((prog.steps || 0) + '/' + ((c.trialPrereq && c.trialPrereq.minSteps) || 50) + ' 步')
+                : (prog.discoveredZones.length + '/' + (c.zones ? c.zones.length : 1) + ' 区域')));
       const themeChip = (c.trialBoss && c.trialBoss.typeThemeLabel)
         ? ('<span class="mrc-chip is-theme">倾向 · ' + c.trialBoss.typeThemeLabel + '</span>')
         : '';
@@ -629,13 +697,18 @@
           '<rect x="' + (c.mapX - 52) + '" y="' + (c.mapY + r + 3) + '" width="104" height="30" rx="7" fill="rgba(6,13,34,0.88)" stroke="rgba(160,190,255,0.18)" stroke-width="0.8" />' +
           '<text x="' + c.mapX + '" y="' + (c.mapY + r + 15) + '" text-anchor="middle" fill="' + (unlocked ? '#f4f7ff' : '#7382a6') + '" font-size="11" font-weight="700">' + c.badgeName + '</text>' +
           '<text x="' + c.mapX + '" y="' + (c.mapY + r + 28) + '" text-anchor="middle" fill="' + (ready ? '#ff9aa4' : (isCur ? (isShinobi ? '#ff8db8' : '#5ce6ff') : '#9db0d6')) + '" font-size="9.5">' +
-            (c.isGauntlet
-              ? (cleared ? '已登顶 · 连战' : '五殿15连战')
-              : (ready
-                  ? (c.noCrystal ? '可挑战劲敌' : '可挑战镇灵使')
-                  : (c.noCrystal
-                      ? ((prog.steps || 0) + '/' + ((c.trialPrereq && c.trialPrereq.minSteps) || 50) + ' 步' + (isCur ? ' · 当前' : ''))
-                      : (prog.discoveredZones.length + '/' + (c.zones ? c.zones.length : 1) + ' 区域' + (isCur ? ' · 当前' : ''))))) +
+            (c.isSanctumRaid
+              ? (function () {
+                  const lb = Astral.getMirrorSanctumBoss ? Astral.getMirrorSanctumBoss() : null;
+                  return lb ? ((lb.period === 'day' ? '☀ ' : '🌙 ') + lb.name) : '昼夜全员讨伐';
+                })()
+              : (c.isGauntlet
+                  ? (cleared ? '已登顶 · 连战' : '五殿15连战')
+                  : (ready
+                      ? (c.isHorizon ? '可挑战劲敌' : (c.isEndgame ? '可挑战守望者' : '可挑战镇灵使'))
+                      : (c.isHorizon
+                          ? ((prog.steps || 0) + '/' + ((c.trialPrereq && c.trialPrereq.minSteps) || 50) + ' 步' + (isCur ? ' · 当前' : ''))
+                          : (prog.discoveredZones.length + '/' + (c.zones ? c.zones.length : 1) + ' 区域' + (isCur ? ' · 当前' : '')))))) +
           '</text>' +
         '</g>';
     });
@@ -653,7 +726,7 @@
       topbarHtml +
       mobileListHtml +
       '<div class="archipelago-chart-wrap">' +
-        '<div class="archipelago-pan-hint">← 左右滑动浏览全景海图 · 点击节点查看详情 →</div>' +
+        '<div class="archipelago-pan-hint">← 左右滑动浏览海图 →</div>' +
         '<div class="archipelago-scroll-wrap" id="archipelago-scroll-wrap">' +
           '<svg class="archipelago-svg' + (isShinobi ? ' theme-crimson' : '') + '" viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg">' +
             defsSvg +

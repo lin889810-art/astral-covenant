@@ -555,9 +555,11 @@
       const pre = reg.trialPrereq || { minSteps: 4 };
       Astral.pushLog('前置达成！可在万界星图中挑战「' + reg.trialBoss.name + '」', 'boss');
       if (Astral.toast) {
-        Astral.toast(reg.noCrystal
+        Astral.toast(reg.isHorizon
           ? ('✦ 「' + reg.badgeName + '」探索满 ' + pre.minSteps + ' 步，劲敌契约师现已可挑战！')
-          : ('✦ 「' + reg.badgeName + '」镇灵使现已可挑战！'), 'ok');
+          : (reg.isEndgame
+              ? ('✦ 「' + reg.badgeName + '」终焉守望者已现身，可前往万界星图发起挑战！')
+              : ('✦ 「' + reg.badgeName + '」镇灵使现已可挑战！')), 'ok');
       }
     }
 
@@ -715,7 +717,7 @@
     let unlockMsg = '';
     if (firstClear) {
       const nextReg = Astral.CHAPTERS.find(function (c) { return c.unlockReq === reg.id && !c.isDungeon && (c.worldId || 'w01_azure') === (reg.worldId || 'w01_azure'); }) ||
-        (reg.id === 'ch9' ? Astral.getChapterById('sp_mirror_sanctum') : null) ||
+        (reg.id === 'ch_end_sea' ? Astral.getChapterById('sp_mirror_sanctum') : null) ||
         (reg.id === 'w2_ch9' ? Astral.getChapterById('w2_sp_abyss') : null);
       if (nextReg) unlockMsg = '，已解锁「' + nextReg.badgeName + '」';
     }
@@ -777,7 +779,11 @@
     if (reg && Astral.resetRegionSteps) Astral.resetRegionSteps(reg.id);
     const initZone = reg && reg.zones && reg.zones[0] ? reg.zones[0].name : '初始区域';
     Astral.pushLog((wasTrial ? '试炼失利，' : '队伍全员失去战斗能力，') + '已返回「' + initZone + '」满状态重整，本地域探索步数已清空', 'warn');
-    if (wasTrial && Astral.toast) Astral.toast(reg && reg.noCrystal ? '劲敌试炼失利，已返回初始区域休整' : '镇灵使试炼失利，已返回初始区域休整', 'warn');
+    if (wasTrial && Astral.toast) {
+      Astral.toast(reg && reg.isHorizon
+        ? '劲敌试炼失利，已返回初始区域休整'
+        : (reg && reg.isEndgame ? '终焉守望试炼失利，已返回初始区域休整' : '镇灵使试炼失利，已返回初始区域休整'), 'warn');
+    }
     rt.travelProgress = 0;
     Astral.saveGame();
     if (Astral.refreshHud) Astral.refreshHud();
@@ -1159,17 +1165,49 @@
     document.getElementById('modal-offline').classList.remove('hidden');
   };
 
-  function spawnRaidYuanshen() {
+  const YUANSHEN_RAID_CFG = {
+    raidId: 'yuanshen', sourceRegionId: null,
+    speciesId: 9001, bossSpeciesId: 9001, level: 100, bossLv: 100, name: '远神',
+    spaceName: '星穹神域', worldLabel: 'EX 异界神域',
+    title: '星穹神域 · 远神降临',
+    curtainTitle: '异界古神 · 远神 Lv.100',
+    curtainQuote: '跨越万界星穹而来的旅人啊，让我见证你们全员的羁绊吧。',
+    curtainEyebrow: 'EX-RAID · CELESTIAL SANCTUM',
+    bgKey: 'raid_yuanshen', icon: 'art/icons/ico_evt_yuanshen_raid.png',
+    aoeMoves: ['starlight_nova', 'dazzling_gleam']
+  };
+
+  Astral.getRaidConfig = function (eventOrOpts) {
+    if (eventOrOpts === 'sp_mirror_sanctum' || (eventOrOpts && eventOrOpts.raidId === 'mirror_sanctum')) {
+      return Astral.getMirrorSanctumBoss ? Astral.getMirrorSanctumBoss() : YUANSHEN_RAID_CFG;
+    }
+    if (eventOrOpts && typeof eventOrOpts === 'object' && eventOrOpts.bossSpeciesId) {
+      return eventOrOpts;
+    }
+    return YUANSHEN_RAID_CFG;
+  };
+
+  function resolveLiveRaidConfig(cfg) {
+    if (cfg && cfg.raidId === 'mirror_sanctum' && Astral.getMirrorSanctumBoss) {
+      return Astral.getMirrorSanctumBoss();
+    }
+    return cfg || YUANSHEN_RAID_CFG;
+  }
+
+  function spawnRaidBoss(cfg) {
+    const liveCfg = resolveLiveRaidConfig(cfg);
+    const bid = (liveCfg && (liveCfg.bossSpeciesId || liveCfg.speciesId)) || 9001;
+    const blv = (liveCfg && (liveCfg.bossLv || liveCfg.level)) || 100;
     const baseRate = (Astral.CONFIG && Astral.CONFIG.SHINY_BASE_RATE) || (1 / 2048);
     const shinyRate = Astral.isBuffActive('macaron') ? (baseRate * 2.5) : baseRate;
     const isShiny = !!(Astral.runtime.forceNextShiny || Math.random() < shinyRate);
     if (Astral.runtime.forceNextShiny) Astral.runtime.forceNextShiny = false;
-    const sp = Astral.getSpecies(9001);
+    const sp = Astral.getSpecies(bid);
     const eff = Astral.getEffectiveBaseStats(sp, isShiny, 0);
-    const st = Astral.computeOfficialStats(eff, 100, 1.0);
-    const bossMaxHp = Math.round(st.maxHp * 4.5);
+    const st = Astral.computeOfficialStats(eff, blv, 1.0);
+    const bossMaxHp = Math.round(st.maxHp * 6);
     return {
-      speciesId: sp.id, level: 100, isShiny: isShiny, isTrainer: false, isRaidBoss: true,
+      speciesId: sp.id, level: blv, isShiny: isShiny, isTrainer: false, isRaidBoss: true,
       hp: bossMaxHp, maxHp: bossMaxHp, stats: st, status: null
     };
   }
@@ -1217,10 +1255,11 @@
     const tankScore = hitsSurvived * (eEff <= 0.5 ? 1.25 : 1);
 
     let tag = '主力输出';
-    if (pEff >= 2 && mSp.types.indexOf('steel') >= 0) tag = '钢系克制';
-    else if (pEff >= 2 && mSp.types.indexOf('poison') >= 0) tag = '毒系克制';
-    else if (pEff >= 2) tag = '属性克制';
-    else if (eEff <= 0.5) tag = '仙系抗性';
+    if (pEff >= 2) {
+      const atkSpType = (pPick && pPick.move && pPick.move.type) || null;
+      const tMeta = atkSpType && Astral.TYPES && Astral.TYPES[atkSpType];
+      tag = tMeta ? (tMeta.name + '系克制') : '属性克制';
+    } else if (eEff <= 0.5) tag = '属性抗性';
     else if (dps >= 45) tag = '高爆发输出';
 
     return { maiden: m, score: score, dps: dps, tankScore: tankScore, pEff: pEff, eEff: eEff, tag: tag, moveName: moveName };
@@ -1274,6 +1313,13 @@
     const rt = Astral.runtime;
     const rs = rt.raidState;
     if (!rt.raidMode || !rs) return;
+    const prevBid = rs.config && (rs.config.bossSpeciesId || rs.config.speciesId);
+    const nextCfg = resolveLiveRaidConfig(rs.config);
+    const nextBid = nextCfg.bossSpeciesId || nextCfg.speciesId;
+    if (prevBid && nextBid && prevBid !== nextBid) {
+      Astral.pushLog('昼夜法则切换！' + nextCfg.spaceName + '坐镇 Boss 已切换为「' + nextCfg.name + '」', 'boss');
+    }
+    rs.config = nextCfg;
     healRaidTeam();
     rs.attempts += 1;
     rs.allyAtb = {};
@@ -1290,7 +1336,7 @@
     ensureRaidAllyMaps(rs);
     resetAtbState(true, true);
     rt.captureState = null;
-    rt.enemy = spawnRaidYuanshen();
+    rt.enemy = spawnRaidBoss(rs.config);
     rt.enemyLagHp = 100;
     if (Astral.Stage && Astral.Stage.emitRaidSendOutBursts) Astral.Stage.emitRaidSendOutBursts();
     rt.phase = 'raid_intro';
@@ -1299,8 +1345,9 @@
     if (Astral.refreshHud) Astral.refreshHud();
   }
 
-  Astral.enterYuanshenRaid = function (selectedUids) {
+  Astral.enterYuanshenRaid = function (selectedUids, raidCfg) {
     if (!Astral.state.started) return;
+    const liveCfg = resolveLiveRaidConfig(raidCfg || YUANSHEN_RAID_CFG);
     const roster = Astral.getClearedWorldsRoster ? Astral.getClearedWorldsRoster() : Astral.getAllOwned();
     let raidTeam = [];
     if (Array.isArray(selectedUids) && selectedUids.length > 0) {
@@ -1337,6 +1384,7 @@
     rt.manualLockEnemy = null;
     rt.captureState = null;
     const rs = {
+      config: liveCfg,
       attempts: 1,
       bossScale: 1.30,
       prevChapterId: prevSnapshot.chId,
@@ -1358,19 +1406,23 @@
     rt.raidState = rs;
     healRaidTeam();
     ensureRaidAllyMaps(rs);
-    rt.enemy = spawnRaidYuanshen();
+    rt.enemy = spawnRaidBoss(liveCfg);
     rt.enemyLagHp = 100;
     resetAtbState(true, true);
     if (Astral.Stage && Astral.Stage.emitRaidSendOutBursts) Astral.Stage.emitRaidSendOutBursts();
-    showBossCurtain('异界古神 · 远神 Lv.100', '跨越万界星穹而来的旅人啊，让我见证你们全员的羁绊吧。', 'EX-RAID · CELESTIAL SANCTUM');
+    const bossSp = Astral.getSpecies(rt.enemy.speciesId);
+    const bossName = (bossSp && bossSp.name) || liveCfg.name || '远神';
+    showBossCurtain(liveCfg.curtainTitle, liveCfg.curtainQuote, liveCfg.curtainEyebrow);
     rt.phase = 'raid_intro';
     rt.phaseTimer = 1.9;
-    Astral.pushLog('踏入星穹神域：全员出击挑战 Lv.100 远神（第 1 次）', 'boss');
+    Astral.pushLog('踏入' + liveCfg.spaceName + '：全员出击挑战 Lv.' + rt.enemy.level + ' ' + bossName + '（第 1 次）', 'boss');
     if (Astral.refreshHud) Astral.refreshHud();
   };
+  Astral.enterBossRaid = Astral.enterYuanshenRaid;
 
   Astral.exitYuanshenRaid = function (returnToLatest) {
     const rt = Astral.runtime;
+    const spaceName = (rt.raidState && rt.raidState.config && rt.raidState.config.spaceName) || '星穹神域';
     const prev = rt.raidState ? {
       chId: rt.raidState.prevChapterId,
       zIdx: rt.raidState.prevZoneIndex,
@@ -1388,7 +1440,7 @@
       const targetChId = Astral.getLatestCruiseChapterId(curWid);
       Astral.startChapter(targetChId, true, { skipPoolSwap: true });
       const ch = Astral.getChapterById(targetChId);
-      Astral.pushLog('已离开星穹神域，返回 ' + ch.badgeName + ' · ' + ch.subTitle + ' 巡航', 'voyage');
+      Astral.pushLog('已离开' + spaceName + '，返回 ' + ch.badgeName + ' · ' + ch.subTitle + ' 巡航', 'voyage');
       if (Astral.refreshHud) Astral.refreshHud();
       return;
     }
@@ -1412,7 +1464,7 @@
     ensureAliveIndex();
     if (Astral.Stage && Astral.Stage.resetOffsets) Astral.Stage.resetOffsets();
     const restoreZone = (restoreReg && restoreReg.zones) ? restoreReg.zones[rt.zoneIndex] : null;
-    Astral.pushLog('已撤离星穹神域，返回 ' + (restoreReg ? restoreReg.badgeName : restoreChId) + (restoreZone ? (' · ' + restoreZone.name) : '') + ' 继续巡航（保留探索进度）', 'voyage');
+    Astral.pushLog('已撤离' + spaceName + '，返回 ' + (restoreReg ? restoreReg.badgeName : restoreChId) + (restoreZone ? (' · ' + restoreZone.name) : '') + ' 继续巡航', 'voyage');
     Astral.saveGame();
     if (Astral.refreshHud) Astral.refreshHud();
   };
@@ -1491,26 +1543,27 @@
       }
     } else {
       const mv = rs.pendingMove;
+      const bName = (Astral.getSpecies(rt.enemy.speciesId) || {}).name || 'Boss';
       if (rt.enemy.status === 'freeze') {
-        if (Math.random() < 0.35) { rt.enemy.status = null; Astral.pushLog('远神 解除冰冻', 'battle'); }
+        if (Math.random() < 0.35) { rt.enemy.status = null; Astral.pushLog(bName + ' 解除冰冻', 'battle'); }
         else {
           if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx({ isRaidBoss: true }, 'freeze_struggle');
-          Astral.pushLog('远神 因冰冻无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.26; return;
+          Astral.pushLog(bName + ' 因冰冻无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.26; return;
         }
       }
       if (rt.enemy.status === 'sleep') {
         if (!rt.enemy.sleepTurns || rt.enemy.sleepTurns <= 0) rt.enemy.sleepTurns = 1;
         rt.enemy.sleepTurns -= 1;
-        if (rt.enemy.sleepTurns <= 0) { rt.enemy.status = null; Astral.pushLog('远神 醒来了！', 'battle'); }
-        else { Astral.pushLog('远神 正在沉睡中', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return; }
+        if (rt.enemy.sleepTurns <= 0) { rt.enemy.status = null; Astral.pushLog(bName + ' 醒来了！', 'battle'); }
+        else { Astral.pushLog(bName + ' 正在沉睡中', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.24; return; }
       }
       if (rt.enemy.status === 'para' && Math.random() < 0.25) {
         if (Astral.Stage && Astral.Stage.emitStatusActionFx) Astral.Stage.emitStatusActionFx({ isRaidBoss: true }, 'para_shock');
-        Astral.pushLog('远神 因麻痹无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.26; return;
+        Astral.pushLog(bName + ' 因麻痹无法行动', 'warn'); rt.phase = 'raid_recover'; rt.phaseTimer = 0.26; return;
       }
       if (rt.enemy.confused > 0) {
         rt.enemy.confused -= 1;
-        if (rt.enemy.confused <= 0) Astral.pushLog('远神 解除混乱', 'battle');
+        if (rt.enemy.confused <= 0) Astral.pushLog(bName + ' 解除混乱', 'battle');
         else if (Math.random() < 0.33) {
           const selfDmg = Astral.calculateConfusionSelfDamage(rt.enemy, rt.enemy.stats);
           rt.enemy.hp = Math.max(0, rt.enemy.hp - selfDmg);
@@ -1569,15 +1622,24 @@
     const rt = Astral.runtime;
     const rs = rt.raidState;
     if (!rt.enemy || !rs) return;
+    const bId = rt.enemy.speciesId;
+    const bLv = rt.enemy.level || 100;
+    const bName = (Astral.getSpecies(bId) || {}).name || 'Boss';
     const linkedCap = Astral.getLevelCap('w01_azure');
     Astral.getRaidTeam().forEach(function (m) {
       if (m.hp <= 0) return;
-      const gain = Astral.calcGen9ExpGain(9001, 100, m, true, false);
+      const gain = Astral.calcGen9ExpGain(bId, bLv, m, true, false);
       Astral.addExpToMaiden(m, gain, false, linkedCap);
     });
     const coins = Math.round(3500 * (Astral.isBuffActive('soda') ? 1.35 : 1));
     if (Astral.addCoinsToLinkedPool) Astral.addCoinsToLinkedPool(coins);
     else Astral.state.coins += coins;
+    if (rs.config && rs.config.sourceRegionId === 'sp_mirror_sanctum') {
+      Astral.state.clearedChapters.sp_mirror_sanctum = true;
+      const spProg = Astral.getRegionProgress('sp_mirror_sanctum');
+      if (spProg) spProg.bossDefeated = true;
+      Astral.saveGame();
+    }
     // 严格引用神话基础捕获率 1%（且受全局最高捕获率约束）
     const raidRate = Math.min((Astral.CONFIG && Astral.CONFIG.MAX_CAPTURE_RATE) || 0.60, (Astral.RARITY_META[6] && Astral.RARITY_META[6].catchBase) || 0.01);
     const success = rt.forceRaidCatch ? true : (Math.random() < raidRate);
@@ -1585,7 +1647,7 @@
     rt.captureState = { progress: 0, success: success, resolved: false, emittedBurst: false, particleAcc: 0 };
     rt.phase = 'raid_capture';
     rt.phaseTimer = 1.42;
-    Astral.pushLog('击败 Lv.100 远神（星币 +' + coins.toLocaleString() + '）！展开星穹契约（1% 收服判定）…', 'boss');
+    Astral.pushLog('击败 Lv.' + bLv + ' ' + bName + '（星币 +' + coins.toLocaleString() + '）！展开星穹契约…', 'boss');
     if (Astral.refreshHud) Astral.refreshHud();
   }
 
@@ -1623,7 +1685,7 @@
     if (rt.phase === 'raid_intro') {
       rt.phaseTimer -= sDt;
       if (rt.phaseTimer <= 0) {
-        if (!rt.enemy) rt.enemy = spawnRaidYuanshen();
+        if (!rt.enemy) rt.enemy = spawnRaidBoss(rs.config);
         rt.phase = 'raid_atb';
       }
     } else if (rt.phase === 'raid_atb') {
@@ -1715,7 +1777,10 @@
           const bSp = Astral.getSpecies(rt.enemy.speciesId);
           const doAoe = aliveIdxs.length >= 2 && Math.random() < 0.38;
           if (doAoe) {
-            const mvId = Math.random() < 0.5 ? 'starlight_nova' : 'dazzling_gleam';
+            const aoePool = (rs.config && Array.isArray(rs.config.aoeMoves) && rs.config.aoeMoves.length)
+              ? rs.config.aoeMoves
+              : ['starlight_nova', 'dazzling_gleam'];
+            const mvId = aoePool[Math.floor(Math.random() * aoePool.length)];
             const mvDef = (Astral.MOVE_POOL && (Astral.MOVE_POOL[mvId] || Astral.MOVE_POOL.dazzling_gleam)) || Astral.STRUGGLE_MOVE;
             const mv = Object.assign({ id: mvId }, mvDef);
             rs.pendingSide = 'enemy';
@@ -1780,15 +1845,18 @@
       rt.phaseTimer -= sDt;
       if (rt.phaseTimer <= 0 && rt.captureState && !rt.captureState.resolved) {
         rt.captureState.resolved = true;
+        const capId = rt.enemy ? rt.enemy.speciesId : 9001;
+        const capLv = rt.enemy ? (rt.enemy.level || 100) : 100;
+        const capName = (Astral.getSpecies(capId) || {}).name || 'Boss';
         if (rt.captureState.success && rt.enemy) {
           const attempts = rs.attempts;
-          if (Astral.addMaidenToLinkedPool) Astral.addMaidenToLinkedPool(9001, 100, rt.enemy.isShiny, false);
-          else Astral.tryCaptureAndAdd(9001, 100, rt.enemy.isShiny, false);
-          if (Astral.toast) Astral.toast('✦ 成功捕捉 Lv.100 远神！（共历经 ' + attempts + ' 次挑战）正在返回最新海域', 'ok');
-          Astral.pushLog('成功收服 Lv.100 远神（共挑战 ' + attempts + ' 次），返回最新海域巡航', 'contract');
+          if (Astral.addMaidenToLinkedPool) Astral.addMaidenToLinkedPool(capId, capLv, rt.enemy.isShiny, false);
+          else Astral.tryCaptureAndAdd(capId, capLv, rt.enemy.isShiny, false);
+          if (Astral.toast) Astral.toast('✦ 成功捕捉 Lv.' + capLv + ' ' + capName + '！（共历经 ' + attempts + ' 次挑战）正在返回最新海域', 'ok');
+          Astral.pushLog('成功收服 Lv.' + capLv + ' ' + capName + '（共挑战 ' + attempts + ' 次），返回最新海域巡航', 'contract');
           Astral.exitYuanshenRaid(true);
         } else {
-          restartRaidAttempt('远神挣脱了星穹契约（第 ' + rs.attempts + ' 次）', false);
+          restartRaidAttempt(capName + '挣脱了星穹契约（第 ' + rs.attempts + ' 次）', false);
         }
       }
     }

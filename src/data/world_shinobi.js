@@ -444,7 +444,7 @@
       trialBoss: {
         name: '绯月四天王 & 绯月冠军', roleLabel: '五殿15连战', isContractor: true, gender: 'female',
         portrait: F_PORTRAIT,
-        quote: '每殿须击败 2 名侍从契约师（各持4位少女）方可挑战四天王与绯月冠军（各持6位少女）。初次击败四天王可提升等级上限并全队恢复，登顶即可永久联通双界！', paletteKey: 'demon',
+        quote: '突破绯月五殿试炼，以绯月冠位连通双界星轨！', paletteKey: 'demon',
         waves: [
           // 第一殿 · 黑钢暗刃殿（赛琳 · 钢系 · 英格丽德 Lv.75）
           { stageIdx: 0, stageName: '第一殿 · 黑钢暗刃殿', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '暗刃侍从 · 汐音', quote: '请先领教黑钢暗刃的外廊守卫。', team: [{id:202,lv:67},{id:219,lv:68},{id:230,lv:68},{id:236,lv:69}] },

@@ -227,8 +227,8 @@
       bgPreview: 'art/bg/bg_raid_yuanshen.png',
       bossPortrait: 'art/sprites/yuanshen_idle.gif',
       accent: '#f4d078',
-      tags: ['Lv.100 远神', '全员 6 人上阵', '胜利后 1% 捕捉', '失败自动重复'],
-      desc: '踏入独立星穹神域，全员 2×3 阵型合力讨伐 100 级异界古神「远神」。胜利后展开 1% 概率星穹契约，未成功将自动重整再战，直至收服后返回最新海域巡航。',
+      tags: ['Lv.100 远神', '全员讨伐'],
+      desc: '踏入独立星穹神域，全员合力迎战 100 级异界古神「远神」。',
       rewards: ['art/icons/ico_evt_yuanshen_raid.png', 'art/icons/ico_crystal_crown.png', 'art/icons/ico_starcoin.png'],
       actionLabel: '进入挑战空间',
       onAction: function () {
@@ -249,8 +249,8 @@
       icon: 'art/sprites/elaina.png',
       bossPortrait: 'art/sprites/elaina_idle.gif',
       accent: '#c48aff',
-      tags: ['Lv.5 伊蕾娜', '传奇 · 恶 / 超能', '归属第一世界', '唯一获取 · 限领 1 次'],
-      desc: '戴着三角魔女帽、胸佩星芒胸针的灰发旅人魔女「伊蕾娜」途经苍蓝星海。点击即可领取 Lv.5 伊蕾娜（归属第一世界「苍蓝星海」）；领取成功后本活动界面将自动消失。',
+      tags: ['Lv.5 伊蕾娜', '传奇 · 恶 / 超能'],
+      desc: '戴着三角魔女帽、胸佩星芒胸针的灰发旅人魔女「伊蕾娜」途经苍蓝星海，邀你同行。',
       rewards: ['art/sprites/elaina.png', 'art/icons/ico_crystal_crown.png'],
       actionLabel: '领取 Lv.5 伊蕾娜',
       isVisible: function () {

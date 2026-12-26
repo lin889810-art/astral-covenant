@@ -308,7 +308,18 @@ button, input, select { font-family: inherit; }
   border-radius: 10px;
   background: rgba(16, 26, 56, 0.85);
   border: 1px solid var(--border);
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.16s, background 0.16s, transform 0.12s;
 }
+.zone-eco-card:hover {
+  border-color: rgba(92, 230, 255, 0.65);
+  background: rgba(24, 38, 76, 0.94);
+  transform: translateY(-1px);
+}
+.zone-eco-card:active { transform: translateY(0); }
 .zone-eco-card img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; }
 .zone-eco-meta { min-width: 0; line-height: 1.25; }
 .zone-eco-meta strong { display: block; font-size: 11.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2993,6 +3004,9 @@ button, input, select { font-family: inherit; }
   padding: 16px 20px;
 }
 .confirm-modal-box { position: relative; }
+#modal-codex-detail { z-index: 68; }
+#modal-profile { z-index: 72; }
+#modal-hd-portrait { z-index: 80; }
 #modal-confirm { z-index: 105; }
 #modal-guide { z-index: 110; }
 .confirm-msg { margin: 4px 0 6px; font-size: 13px; line-height: 1.6; color: #e2ecff; }
@@ -5979,4 +5993,170 @@ button, input, select { font-family: inherit; }
   .arc-sym-img img { width: 44px; height: 44px; }
   .arc-sym-seven span { font-size: 30px; }
   .arc-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- 奇点 · 镜面圣域 昼夜双法则轮换面板 ---------- */
+.sanctum-shift-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sanctum-shift-card {
+  position: relative;
+  border-radius: 14px;
+  padding: 12px;
+  border: 1.5px solid rgba(130, 160, 220, 0.24);
+  background: linear-gradient(155deg, rgba(16, 26, 56, 0.88), rgba(8, 14, 34, 0.94));
+  opacity: 0.72;
+  transition: transform 0.2s, border-color 0.2s, opacity 0.2s, box-shadow 0.2s;
+}
+.sanctum-shift-card.is-day {
+  background: linear-gradient(155deg, rgba(58, 32, 42, 0.72), rgba(18, 18, 42, 0.92));
+}
+.sanctum-shift-card.is-night {
+  background: linear-gradient(155deg, rgba(24, 24, 64, 0.84), rgba(10, 18, 42, 0.95));
+}
+.sanctum-shift-card.is-active {
+  opacity: 1;
+  border-color: rgba(244, 208, 120, 0.86);
+  box-shadow: 0 0 22px rgba(244, 208, 120, 0.22), inset 0 1px 0 rgba(255, 236, 178, 0.35);
+}
+.sanctum-shift-card.is-night.is-active {
+  border-color: rgba(92, 230, 255, 0.88);
+  box-shadow: 0 0 22px rgba(92, 230, 255, 0.24), inset 0 1px 0 rgba(192, 246, 255, 0.35);
+}
+.ssc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ssc-time {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #dce8ff;
+}
+.ssc-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #9bb0d4;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.ssc-badge.is-live {
+  background: rgba(244, 208, 120, 0.22);
+  color: #ffe38f;
+  border-color: rgba(244, 208, 120, 0.72);
+}
+.sanctum-shift-card.is-night .ssc-badge.is-live {
+  background: rgba(92, 230, 255, 0.20);
+  color: #9af0ff;
+  border-color: rgba(92, 230, 255, 0.72);
+}
+.ssc-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ssc-portrait {
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12), rgba(6, 12, 30, 0.85));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.ssc-portrait img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.ssc-meta { min-width: 0; flex: 1; }
+.ssc-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ssc-name-row strong { font-size: 16px; color: #fff; }
+.ssc-name-row small { font-size: 11px; color: #a8b9dc; }
+.ssc-types {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 5px 0;
+}
+.ssc-caught {
+  font-size: 10px;
+  font-weight: 700;
+  color: #6df09a;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(92, 224, 133, 0.14);
+  border: 1px solid rgba(92, 224, 133, 0.45);
+}
+.ssc-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #c2d0ea;
+}
+.sanctum-rules-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(12, 22, 50, 0.78);
+  border: 1px solid rgba(130, 175, 255, 0.22);
+}
+.sanctum-rules-bar > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sanctum-rules-bar strong {
+  font-size: 12px;
+  color: var(--gold);
+}
+.sanctum-rules-bar span {
+  font-size: 11px;
+  line-height: 1.45;
+  color: #c6d4ee;
+}
+.rpb-slot-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(92, 230, 255, 0.16);
+  border: 1px solid rgba(92, 230, 255, 0.48);
+  color: #9af0ff;
+}
+.rpb-hp-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 107, 122, 0.16);
+  border: 1px solid rgba(255, 107, 122, 0.48);
+  color: #ff9aa4;
+}
+@media (max-width: 860px) {
+  .sanctum-shift-grid,
+  .sanctum-rules-bar {
+    grid-template-columns: 1fr;
+  }
 }

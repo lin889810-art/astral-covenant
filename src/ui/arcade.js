@@ -1117,7 +1117,7 @@
           '<div class="arc-payout-row"><span class="arc-pk-chip" style="color:#8f9cc2;border-color:#5a688c;">0.2×</span><strong>' + Math.max(1, Math.floor(stake * 0.2)).toLocaleString() + ' <small>币</small></strong></div>' +
           '<div class="arc-payout-row is-bumper"><span class="arc-pk-bumper-dot">★ 星柱</span><strong>+' + bumperBonus + ' <small>币</small></strong></div>' +
         '</div>' +
-        '<div class="arc-side-note">点击上方中心轨道指定落点；每颗弹珠撞击同一黄金星柱最多领取一次奖励。</div>';
+        '<div class="arc-side-note">点击顶部轨道指定落点</div>';
       return;
     }
 

@@ -1130,13 +1130,14 @@
 
       const rt = Astral.runtime;
       if (rt.raidMode && rt.raidState) {
-        const bgRaid = loadImg(BG_PATHS.raid_yuanshen);
+        const raidBgKey = (rt.raidState.config && rt.raidState.config.bgKey) || 'raid_yuanshen';
+        const bgRaid = loadImg(BG_PATHS[raidBgKey] || BG_PATHS.raid_yuanshen);
         if (bgRaid && bgRaid.complete && bgRaid.naturalWidth > 0) {
           ctx.drawImage(bgRaid, 0, 0, LW, LH);
         } else {
           ctx.fillStyle = '#090d22'; ctx.fillRect(0, 0, LW, LH);
         }
-        drawEnvironmentGrade(ctx, 'raid_yuanshen', dt);
+        drawEnvironmentGrade(ctx, raidBgKey, dt);
 
         const rs = rt.raidState;
         const ran = this.getRaidAnchors();
@@ -1214,11 +1215,26 @@
           const es = Astral.CUSTOM_SPRITES[rt.enemy.speciesId];
           const bSz = Math.round((es ? (es.stageSize || 98) : 92) * ran.boss.scale);
 
-          // 神圣紫金背光压迫感
+          // Boss 专属背光光晕与双层威压法阵
+          const bossSpId = rt.enemy.speciesId;
           const auraPulse = 1 + 0.06 * Math.sin(timeSec * 2.6);
           const auraGrad = ctx.createRadialGradient(bx, bFootY - bSz * 0.48, 12, bx, bFootY - bSz * 0.48, bSz * 0.86 * auraPulse);
-          auraGrad.addColorStop(0, rt.enemy.isShiny ? 'rgba(255,232,140,0.34)' : 'rgba(210,140,255,0.30)');
-          auraGrad.addColorStop(0.55, 'rgba(244,208,120,0.12)');
+          let ringOuter = 'rgba(244,208,120,0.58)';
+          let ringInner = 'rgba(206,147,255,0.72)';
+          if (bossSpId === 150) {
+            auraGrad.addColorStop(0, rt.enemy.isShiny ? 'rgba(255,232,140,0.36)' : 'rgba(255,140,192,0.32)');
+            auraGrad.addColorStop(0.55, 'rgba(255,196,112,0.14)');
+            ringOuter = 'rgba(255,196,112,0.62)';
+            ringInner = 'rgba(255,112,174,0.75)';
+          } else if (bossSpId === 149) {
+            auraGrad.addColorStop(0, rt.enemy.isShiny ? 'rgba(255,232,140,0.36)' : 'rgba(92,230,255,0.30)');
+            auraGrad.addColorStop(0.55, 'rgba(138,108,255,0.14)');
+            ringOuter = 'rgba(92,230,255,0.60)';
+            ringInner = 'rgba(176,122,255,0.74)';
+          } else {
+            auraGrad.addColorStop(0, rt.enemy.isShiny ? 'rgba(255,232,140,0.34)' : 'rgba(210,140,255,0.30)');
+            auraGrad.addColorStop(0.55, 'rgba(244,208,120,0.12)');
+          }
           auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = auraGrad;
           ctx.fillRect(bx - bSz, bFootY - bSz * 1.4, bSz * 2, bSz * 1.6);
@@ -1227,12 +1243,12 @@
           ctx.save();
           ctx.translate(bx, bFootY + 2);
           ctx.scale(1, 0.28);
-          ctx.strokeStyle = 'rgba(244,208,120,0.58)';
+          ctx.strokeStyle = ringOuter;
           ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(0, 0, bSz * 0.58, 0, Math.PI * 2); ctx.stroke();
           ctx.rotate(-timeSec * 0.55);
           ctx.setLineDash([10, 8]);
-          ctx.strokeStyle = 'rgba(206,147,255,0.72)';
+          ctx.strokeStyle = ringInner;
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(0, 0, bSz * 0.68, 0, Math.PI * 2); ctx.stroke();
           ctx.restore();

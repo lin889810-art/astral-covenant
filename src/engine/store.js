@@ -200,6 +200,9 @@
           }
         });
       }
+      if (Astral.state.currentChapterId === 'sp_mirror_sanctum') {
+        Astral.state.currentChapterId = 'ch_end_sea';
+      }
       Astral.reconcileDormActors();
       return true;
     } catch (e) {
@@ -533,7 +536,7 @@
   Astral.isRegionTrialReady = function (regionId) {
     const reg = Astral.getChapterById(regionId);
     if (!reg || !Astral.isChapterUnlocked(reg)) return false;
-    if (reg.isGauntlet) return true;
+    if (reg.isGauntlet || reg.isSanctumRaid) return true;
     const prog = Astral.getRegionProgress(reg.id);
     if (prog.bossDefeated) return true;
     const pre = reg.trialPrereq || { minSteps: 4, minZones: 1 };
