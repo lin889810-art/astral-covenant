@@ -85,6 +85,7 @@
       clearedChapters: {},
       claimedEvents: {},
       regionProgress: {},
+      stepsSinceLastHeal: 0,
       loopQueue: [],
       team: [],
       archive: [],
@@ -147,6 +148,7 @@
       Astral.state.arcadeStats = Object.assign(base.arcadeStats, data.arcadeStats || {});
       if (!Astral.state.regionProgress || typeof Astral.state.regionProgress !== 'object') Astral.state.regionProgress = {};
       if (!Astral.state.claimedEvents || typeof Astral.state.claimedEvents !== 'object') Astral.state.claimedEvents = {};
+      if (typeof Astral.state.stepsSinceLastHeal !== 'number' || isNaN(Astral.state.stepsSinceLastHeal) || Astral.state.stepsSinceLastHeal < 0) Astral.state.stepsSinceLastHeal = 0;
       if (!Astral.state.pokedexCounts || typeof Astral.state.pokedexCounts !== 'object') Astral.state.pokedexCounts = {};
       if (!Astral.state.activePoolKey) Astral.state.activePoolKey = 'linked';
       if (!Astral.state.linkedWorlds || typeof Astral.state.linkedWorlds !== 'object') Astral.state.linkedWorlds = { w01_azure: true };

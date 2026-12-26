@@ -145,6 +145,53 @@
   let lightningTimer = 4.2;
   let lightningAlpha = 0;
 
+  // 长卷背景无缝循环推进滚动与跨区交叉淡入淡出状态
+  let bgScrollX = 0;
+  let bgScrollVel = 0;
+  let ambientScrollX = 0;
+  let curBgPath = '';
+  let prevBgPath = '';
+  let prevBgScrollX = 0;
+  let bgFade = 1;
+  const _preloadedCh = {};
+
+  function resolveStageBgPath(ch, curZone, segTheme, rt) {
+    if (ch && ch.isGauntlet && ch.gauntletHalls && ch.gauntletHalls.length) {
+      const idx = (rt && rt.currentTrainer && rt.currentTrainer.isGauntlet && typeof rt.currentTrainer.stageIdx === 'number')
+        ? Math.max(0, Math.min(ch.gauntletHalls.length - 1, rt.currentTrainer.stageIdx))
+        : 0;
+      if (ch.gauntletHalls[idx] && ch.gauntletHalls[idx].bg) return ch.gauntletHalls[idx].bg;
+    }
+    if (curZone && curZone.bg) return curZone.bg;
+    return BG_PATHS[segTheme] || BG_PATHS.azure_harbor;
+  }
+
+  function preloadChapterZoneBgs(ch) {
+    if (!ch || !ch.id || _preloadedCh[ch.id]) return;
+    _preloadedCh[ch.id] = true;
+    if (ch.zones) ch.zones.forEach(function (z) { if (z && z.bg) loadImg(z.bg); });
+    if (ch.gauntletHalls) ch.gauntletHalls.forEach(function (h) { if (h && h.bg) loadImg(h.bg); });
+  }
+
+  function drawStageBgLayer(ctx, img, scrollX, alpha) {
+    if (!img || !img.complete || img.naturalWidth <= 0) return false;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    const loopW = Math.round((img.naturalWidth / img.naturalHeight) * LH);
+    if (loopW > LW + 8) {
+      const sx = Math.floor(((scrollX % loopW) + loopW) % loopW);
+      let x = -sx;
+      while (x < LW) {
+        ctx.drawImage(img, x, 0, loopW, LH);
+        x += loopW;
+      }
+    } else {
+      ctx.drawImage(img, 0, 0, LW, LH);
+    }
+    ctx.restore();
+    return true;
+  }
+
   let playerOffset = { x: 0, y: 0, scale: 1, flash: 0, alpha: 1, tintAlpha: 0, tintColor: '#b95cff', shake: 0 };
   let enemyOffset = { x: 0, y: 0, scale: 1, flash: 0, alpha: 1, tintAlpha: 0, tintColor: '#b95cff', shake: 0 };
 
@@ -506,18 +553,23 @@
     ctx.restore();
   }
 
-  function drawEnvironmentGrade(ctx, theme, dt) {
+  function drawEnvironmentGrade(ctx, theme, dt, isCustomZoneBg, scrollVel) {
+    const stepDt = dt || 0.016;
+    if (scrollVel && scrollVel > 0.5) ambientScrollX += scrollVel * 0.35 * stepDt;
     if (theme === 'azure_sunset') {
       const g = ctx.createLinearGradient(0, 0, 0, LH);
-      g.addColorStop(0, 'rgba(255, 138, 92, 0.24)');
-      g.addColorStop(0.55, 'rgba(255, 198, 128, 0.12)');
-      g.addColorStop(1, 'rgba(32, 18, 52, 0.20)');
+      const topA = isCustomZoneBg ? 0.06 : 0.24;
+      const midA = isCustomZoneBg ? 0.03 : 0.12;
+      const botA = isCustomZoneBg ? 0.08 : 0.20;
+      g.addColorStop(0, 'rgba(255, 138, 92, ' + topA + ')');
+      g.addColorStop(0.55, 'rgba(255, 198, 128, ' + midA + ')');
+      g.addColorStop(1, 'rgba(32, 18, 52, ' + botA + ')');
       ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH);
     } else if (theme === 'iron_storm') {
       // 保留清晰战舰堡垒背景，仅叠加轻雾与偶发远海闪电微闪
       ctx.fillStyle = 'rgba(14, 24, 44, 0.10)';
       ctx.fillRect(0, 0, LW, LH);
-      lightningTimer -= (dt || 0.016);
+      lightningTimer -= stepDt;
       if (lightningTimer <= 0) {
         lightningAlpha = 0.22;
         lightningTimer = 4.5 + Math.random() * 6.5;
@@ -525,7 +577,7 @@
       if (lightningAlpha > 0.005) {
         ctx.fillStyle = 'rgba(190, 235, 255,' + lightningAlpha.toFixed(3) + ')';
         ctx.fillRect(0, 0, LW, LH * 0.72);
-        lightningAlpha = Math.max(0, lightningAlpha - (dt || 0.016) * 1.1);
+        lightningAlpha = Math.max(0, lightningAlpha - stepDt * 1.1);
       }
     } else if (theme === 'polar_ice') {
       ctx.fillStyle = 'rgba(92, 220, 255, 0.05)';
@@ -538,34 +590,34 @@
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, LW, LH);
     }
-    // 闪烁海浪/星尘微粒子
+    // 闪烁海浪/星尘微粒子（叠加前进视差漂移）
     for (let i = 0; i < ambientSeeds.length; i++) {
       const s = ambientSeeds[i];
       if (theme === 'raid_yuanshen') {
-        const px = (s.x + Math.sin(timeSec * 0.9 + s.phase) * 10 + LW) % LW;
+        const px = (s.x - ambientScrollX * 0.7 + Math.sin(timeSec * 0.9 + s.phase) * 10 + LW * 100) % LW;
         const py = (s.y - timeSec * (s.spd * 0.75) + LH * 4) % LH;
         const al = 0.32 + 0.48 * Math.sin(timeSec * 2.4 + s.phase);
         ctx.fillStyle = i % 3 === 0 ? 'rgba(244,208,120,' + al.toFixed(2) + ')' : 'rgba(205,156,255,' + al.toFixed(2) + ')';
         ctx.fillRect(px, py, s.sz, s.sz);
       } else if (theme === 'sakura_isle') {
-        const px = (s.x - timeSec * s.spd * 1.15) % LW;
+        const px = (s.x - ambientScrollX - timeSec * s.spd * 1.15 + LW * 100) % LW;
         const py = (s.y + timeSec * s.spd * 0.65) % LH;
         ctx.fillStyle = i % 2 === 0 ? 'rgba(255,190,220,0.82)' : 'rgba(255,228,242,0.68)';
-        ctx.fillRect((px + LW) % LW, py, 3, 2);
+        ctx.fillRect(px, py, 3, 2);
       } else if (theme === 'iron_storm') {
-        const px = (s.x - timeSec * 128) % LW;
+        const px = (s.x - ambientScrollX * 1.15 - timeSec * 128 + LW * 100) % LW;
         const py = (s.y + timeSec * 225) % LH;
         ctx.fillStyle = 'rgba(180,224,255,0.42)';
-        ctx.fillRect((px + LW) % LW, py, 1, 7);
+        ctx.fillRect(px, py, 1, 7);
       } else if (theme === 'polar_ice') {
-        const px = (s.x + Math.sin(timeSec + s.phase) * 14 - timeSec * 10) % LW;
+        const px = (s.x - ambientScrollX * 0.85 + Math.sin(timeSec + s.phase) * 14 - timeSec * 10 + LW * 100) % LW;
         const py = (s.y + timeSec * (s.spd * 1.1)) % LH;
         ctx.fillStyle = 'rgba(225,250,255,0.82)';
-        ctx.fillRect((px + LW) % LW, py, s.sz + 1, s.sz + 1);
+        ctx.fillRect(px, py, s.sz + 1, s.sz + 1);
       } else {
         const alpha = 0.25 + 0.45 * Math.sin(timeSec * 2.1 + s.phase);
         ctx.fillStyle = i % 3 === 0 ? 'rgba(244,208,120,' + alpha + ')' : 'rgba(145,235,255,' + alpha + ')';
-        ctx.fillRect((s.x + timeSec * 5) % LW, (s.y + Math.sin(timeSec + s.phase) * 5 + LH) % LH, s.sz, s.sz);
+        ctx.fillRect((s.x - ambientScrollX * 0.6 + timeSec * 5 + LW * 100) % LW, (s.y + Math.sin(timeSec + s.phase) * 5 + LH) % LH, s.sz, s.sz);
       }
     }
   }
@@ -1391,14 +1443,43 @@
       const ch = Astral.getChapterById(Astral.state.currentChapterId);
       const curZone = Astral.getCurrentZone ? Astral.getCurrentZone() : null;
       const segTheme = (curZone && curZone.theme) || ch.theme || 'azure_harbor';
-      const bg = loadImg(BG_PATHS[segTheme] || BG_PATHS.azure_harbor);
+      preloadChapterZoneBgs(ch);
+      const targetBgPath = resolveStageBgPath(ch, curZone, segTheme, rt);
+      const isCustomZoneBg = targetBgPath.indexOf('art/bg/zones/') === 0;
+      const bgStepDt = dt || 0.016;
+      const targetVel = rt.phase === 'zone_shift' ? 165 : (rt.phase === 'travel' ? 54 : 0);
+      bgScrollVel += (targetVel - bgScrollVel) * Math.min(1, bgStepDt * 7.5);
+      if (Math.abs(bgScrollVel) < 0.08 && targetVel === 0) bgScrollVel = 0;
+      bgScrollX += bgScrollVel * bgStepDt;
 
-      if (bg && bg.complete && bg.naturalWidth > 0) {
-        ctx.drawImage(bg, 0, 0, LW, LH);
+      if (targetBgPath !== curBgPath) {
+        if (curBgPath) {
+          prevBgPath = curBgPath;
+          prevBgScrollX = bgScrollX;
+          bgFade = 0;
+        }
+        curBgPath = targetBgPath;
+      }
+      const bg = loadImg(curBgPath);
+      const prevBg = prevBgPath ? loadImg(prevBgPath) : null;
+      const curReady = !!(bg && bg.complete && bg.naturalWidth > 0);
+      if (curReady && bgFade < 1) {
+        bgFade = Math.min(1, bgFade + bgStepDt / 0.55);
+      }
+
+      if (curReady) {
+        if (prevBg && bgFade < 1 && prevBg.complete && prevBg.naturalWidth > 0) {
+          drawStageBgLayer(ctx, prevBg, prevBgScrollX, 1);
+          drawStageBgLayer(ctx, bg, bgScrollX, bgFade);
+        } else {
+          drawStageBgLayer(ctx, bg, bgScrollX, 1);
+        }
+      } else if (prevBg && prevBg.complete && prevBg.naturalWidth > 0) {
+        drawStageBgLayer(ctx, prevBg, bgScrollX, 1);
       } else {
         ctx.fillStyle = '#0b1738'; ctx.fillRect(0, 0, LW, LH);
       }
-      drawEnvironmentGrade(ctx, segTheme, dt);
+      drawEnvironmentGrade(ctx, segTheme, bgStepDt, isCustomZoneBg, bgScrollVel);
 
       // 动态计算适应桌面宽屏/手机竖屏的战斗站位锚点
       const an = this.getBattleAnchors();

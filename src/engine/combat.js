@@ -290,6 +290,9 @@
     if (!opts.preserveSteps && Astral.resetRegionSteps) {
       Astral.resetRegionSteps(reg.id);
     }
+    if (resetHp || !opts.preserveSteps) {
+      Astral.state.stepsSinceLastHeal = 0;
+    }
     resetAtbState(true, true);
     rt.phase = 'travel';
     rt.phaseTimer = 0;
@@ -484,6 +487,31 @@
     return { kind: 'elixir', text: Astral.ELIXIR_ITEMS[ek].name + ' ×1' };
   }
 
+  function getCruiseHealChance() {
+    const cfg = Astral.CONFIG || {};
+    const base = typeof cfg.CRUISE_HEAL_BASE_RATE === 'number' ? cfg.CRUISE_HEAL_BASE_RATE : 0.01;
+    const maxRate = typeof cfg.CRUISE_HEAL_MAX_RATE === 'number' ? cfg.CRUISE_HEAL_MAX_RATE : 0.03;
+    const threshold = typeof cfg.CRUISE_HEAL_LOW_HP_THRESHOLD === 'number' ? cfg.CRUISE_HEAL_LOW_HP_THRESHOLD : 0.40;
+    const minGap = typeof cfg.CRUISE_HEAL_MIN_GAP_STEPS === 'number' ? cfg.CRUISE_HEAL_MIN_GAP_STEPS : 10;
+    if ((Astral.state.stepsSinceLastHeal || 0) < minGap) return 0;
+
+    const team = Astral.state.team || [];
+    let curHp = 0;
+    let totalMax = 0;
+    for (let i = 0; i < team.length; i++) {
+      const m = team[i];
+      if (!m) continue;
+      const st = Astral.getMaidenStats(m);
+      curHp += Math.max(0, m.hp || 0);
+      totalMax += Math.max(1, st.maxHp || 1);
+    }
+    const avgHpRatio = totalMax > 0 ? (curHp / totalMax) : 1;
+    if (avgHpRatio >= threshold) return base;
+    const t = Math.max(0, Math.min(1, (threshold - avgHpRatio) / threshold));
+    return Math.min(maxRate, Math.max(base, base + t * (maxRate - base)));
+  }
+  Astral.getCruiseHealChance = getCruiseHealChance;
+
   function triggerExplorationStep() {
     const rt = Astral.runtime;
     const reg = Astral.getCurrentRegion();
@@ -496,6 +524,7 @@
     const prog = Astral.getRegionProgress(reg.id);
     rt.zoneSteps = (rt.zoneSteps || 0) + 1;
     prog.steps = (prog.steps || 0) + 1;
+    Astral.state.stepsSinceLastHeal = (Astral.state.stepsSinceLastHeal || 0) + 1;
     Astral.tickDormStep(false);
 
     // 检查是否刚达成镇灵使 / 劲敌挑战前置
@@ -549,21 +578,26 @@
 
     // 2. 随机事件池（宝箱 / 休整 / 契约师 / 野生生态遭遇）
     const roll = Math.random();
-    if (forced === 'treasure' || (!forced && roll < 0.13)) {
+    const treasureCut = 0.13;
+    const healChance = getCruiseHealChance();
+    const healCut = treasureCut + healChance;
+    const contractorCut = healCut + 0.18;
+    if (forced === 'treasure' || (!forced && roll < treasureCut)) {
       const loot = rollTreasureLoot(reg, curZone);
       rt.treasureState = { progress: 0, opened: false, lootText: loot.text, lootKind: loot.kind };
       Astral.pushLog('发现星海宝箱：' + loot.text, 'loot');
       rt.phase = 'treasure';
       rt.phaseTimer = 1.65;
       Astral.saveGame();
-    } else if (!forced && roll < 0.21) {
+    } else if (!forced && healChance > 0 && roll < healCut) {
       Astral.healAllTeam();
+      Astral.state.stepsSinceLastHeal = 0;
       Astral.pushLog('在 ' + curZone.name + ' 遇见星光补给泉，全员体力已恢复', 'heal');
       if (Astral.Stage && Astral.Stage.emitHealBurst) Astral.Stage.emitHealBurst();
       rt.phase = 'center';
       rt.phaseTimer = 1.25;
       Astral.saveGame();
-    } else if (forced === 'contractor' || (!forced && roll < 0.39)) {
+    } else if (forced === 'contractor' || (!forced && roll < contractorCut)) {
       const c = buildContractorEncounter(curZone);
       rt.currentTrainer = c;
       rt.bossQueue = c.team.map(function (it) { return spawnEnemyFromSpec(it.id, it.lv, true, false); });
@@ -660,6 +694,7 @@
     rt.bossQueue = [];
     resetAtbState(true, true);
     Astral.healAllTeam();
+    Astral.state.stepsSinceLastHeal = 0;
     rt.zoneIndex = 0;
     rt.zoneSteps = 0;
     rt.vsSplashState = null;
