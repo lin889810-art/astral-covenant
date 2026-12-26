@@ -106,7 +106,7 @@
       accent: '#f5b8ff',
       glow: 'rgba(245,184,255,0.45)',
       icon: 'art/icons/ico_crystal_crown.png',
-      idRange: 'No.9001',
+      idRange: 'No.9001 ~ No.9002',
       unlocked: true,
       desc: '跨越源初星海洋流降临于此世的异界访客。'
     }
@@ -224,6 +224,30 @@
       onAction: function () {
         if (Astral.openRaidPrepModal) Astral.openRaidPrepModal('evt_yuanshen_raid');
         else if (Astral.enterYuanshenRaid) Astral.enterYuanshenRaid();
+      }
+    },
+    {
+      id: 'evt_witch_companion',
+      category: 'checkin',
+      categoryLabel: '限定赠礼',
+      featured: true,
+      featuredTheme: 'witch',
+      title: '魔女旅伴',
+      subtitle: '异界旅人魔女 · 限时邀约',
+      status: '可领取',
+      period: '限领 1 次',
+      icon: 'art/sprites/elaina.png',
+      bossPortrait: 'art/sprites/elaina_idle.gif',
+      accent: '#c48aff',
+      tags: ['Lv.5 伊蕾娜', '传奇 · 恶 / 超能', '归属第一世界', '唯一获取 · 限领 1 次'],
+      desc: '戴着三角魔女帽、胸佩星芒胸针的灰发旅人魔女「伊蕾娜」途经苍蓝星海。点击即可领取 Lv.5 伊蕾娜（归属第一世界「苍蓝星海」）；领取成功后本活动界面将自动消失。',
+      rewards: ['art/sprites/elaina.png', 'art/icons/ico_crystal_crown.png'],
+      actionLabel: '领取 Lv.5 伊蕾娜',
+      isVisible: function () {
+        return !(Astral.isEventClaimed && Astral.isEventClaimed('evt_witch_companion'));
+      },
+      onAction: function () {
+        if (Astral.claimWitchCompanionEvent) Astral.claimWitchCompanionEvent();
       }
     },
     {

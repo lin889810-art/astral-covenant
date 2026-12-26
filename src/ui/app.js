@@ -875,6 +875,7 @@
     const grid = document.getElementById('events-grid');
     if (!grid) return;
     const list = (Astral.EVENTS_REGISTRY || []).filter(function (ev) {
+      if (typeof ev.isVisible === 'function' && !ev.isVisible()) return false;
       return filter === 'all' || ev.category === filter;
     });
     grid.innerHTML = list.length ? list.map(function (ev) {
@@ -885,7 +886,7 @@
         const tagsHtml = (ev.tags || []).map(function (t) {
           return '<span class="event-rule-pill">' + t + '</span>';
         }).join('');
-        return '<article class="event-card event-featured-raid" style="--evt-accent:' + (ev.accent || '#f4d078') + (ev.bgPreview ? (';background-image:url(' + ev.bgPreview + ')') : '') + '" data-evt-id="' + ev.id + '">' +
+        return '<article class="event-card event-featured-raid' + (ev.featuredTheme ? (' event-theme-' + ev.featuredTheme) : '') + '" style="--evt-accent:' + (ev.accent || '#f4d078') + (ev.bgPreview ? (';background-image:url(' + ev.bgPreview + ')') : '') + '" data-evt-id="' + ev.id + '">' +
           '<div class="event-featured-main">' +
             '<div class="event-card-top">' +
               '<img class="event-card-ico" src="' + ev.icon + '" alt="" />' +
@@ -1612,8 +1613,20 @@
     10: '沉稳认真的铁血驱逐少女，擅长用周密战术与精准炮击主导战局。',
     11: '完成近代化武装强化的 Z23，重装巨炮与披风气势十足，火力与韧性全面跃升。',
     12: '身着绯黑蕾丝花嫁礼装缔结星海誓约的 Z23，在温柔微笑中许下永恒守护的诺言。',
+    114: '银白短发与绯红双眸的皇家战斗女仆，肩扛赤金大剑，誓死护卫着她骄傲的主人。',
+    115: '换上藏青金龙高开叉旗袍与轻纱披帛的天狼星，轻执折扇，尽展东煌华裳的温婉风姿。',
+    116: '佩戴萌趣徽章白兔耳与胡萝卜发饰、足踏晶莹水晶高跟鞋的天狼星，在星夜乐园中绽放迷人魅力。',
+    140: '端起微醺酒杯的赤红恶魔兔女郎，谈笑间以炙热暗焰主导整场胜负。',
+    141: '盘踞于深海龙纹之上的铁血超巡，傲然举止间尽显金龙腾跃的威严。',
+    142: '如梦似幻的九尾银狐，于疾驰银轮与星辉交织间守护重樱秘境。',
+    143: '手持球杆的堇色狐耳王者，以沉稳雷霆与优雅微笑精准锁定胜局。',
+    144: '沐浴白昼海光的珍珠人鱼，温柔歌咏化作破晓之翼照亮苍穹星海。',
+    145: '慵懒倚立于阳光海岸的皇家狮王，墨镜后的赤瞳随时燃起炽烈雄心。',
     146: '驰骋苍穹的传奇航母少女，以沉稳意志守护每一片她所经过的蔚蓝海域。',
-    9001: '跨越源初星海洋流降临于此世的异界古神，周身萦绕着超越常理的星穹灵光。'
+    147: '身披黑红革带疾驰于赛道的铁血战列，冷峻微笑中藏着无可撼动的铁穹意志。',
+    148: '统率北境极霜的星穹冠位王者，于危机天幕下以绝对冷静执掌终极胜局。',
+    9001: '跨越源初星海洋流降临于此世的异界古神，周身萦绕着超越常理的星穹灵光。',
+    9002: '戴着三角魔女帽、胸佩星芒胸针的灰发旅人魔女，跨越异界星穹而来，以优雅从容的恶与超能魔法游历万界。'
   };
 
   function getSpeciesObtainLocations(speciesId) {
@@ -1650,6 +1663,7 @@
     if (speciesId === 1 || speciesId === 4 || speciesId === 7 || speciesId === 10) specials.push('W-01 苍蓝星海 · 初始契约选择');
     if (speciesId === 201 || speciesId === 204 || speciesId === 207) specials.push('W-02 绯月忍都 · 初始契约选择');
     if (speciesId === 9001) specials.push('活动 · 星穹神域 Lv.100 远神讨伐');
+    if (speciesId === 9002) specials.push('活动 · 魔女旅伴（唯一获取 · 归属 W-01 苍蓝星海）');
 
     return { zones: zones, maxPct: maxPct, evoFrom: evoFrom, specials: specials };
   }

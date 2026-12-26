@@ -2361,6 +2361,34 @@ button, input, select { font-family: inherit; }
   filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
 }
 
+/* 置顶限定赠礼横幅卡片（魔女旅伴 · 伊蕾娜） */
+.event-card.event-featured-raid.event-theme-witch {
+  border-color: rgba(196, 138, 255, 0.78);
+  border-left-color: #c48aff;
+  background: linear-gradient(125deg, rgba(22, 14, 48, 0.96) 0%, rgba(44, 24, 78, 0.92) 55%, rgba(28, 36, 76, 0.90) 100%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 0 24px rgba(196, 138, 255, 0.28);
+}
+.event-card.event-featured-raid.event-theme-witch::before {
+  background: radial-gradient(circle at 86% 45%, rgba(214, 168, 255, 0.26) 0%, rgba(120, 76, 210, 0.12) 40%, rgba(12, 10, 32, 0.20) 78%);
+}
+.event-card.event-featured-raid.event-theme-witch .event-status-pill {
+  background: rgba(196, 138, 255, 0.22);
+  color: #ebd4ff;
+  border-color: rgba(214, 168, 255, 0.65);
+}
+.event-card.event-featured-raid.event-theme-witch .event-boss-halo {
+  background: radial-gradient(circle, rgba(214, 168, 255, 0.40) 0%, rgba(140, 96, 255, 0.22) 48%, rgba(0, 0, 0, 0) 74%);
+}
+.event-card.event-featured-raid.event-theme-witch .event-enter-btn {
+  background: linear-gradient(135deg, #c48aff 0%, #8f6bff 100%);
+  border-color: rgba(240, 216, 255, 0.85);
+  color: #160c2e;
+  box-shadow: 0 0 16px rgba(196, 138, 255, 0.46);
+}
+.event-card.event-featured-raid.event-theme-witch .event-enter-btn:hover {
+  filter: brightness(1.08);
+}
+
 /* ---------- 弹窗层 ---------- */
 .modal-backdrop {
   position: fixed;

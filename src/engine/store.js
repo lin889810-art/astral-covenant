@@ -83,6 +83,7 @@
       worldPools: {},
       crystals: {},
       clearedChapters: {},
+      claimedEvents: {},
       regionProgress: {},
       loopQueue: [],
       team: [],
@@ -145,6 +146,7 @@
       if (typeof Astral.state.arcadeTokens !== 'number' || isNaN(Astral.state.arcadeTokens)) Astral.state.arcadeTokens = 0;
       Astral.state.arcadeStats = Object.assign(base.arcadeStats, data.arcadeStats || {});
       if (!Astral.state.regionProgress || typeof Astral.state.regionProgress !== 'object') Astral.state.regionProgress = {};
+      if (!Astral.state.claimedEvents || typeof Astral.state.claimedEvents !== 'object') Astral.state.claimedEvents = {};
       if (!Astral.state.pokedexCounts || typeof Astral.state.pokedexCounts !== 'object') Astral.state.pokedexCounts = {};
       if (!Astral.state.activePoolKey) Astral.state.activePoolKey = 'linked';
       if (!Astral.state.linkedWorlds || typeof Astral.state.linkedWorlds !== 'object') Astral.state.linkedWorlds = { w01_azure: true };
@@ -160,6 +162,27 @@
       });
       if (!Array.isArray(Astral.state.lastRaidUids)) Astral.state.lastRaidUids = [];
       while (Astral.state.dorm.slots.length < 4) Astral.state.dorm.slots.push({ uid: null, steps: 0 });
+      if (Astral.getMaidenStats) {
+        const clampHp = function (arr) {
+          if (!Array.isArray(arr)) return;
+          arr.forEach(function (m) {
+            if (!m) return;
+            if (m.speciesId !== 9001 && m.lockedMoveId === 'starlight_nova') m.lockedMoveId = null;
+            if (typeof m.hp !== 'number') return;
+            const maxHp = Astral.getMaidenStats(m).maxHp;
+            if (m.hp > maxHp) m.hp = maxHp;
+          });
+        };
+        clampHp(Astral.state.team);
+        clampHp(Astral.state.archive);
+        Object.keys(Astral.state.worldPools).forEach(function (pk) {
+          const snap = Astral.state.worldPools[pk];
+          if (snap) {
+            clampHp(snap.team);
+            clampHp(snap.archive);
+          }
+        });
+      }
       Astral.reconcileDormActors();
       return true;
     } catch (e) {
@@ -688,6 +711,35 @@
     return { added: true, maiden: m };
   };
 
+  Astral.isEventClaimed = function (eventId) {
+    if (Astral.state.claimedEvents && Astral.state.claimedEvents[eventId]) return true;
+    if (eventId === 'evt_witch_companion' && Astral.state.pokedex && Astral.state.pokedex[9002]) return true;
+    return false;
+  };
+
+  Astral.claimWitchCompanionEvent = function () {
+    if (Astral.isEventClaimed('evt_witch_companion')) {
+      if (Astral.renderEventsView) Astral.renderEventsView();
+      return { ok: false, reason: 'already_claimed' };
+    }
+    if (!Astral.state.claimedEvents || typeof Astral.state.claimedEvents !== 'object') {
+      Astral.state.claimedEvents = {};
+    }
+    Astral.state.claimedEvents.evt_witch_companion = true;
+    const res = Astral.addMaidenToLinkedPool(9002, 5, false, false);
+    const inLinked = (Astral.state.activePoolKey || 'linked') === 'linked';
+    Astral.saveGame();
+    if (Astral.renderEventsView) Astral.renderEventsView();
+    if (Astral.refreshHud) Astral.refreshHud();
+    if (Astral.refreshTicker) Astral.refreshTicker();
+    if (Astral.renderSquadView && Astral.runtime.activeTab === 'squad') Astral.renderSquadView();
+    const msg = inLinked
+      ? '✦ 已领取 Lv.5 伊蕾娜，已加入第一世界「苍蓝星海」编队/档案库！'
+      : '✦ 已领取 Lv.5 伊蕾娜，已存入第一世界「苍蓝星海」编队/档案库（返回第一世界或通关当前世界即可使用）！';
+    if (Astral.toast) Astral.toast(msg, 'reward');
+    return { ok: true, result: res };
+  };
+
   Astral.isInDorm = function (uid) {
     return Astral.state.dorm.slots.some(function (s) { return s.uid === uid; });
   };
@@ -1121,6 +1173,14 @@
       if (s.steps >= need) {
         s.steps = 0;
         const baseId = fam.length > 0 ? fam[0].id : sp.id;
+        if (baseId === 9002) {
+          const bonusExp = Math.max(80, Math.round(baseExp * 2.5));
+          Astral.addExpToMaiden(m, bonusExp, silent);
+          if (!silent && Astral.runtime.activeTab === 'dorm') {
+            Astral.spawnDormEmote(i, '旅伴共鸣 +' + bonusExp + ' EXP', '#c48aff');
+          }
+          continue;
+        }
         const baseRate = Astral.CONFIG.SHINY_BASE_RATE || (1 / 2048);
         const shiny = Math.random() < (baseRate * (Astral.isBuffActive('macaron') ? 2.5 : 1));
         const res = Astral.tryCaptureAndAdd(baseId, 1, shiny, silent);

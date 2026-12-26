@@ -26,7 +26,7 @@
       dragon:   preferPhy ? ['dragon_claw','dragon_rush','outrage'] : ['twister','dragon_pulse','draco_meteor'],
       dark:     preferPhy ? ['bite','sucker_punch','night_slash','crunch','knock_off'] : ['snarl','dark_pulse','fiery_wrath'],
       steel:    preferPhy ? ['bullet_punch','metal_claw','smart_strike','iron_head','meteor_mash'] : ['mirror_shot','flash_cannon','steel_beam'],
-      fairy:    preferPhy ? ['spirit_break','play_rough'] : ['disarm_voice','draining_kiss','dazzling_gleam','moonblast','starlight_nova']
+      fairy:    preferPhy ? ['spirit_break','play_rough'] : ['disarm_voice','draining_kiss','dazzling_gleam','moonblast']
     };
     const lvs = [1, 10, 18, 28, 38, 48];
     const out = [], used = {};
@@ -49,85 +49,85 @@
   // [id, name, types, paletteKey, rarity, [HP,Atk,Def,SpA,SpD,Spd], evolveReq, evolveTo, familyId, growth, baseExp]
   const SHINOBI_RAW = [
     // 御三家（3段进化）
-    [201, '井河浅葱',             ['electric','steel'],  'gosha',       2, [60,72,56,58,52,78],    16, 202, 201, 'medium_slow', 78],
-    [202, '井河浅葱·迅雷',        ['electric','steel'],  'gosha',       3, [74,92,68,74,64,96],    36, 203, 201, 'medium_slow', 152],
-    [203, '井河浅葱·雷切极意',    ['electric','steel'],  'gosha',       4, [88,118,82,92,76,120],  null,null,201, 'medium_slow', 240],
+    [201, '井河浅葱',             ['electric','steel'],  'gosha',       2, [58,70,55,57,51,76],    16, 202, 201, 'medium_slow', 78],
+    [202, '井河浅葱·迅雷',        ['electric','steel'],  'gosha',       3, [72,90,66,72,63,94],    36, 203, 201, 'medium_slow', 152],
+    [203, '井河浅葱·雷切极意',    ['electric','steel'],  'gosha',       4, [86,115,80,90,74,117],  null,null,201, 'medium_slow', 240],
 
-    [204, '井河樱',               ['ghost','fighting'],  'gosha',       2, [58,76,52,56,50,82],    16, 205, 204, 'medium_slow', 78],
-    [205, '井河樱·影舞',          ['ghost','fighting'],  'gosha',       3, [72,96,64,70,62,102],   36, 206, 204, 'medium_slow', 152],
-    [206, '井河樱·幻影破魔',      ['ghost','fighting'],  'gosha',       4, [84,122,76,86,74,126],  null,null,204, 'medium_slow', 240],
+    [204, '井河樱',               ['ghost','fighting'],  'gosha',       2, [56,74,51,55,49,80],    16, 205, 204, 'medium_slow', 78],
+    [205, '井河樱·影舞',          ['ghost','fighting'],  'gosha',       3, [70,94,62,68,61,100],   36, 206, 204, 'medium_slow', 152],
+    [206, '井河樱·幻影破魔',      ['ghost','fighting'],  'gosha',       4, [82,119,74,84,72,123],  null,null,204, 'medium_slow', 240],
 
-    [207, '水城不知火',           ['water','psychic'],   'gosha',       2, [64,58,56,74,68,62],    16, 208, 207, 'medium_slow', 78],
-    [208, '水城不知火·幻潮',      ['water','psychic'],   'gosha',       3, [78,74,68,94,86,78],    36, 209, 207, 'medium_slow', 152],
-    [209, '水城不知火·苍月幻影',  ['water','psychic'],   'gosha',       4, [92,88,80,118,108,94],  null,null,207, 'medium_slow', 240],
+    [207, '水城不知火',           ['water','psychic'],   'gosha',       2, [62,57,55,72,66,61],    16, 208, 207, 'medium_slow', 78],
+    [208, '水城不知火·幻潮',      ['water','psychic'],   'gosha',       3, [76,72,66,92,84,76],    36, 209, 207, 'medium_slow', 152],
+    [209, '水城不知火·苍月幻影',  ['water','psychic'],   'gosha',       4, [90,86,78,115,105,92],  null,null,207, 'medium_slow', 240],
 
     // 三段家族（210~218）
-    [210, '八津紫',               ['dark','fighting'],   'gosha',       2, [68,78,64,46,54,48],    20, 211, 210, 'medium_fast', 84],
-    [211, '八津紫·裂界',          ['dark','fighting'],   'gosha',       3, [84,100,78,56,66,58],   38, 212, 210, 'medium_fast', 156],
-    [212, '八津紫·修罗巨斧',      ['dark','fighting'],   'gosha',       4, [100,126,94,68,78,70],  null,null,210, 'medium_fast', 238],
+    [210, '八津紫',               ['dark','fighting'],   'gosha',       2, [66,76,62,45,53,47],    20, 211, 210, 'medium_fast', 84],
+    [211, '八津紫·裂界',          ['dark','fighting'],   'gosha',       3, [82,97,76,55,64,57],   38, 212, 210, 'medium_fast', 156],
+    [212, '八津紫·修罗巨斧',      ['dark','fighting'],   'gosha',       4, [98,123,92,66,76,68],  null,null,210, 'medium_fast', 238],
 
-    [213, '甲河凛',               ['electric','psychic'],'gosha',       2, [58,54,54,76,62,74],    20, 214, 213, 'medium_fast', 84],
-    [214, '甲河凛·紫电',          ['electric','psychic'],'gosha',       3, [72,68,66,98,78,92],    38, 215, 213, 'medium_fast', 156],
-    [215, '甲河凛·雷煌天翼',      ['electric','psychic'],'gosha',       4, [84,82,78,122,94,114],  null,null,213, 'medium_fast', 238],
+    [213, '甲河凛',               ['electric','psychic'],'gosha',       2, [57,53,53,74,60,72],    20, 214, 213, 'medium_fast', 84],
+    [214, '甲河凛·紫电',          ['electric','psychic'],'gosha',       3, [70,66,64,96,76,90],    38, 215, 213, 'medium_fast', 156],
+    [215, '甲河凛·雷煌天翼',      ['electric','psychic'],'gosha',       4, [82,80,76,119,92,111],  null,null,213, 'medium_fast', 238],
 
-    [216, '水城雪风',             ['electric','fairy'],  'gosha',       2, [56,62,52,70,58,80],    20, 217, 216, 'medium_fast', 84],
-    [217, '水城雪风·迅电',        ['electric','fairy'],  'gosha',       3, [70,80,62,92,72,102],   38, 218, 216, 'medium_fast', 156],
-    [218, '水城雪风·苍雷双枪',    ['electric','fairy'],  'gosha',       4, [82,96,74,116,86,124],  null,null,216, 'medium_fast', 238],
+    [216, '水城雪风',             ['electric','fairy'],  'gosha',       2, [55,60,51,68,57,78],    20, 217, 216, 'medium_fast', 84],
+    [217, '水城雪风·迅电',        ['electric','fairy'],  'gosha',       3, [68,78,61,90,70,99],   38, 218, 216, 'medium_fast', 156],
+    [218, '水城雪风·苍雷双枪',    ['electric','fairy'],  'gosha',       4, [80,94,72,113,84,121],  null,null,216, 'medium_fast', 238],
 
     // 二段家族（219~254）
-    [219, '艾米丽·西蒙斯',        ['steel','electric'],  'tma_tech',    2, [68,58,72,76,68,58],    28, 220, 219, 'medium_fast', 102],
-    [220, '艾米丽·武装展开',      ['steel','electric'],  'tma_tech',    4, [88,76,94,108,92,76],   null,null,219, 'medium_fast', 208],
+    [219, '艾米丽·西蒙斯',        ['steel','electric'],  'tma_tech',    2, [66,57,70,74,66,57],    28, 220, 219, 'medium_fast', 102],
+    [220, '艾米丽·武装展开',      ['steel','electric'],  'tma_tech',    4, [86,74,92,105,90,74],   null,null,219, 'medium_fast', 208],
 
-    [221, '高坂静流',             ['grass','poison'],    'gosha',       2, [64,66,58,70,66,68],    28, 222, 221, 'medium_fast', 100],
-    [222, '高坂静流·翠影花葬',    ['grass','poison'],    'gosha',       4, [82,86,74,98,88,92],    null,null,221, 'medium_fast', 202],
+    [221, '高坂静流',             ['grass','poison'],    'gosha',       2, [63,64,57,68,64,66],    28, 222, 221, 'medium_fast', 100],
+    [222, '高坂静流·翠影花葬',    ['grass','poison'],    'gosha',       4, [80,84,72,95,86,90],    null,null,221, 'medium_fast', 202],
 
-    [223, '心愿寺红',             ['fire','steel'],      'gosha',       2, [62,80,60,64,54,78],    30, 224, 223, 'medium_fast', 106],
-    [224, '心愿寺红·绯红剑鬼',    ['fire','steel'],      'gosha',       4, [80,114,78,84,68,104],  null,null,223, 'medium_fast', 214],
+    [223, '心愿寺红',             ['fire','steel'],      'gosha',       2, [60,78,59,62,53,76],    30, 224, 223, 'medium_fast', 106],
+    [224, '心愿寺红·绯红剑鬼',    ['fire','steel'],      'gosha',       4, [78,111,76,82,66,102],  null,null,223, 'medium_fast', 214],
 
-    [225, '菲利西亚',             ['dark','ghost'],      'demon',       2, [60,72,54,72,58,82],    30, 226, 225, 'medium_fast', 106],
-    [226, '菲利西亚·猩红夜宴',    ['dark','ghost'],      'demon',       4, [78,102,70,104,76,108], null,null,225, 'medium_fast', 214],
+    [225, '菲利西亚',             ['dark','ghost'],      'demon',       2, [58,70,53,70,57,80],    30, 226, 225, 'medium_fast', 106],
+    [226, '菲利西亚·猩红夜宴',    ['dark','ghost'],      'demon',       4, [76,100,68,102,74,105], null,null,225, 'medium_fast', 214],
 
-    [227, '神村舞华',             ['fire','fighting'],   'gosha',       2, [66,78,58,72,56,70],    30, 228, 227, 'medium_fast', 106],
-    [228, '神村舞华·爆炎武装',    ['fire','fighting'],   'gosha',       4, [86,108,76,100,72,94],  null,null,227, 'medium_fast', 214],
+    [227, '神村舞华',             ['fire','fighting'],   'gosha',       2, [64,76,57,70,55,68],    30, 228, 227, 'medium_fast', 106],
+    [228, '神村舞华·爆炎武装',    ['fire','fighting'],   'gosha',       4, [84,105,74,98,70,92],  null,null,227, 'medium_fast', 214],
 
-    [229, '上原凛子',             ['ghost','steel'],     'gosha',       1, [54,68,50,52,48,66],    22, 230, 229, 'fast',        74],
-    [230, '上原凛子·瞬斩',        ['ghost','steel'],     'gosha',       3, [72,98,68,68,62,96],    null,null,229, 'fast',        158],
+    [229, '上原凛子',             ['ghost','steel'],     'gosha',       1, [51,64,47,49,45,62],    22, 230, 229, 'fast',        74],
+    [230, '上原凛子·瞬斩',        ['ghost','steel'],     'gosha',       3, [68,92,64,64,58,91],    null,null,229, 'fast',        158],
 
-    [231, '神无月空',             ['flying','electric'], 'gosha',       1, [52,62,48,60,50,74],    22, 232, 231, 'fast',        74],
-    [232, '神无月空·疾风羽刃',    ['flying','electric'], 'gosha',       3, [68,88,62,84,66,106],   null,null,231, 'fast',        158],
+    [231, '神无月空',             ['flying','electric'], 'gosha',       1, [49,58,45,57,47,70],    22, 232, 231, 'fast',        74],
+    [232, '神无月空·疾风羽刃',    ['flying','electric'], 'gosha',       3, [64,83,59,79,62,100],   null,null,231, 'fast',        158],
 
-    [233, '诺亚·布朗',            ['psychic','dark'],    'tma_tech',    1, [58,48,54,66,60,54],    24, 234, 233, 'fast',        76],
-    [234, '诺亚·布朗·拟态',       ['psychic','dark'],    'tma_tech',    3, [76,62,70,94,86,74],    null,null,233, 'fast',        160],
+    [233, '诺亚·布朗',            ['psychic','dark'],    'tma_tech',    1, [55,45,51,62,56,51],    24, 234, 233, 'fast',        76],
+    [234, '诺亚·布朗·拟态',       ['psychic','dark'],    'tma_tech',    3, [72,58,66,88,81,70],    null,null,233, 'fast',        160],
 
-    [235, '桐生佐马子',           ['steel','psychic'],   'tma_tech',    2, [64,62,72,74,66,54],    26, 236, 235, 'medium_fast', 92],
-    [236, '桐生佐马子·机巧核',    ['steel','psychic'],   'tma_tech',    3, [82,78,94,98,86,68],    null,null,235, 'medium_fast', 166],
+    [235, '桐生佐马子',           ['steel','psychic'],   'tma_tech',    2, [60,59,68,70,62,51],    26, 236, 235, 'medium_fast', 92],
+    [236, '桐生佐马子·机巧核',    ['steel','psychic'],   'tma_tech',    3, [77,74,89,92,81,64],    null,null,235, 'medium_fast', 166],
 
-    [237, '蛇子',                 ['poison','dark'],     'gosha',       1, [54,64,52,58,52,68],    22, 238, 237, 'fast',        72],
-    [238, '蛇子·影毒',            ['poison','dark'],     'gosha',       3, [70,90,68,82,66,94],    null,null,237, 'fast',        156],
+    [237, '蛇子',                 ['poison','dark'],     'gosha',       1, [51,60,49,55,49,64],    22, 238, 237, 'fast',        72],
+    [238, '蛇子·影毒',            ['poison','dark'],     'gosha',       3, [66,85,64,77,62,89],    null,null,237, 'fast',        156],
 
-    [239, '扶桑·影忍',            ['normal','ghost'],    'gosha',       1, [56,60,54,48,52,62],    22, 240, 239, 'fast',        68],
-    [240, '扶桑·影忍·暗步',       ['normal','ghost'],    'gosha',       2, [72,82,68,62,64,86],    null,null,239, 'fast',        134],
+    [239, '扶桑·影忍',            ['normal','ghost'],    'gosha',       1, [50,53,48,42,46,55],    22, 240, 239, 'fast',        68],
+    [240, '扶桑·影忍·暗步',       ['normal','ghost'],    'gosha',       2, [64,72,60,55,57,76],    null,null,239, 'fast',        134],
 
-    [241, '时子',                 ['psychic','ghost'],   'gosha',       2, [58,52,58,76,72,64],    26, 242, 241, 'medium_fast', 94],
-    [242, '时子·时砂夜蝶',        ['psychic','ghost'],   'gosha',       3, [74,68,74,104,96,86],   null,null,241, 'medium_fast', 168],
+    [241, '时子',                 ['psychic','ghost'],   'gosha',       2, [55,49,55,71,68,60],    26, 242, 241, 'medium_fast', 94],
+    [242, '时子·时砂夜蝶',        ['psychic','ghost'],   'gosha',       3, [70,64,70,98,90,81],   null,null,241, 'medium_fast', 168],
 
-    [243, '紫水',                 ['water','steel'],     'tma_tech',    2, [68,66,74,68,68,54],    26, 244, 243, 'medium_fast', 94],
-    [244, '紫水·武装甲壳',        ['water','steel'],     'tma_tech',    3, [88,88,98,86,88,68],    null,null,243, 'medium_fast', 168],
+    [243, '紫水',                 ['water','steel'],     'tma_tech',    2, [64,62,70,64,64,51],    26, 244, 243, 'medium_fast', 94],
+    [244, '紫水·武装甲壳',        ['water','steel'],     'tma_tech',    3, [83,83,92,81,83,64],    null,null,243, 'medium_fast', 168],
 
-    [245, '索拉',                 ['electric','flying'], 'gosha',       1, [52,58,48,64,52,70],    24, 246, 245, 'fast',        74],
-    [246, '索拉·星羽',            ['electric','flying'], 'gosha',       3, [68,78,62,92,68,100],   null,null,245, 'fast',        158],
+    [245, '索拉',                 ['electric','flying'], 'gosha',       1, [49,55,45,60,49,66],    24, 246, 245, 'fast',        74],
+    [246, '索拉·星羽',            ['electric','flying'], 'gosha',       3, [64,74,58,87,64,94],   null,null,245, 'fast',        158],
 
-    [247, '艾蕾娜',               ['dark','poison'],     'nomad',       2, [60,72,56,66,58,76],    28, 248, 247, 'medium_fast', 98],
-    [248, '艾蕾娜·暗夜蔷薇',      ['dark','poison'],     'nomad',       3, [78,96,72,88,74,100],   null,null,247, 'medium_fast', 172],
+    [247, '艾蕾娜',               ['dark','poison'],     'nomad',       2, [56,68,53,62,55,72],    28, 248, 247, 'medium_fast', 98],
+    [248, '艾蕾娜·暗夜蔷薇',      ['dark','poison'],     'nomad',       3, [74,90,68,83,70,94],   null,null,247, 'medium_fast', 172],
 
-    [249, '莉娜',                 ['fire','psychic'],    'nomad',       2, [58,56,54,78,66,72],    28, 250, 249, 'medium_fast', 98],
-    [250, '莉娜·绯幻舞姬',        ['fire','psychic'],    'nomad',       3, [74,72,68,106,88,94],   null,null,249, 'medium_fast', 172],
+    [249, '莉娜',                 ['fire','psychic'],    'nomad',       2, [55,53,51,73,62,68],    28, 250, 249, 'medium_fast', 98],
+    [250, '莉娜·绯幻舞姬',        ['fire','psychic'],    'nomad',       3, [70,68,64,100,83,88],   null,null,249, 'medium_fast', 172],
 
-    [251, '莱娜',                 ['ice','steel'],       'nomad',       2, [66,72,68,62,64,62],    28, 252, 251, 'medium_fast', 98],
-    [252, '莱娜·霜刃猎手',        ['ice','steel'],       'nomad',       3, [86,98,90,82,80,82],    null,null,251, 'medium_fast', 174],
+    [251, '莱娜',                 ['ice','steel'],       'nomad',       2, [62,68,64,59,60,58],    28, 252, 251, 'medium_fast', 98],
+    [252, '莱娜·霜刃猎手',        ['ice','steel'],       'nomad',       3, [81,92,85,77,76,77],    null,null,251, 'medium_fast', 174],
 
-    [253, '米拉贝尔',             ['steel','fire'],      'tma_tech',    2, [68,70,74,72,64,50],    28, 254, 253, 'medium_fast', 100],
-    [254, '米拉贝尔·重装炮塔',    ['steel','fire'],      'tma_tech',    4, [90,94,100,102,82,66],  null,null,253, 'medium_fast', 204],
+    [253, '米拉贝尔',             ['steel','fire'],      'tma_tech',    2, [66,68,72,70,63,49],    28, 254, 253, 'medium_fast', 100],
+    [254, '米拉贝尔·重装炮塔',    ['steel','fire'],      'tma_tech',    4, [88,92,98,99,80,64],  null,null,253, 'medium_fast', 204],
 
     // 五大 UR 王牌（255~259，rarity 5，BST 606~618）
     [255, '英格丽德',             ['dark','steel'],      'demon',       5, [96,126,96,94,88,108],  null,null,255, 'slow',        292], // BST 608
@@ -149,8 +149,8 @@
     256: [{lv:1,id:'flame_burst'},{lv:22,id:'snarl'},{lv:36,id:'flamethrower'},{lv:48,id:'dark_pulse'},{lv:60,id:'heat_wave'},{lv:70,id:'fire_blast'}],
     257: [{lv:1,id:'ice_shard'},{lv:22,id:'shadow_claw'},{lv:36,id:'icicle_crash'},{lv:48,id:'shadow_ball'},{lv:60,id:'freeze_dry'},{lv:70,id:'blizzard'}],
     258: [{lv:1,id:'psybeam'},{lv:22,id:'twister'},{lv:36,id:'psyshock'},{lv:48,id:'dragon_pulse'},{lv:60,id:'psychic'},{lv:70,id:'draco_meteor'}],
-    259: [{lv:1,id:'disarm_voice'},{lv:22,id:'snarl'},{lv:36,id:'dazzling_gleam'},{lv:48,id:'dark_pulse'},{lv:60,id:'moonblast'},{lv:70,id:'starlight_nova'}],
-    260: [{lv:1,id:'dark_pulse'},{lv:28,id:'dazzling_gleam'},{lv:44,id:'fiery_wrath'},{lv:58,id:'moonblast'},{lv:72,id:'astral_barrage'},{lv:84,id:'starlight_nova'}],
+    259: [{lv:1,id:'disarm_voice'},{lv:22,id:'snarl'},{lv:36,id:'dazzling_gleam'},{lv:48,id:'dark_pulse'},{lv:60,id:'moonblast'},{lv:70,id:'fiery_wrath'}],
+    260: [{lv:1,id:'dark_pulse'},{lv:28,id:'dazzling_gleam'},{lv:44,id:'fiery_wrath'},{lv:58,id:'moonblast'},{lv:72,id:'astral_barrage'},{lv:84,id:'psystrike'}],
     261: [{lv:1,id:'thunderbolt'},{lv:28,id:'dragon_claw'},{lv:44,id:'discharge'},{lv:58,id:'outrage'},{lv:72,id:'thunder'},{lv:84,id:'draco_meteor'}]
   };
 
