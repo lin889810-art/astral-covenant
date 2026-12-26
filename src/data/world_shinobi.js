@@ -187,7 +187,7 @@
 
   // ==========================================================================
   // W-02 绯月忍都 · 13 座地域
-  // 8 主线镇灵契约师 + 断界长廊（50步劲敌契约师） + 绯月冠位通行证（五殿25连战） + 3 秘境/圣域
+  // 8 主线镇灵契约师 + 断界长廊（50步劲敌契约师） + 绯月冠位通行证（五殿15连战） + 3 秘境/圣域
   // ==========================================================================
   const F_PORTRAIT = 'art/icons/contractor_rival.png';
   const SHINOBI_CHAPTERS = [
@@ -196,24 +196,25 @@
       badgeName: '破魔结晶', regionName: '五车学园 · 破魔训练场', subTitle: '五车学园 · 破魔训练场',
       crystalIcon: 'art/icons/ico_crystal_3.png', theme: 'sakura_isle',
       mapX: 105, mapY: 330, links: ['w2_ch2'],
-      recLv: 'Lv.6-16', rewardMin: 1900, rewardMax: 2700, unlockReq: 'ch9',
+      recLv: 'Lv.4-20', rewardMin: 1900, rewardMax: 2700, unlockReq: 'ch9',
       trialPrereq: { minSteps: 4, minZones: 1 },
       zones: [
-        { id: 'w2_c1_z0', name: '樱门演武场', tier: 0, tierLabel: '初始区域', theme: 'sakura_isle', minLv: 4, maxLv: 9, minStepsToAdvance: 4,
+        { id: 'w2_c1_z0', name: '樱门演武场', tier: 0, tierLabel: '初始区域', theme: 'sakura_isle', minLv: 3, maxLv: 6, minStepsToAdvance: 4,
           ecologyDesc: '五车学园晨雾缭绕的外庭，年轻的破魔少女在此晨练。',
           spawns: [{id:229,weight:28},{id:239,weight:26},{id:237,weight:24},{id:245,weight:22}] },
-        { id: 'w2_c1_z1', name: '竹林结界道', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', minLv: 8, maxLv: 13, minStepsToAdvance: 5,
+        { id: 'w2_c1_z1', name: '竹林结界道', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', minLv: 7, maxLv: 11, minStepsToAdvance: 5,
           ecologyDesc: '布满符印的幽静竹林，常见隐蔽型与暗步少女。',
           spawns: [{id:231,weight:26},{id:229,weight:24},{id:210,weight:26},{id:239,weight:24}] },
         { id: 'w2_c1_z2', name: '破魔本堂前庭', tier: 2, tierLabel: '核心区域', theme: 'azure_sunset', minLv: 11, maxLv: 15, minStepsToAdvance: 6,
-          ecologyDesc: '学园高层检阅之所，高潜力新生与力战型少女汇聚。',
+          ecologyDesc: '学园高层检阅之所，蜕变少女与力战型新生汇聚。',
           spawns: [{id:210,weight:28},{id:230,weight:24},{id:240,weight:24},{id:221,weight:24}] }
       ],
       trialBoss: {
         name: '镇灵契约师 · 绫音', roleLabel: '地域镇灵契约师',
+        typeTheme: 'fighting', typeThemeLabel: '格斗系',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '初来绯月忍都的旅人，先让我的破魔小队检验你的指挥吧。', paletteKey: 'gosha',
-        waves: [{ name: '镇灵契约师 · 绫音', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '初来绯月忍都的旅人，先让我的破魔小队检验你的指挥吧。', team: [{id:229,lv:12},{id:210,lv:15}] }]
+        waves: [{ name: '镇灵契约师 · 绫音', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '初来绯月忍都的旅人，先让我的破魔小队检验你的指挥吧。', team: [{id:204,lv:17},{id:210,lv:20}] }]
       }
     },
     {
@@ -221,24 +222,25 @@
       badgeName: '紫电结晶', regionName: '暗街霓虹 · 紫电高架', subTitle: '暗街霓虹 · 紫电高架',
       crystalIcon: 'art/icons/ico_crystal_2.png', theme: 'iron_storm',
       mapX: 215, mapY: 225, links: ['w2_ch3'],
-      recLv: 'Lv.14-23', rewardMin: 2900, rewardMax: 4300, unlockReq: 'w2_ch1',
+      recLv: 'Lv.12-26', rewardMin: 2900, rewardMax: 4300, unlockReq: 'w2_ch1',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'w2_c2_z0', name: '新宿雨夜后巷', tier: 0, tierLabel: '初始区域', theme: 'iron_storm', minLv: 12, maxLv: 17, minStepsToAdvance: 4,
+        { id: 'w2_c2_z0', name: '新宿雨夜后巷', tier: 0, tierLabel: '初始区域', theme: 'iron_storm', minLv: 12, maxLv: 16, minStepsToAdvance: 4,
           ecologyDesc: '霓虹映照积水的暗巷，疾电与侦察型少女暗中巡逻。',
           spawns: [{id:245,weight:28},{id:231,weight:26},{id:237,weight:24},{id:240,weight:22}] },
-        { id: 'w2_c2_z1', name: '高压变电中庭', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', minLv: 15, maxLv: 20, minStepsToAdvance: 5,
+        { id: 'w2_c2_z1', name: '高压变电中庭', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', minLv: 16, maxLv: 20, minStepsToAdvance: 5,
           ecologyDesc: '电流嗡鸣的高架中庭，雷系少女常在此汲取灵压。',
           spawns: [{id:213,weight:26},{id:246,weight:24},{id:232,weight:26},{id:216,weight:24}] },
-        { id: 'w2_c2_z2', name: '紫电屋顶回廊', tier: 2, tierLabel: '核心区域', theme: 'azure_sunset', minLv: 18, maxLv: 22, minStepsToAdvance: 6,
-          ecologyDesc: '俯瞰不夜城的摩天回廊，精英雷遁少女盘踞于此。',
-          spawns: [{id:213,weight:26},{id:214,weight:24},{id:246,weight:24},{id:217,weight:26}] }
+        { id: 'w2_c2_z2', name: '紫电屋顶回廊', tier: 2, tierLabel: '核心区域', theme: 'azure_sunset', minLv: 19, maxLv: 23, minStepsToAdvance: 6,
+          ecologyDesc: '俯瞰不夜城的摩天回廊，精英雷遁与御三家少女盘踞于此。',
+          spawns: [{id:213,weight:22},{id:214,weight:22},{id:246,weight:20},{id:217,weight:22},{id:201,weight:7},{id:204,weight:7}] }
       ],
       trialBoss: {
         name: '镇灵契约师 · 玲奈', roleLabel: '地域镇灵契约师',
+        typeTheme: 'flying', typeThemeLabel: '飞行系',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '霓虹之下速度决定一切，你能追上她们的雷影吗？', paletteKey: 'gosha',
-        waves: [{ name: '镇灵契约师 · 玲奈', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '霓虹之下速度决定一切，你能追上她们的雷影吗？', team: [{id:245,lv:19},{id:213,lv:22}] }]
+        waves: [{ name: '镇灵契约师 · 玲奈', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '霓虹之下速度决定一切，你能追上她们的雷影吗？', team: [{id:231,lv:23},{id:246,lv:26}] }]
       }
     },
     {
@@ -246,24 +248,25 @@
       badgeName: '幻雷结晶', regionName: '旧都地下 · 幻雷地铁', subTitle: '旧都地下 · 幻雷地铁',
       crystalIcon: 'art/icons/ico_crystal_4.png', theme: 'iron_storm',
       mapX: 315, mapY: 130, links: ['w2_ch4'],
-      recLv: 'Lv.21-30', rewardMin: 4200, rewardMax: 6000, unlockReq: 'w2_ch2',
+      recLv: 'Lv.18-32', rewardMin: 4200, rewardMax: 6000, unlockReq: 'w2_ch2',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'w2_c3_z0', name: '废弃站台外环', tier: 0, tierLabel: '初始区域', theme: 'iron_storm', minLv: 20, maxLv: 25, minStepsToAdvance: 4,
+        { id: 'w2_c3_z0', name: '废弃站台外环', tier: 0, tierLabel: '初始区域', theme: 'iron_storm', minLv: 18, maxLv: 22, minStepsToAdvance: 4,
           ecologyDesc: '回荡着电弧余音的旧站台，幽影与疾风少女频繁现身。',
           spawns: [{id:231,weight:26},{id:232,weight:24},{id:233,weight:26},{id:241,weight:24}] },
-        { id: 'w2_c3_z1', name: '幽蓝电缆隧洞', tier: 1, tierLabel: '深层区域', theme: 'polar_ice', minLv: 23, maxLv: 28, minStepsToAdvance: 5,
+        { id: 'w2_c3_z1', name: '幽蓝电缆隧洞', tier: 1, tierLabel: '深层区域', theme: 'polar_ice', minLv: 22, maxLv: 26, minStepsToAdvance: 5,
           ecologyDesc: '光线稀薄的地下隧洞，充斥着拟态与超能少女。',
           spawns: [{id:216,weight:26},{id:234,weight:24},{id:243,weight:26},{id:242,weight:24}] },
         { id: 'w2_c3_z2', name: '幻雷核心变电所', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', minLv: 26, maxLv: 30, minStepsToAdvance: 6,
           ecologyDesc: '旧都灵压汇聚的地下枢纽，雪风与幻电主力守护此地。',
-          spawns: [{id:217,weight:28},{id:214,weight:24},{id:244,weight:24},{id:246,weight:24}] }
+          spawns: [{id:217,weight:24},{id:214,weight:22},{id:244,weight:22},{id:246,weight:22},{id:207,weight:10}] }
       ],
       trialBoss: {
         name: '镇灵契约师 · 枫华', roleLabel: '地域镇灵契约师',
+        typeTheme: 'electric', typeThemeLabel: '电系',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '地下轨道的每一束雷光，都会封锁你的退路。', paletteKey: 'gosha',
-        waves: [{ name: '镇灵契约师 · 枫华', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '地下轨道的每一束雷光，都会封锁你的退路。', team: [{id:231,lv:25},{id:216,lv:29}] }]
+        waves: [{ name: '镇灵契约师 · 枫华', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '地下轨道的每一束雷光，都会封锁你的退路。', team: [{id:213,lv:28},{id:216,lv:30},{id:217,lv:32}] }]
       }
     },
     {
@@ -271,24 +274,25 @@
       badgeName: '机巧结晶', regionName: '重工特区 · 机巧船坞', subTitle: '重工特区 · 机巧船坞',
       crystalIcon: 'art/icons/ico_crystal_5.png', theme: 'iron_storm',
       mapX: 430, mapY: 225, links: ['w2_ch5'],
-      recLv: 'Lv.28-37', rewardMin: 6000, rewardMax: 8400, unlockReq: 'w2_ch3',
+      recLv: 'Lv.25-38', rewardMin: 6000, rewardMax: 8400, unlockReq: 'w2_ch3',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'w2_c4_z0', name: '钢材装卸码头', tier: 0, tierLabel: '初始区域', theme: 'iron_storm', minLv: 27, maxLv: 32, minStepsToAdvance: 4,
+        { id: 'w2_c4_z0', name: '钢材装卸码头', tier: 0, tierLabel: '初始区域', theme: 'iron_storm', minLv: 25, maxLv: 29, minStepsToAdvance: 4,
           ecologyDesc: '巨型机械臂林立的港区外环，武装与钢系少女活跃。',
           spawns: [{id:235,weight:26},{id:243,weight:26},{id:253,weight:24},{id:233,weight:24}] },
-        { id: 'w2_c4_z1', name: '自动装配中枢', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', minLv: 30, maxLv: 35, minStepsToAdvance: 5,
-          ecologyDesc: '机械轰鸣不息的流水线核心，高阶机巧少女在此巡检。',
-          spawns: [{id:236,weight:26},{id:244,weight:26},{id:219,weight:26},{id:234,weight:22}] },
-        { id: 'w2_c4_z2', name: '重装机甲试验场', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', minLv: 33, maxLv: 38, minStepsToAdvance: 6,
+        { id: 'w2_c4_z1', name: '自动装配中枢', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', minLv: 29, maxLv: 33, minStepsToAdvance: 5,
+          ecologyDesc: '机械轰鸣不息的流水线核心，高阶机巧与幻潮少女在此巡检。',
+          spawns: [{id:236,weight:24},{id:244,weight:24},{id:219,weight:22},{id:234,weight:18},{id:208,weight:12}] },
+        { id: 'w2_c4_z2', name: '重装机甲试验场', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', minLv: 33, maxLv: 37, minStepsToAdvance: 6,
           ecologyDesc: '特区最深处的保密靶场，出没武装展开态与重炮主力。',
           spawns: [{id:219,weight:26},{id:220,weight:22},{id:254,weight:26},{id:236,weight:26}] }
       ],
       trialBoss: {
         name: '镇灵契约师 · 克洛伊', roleLabel: '地域镇灵契约师',
+        typeTheme: 'psychic', typeThemeLabel: '超能系',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '血肉之躯终有极限，让机巧武装给你上一课。', paletteKey: 'tma_tech',
-        waves: [{ name: '镇灵契约师 · 克洛伊', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '血肉之躯终有极限，让机巧武装给你上一课。', team: [{id:235,lv:31},{id:243,lv:33},{id:219,lv:36}] }]
+        waves: [{ name: '镇灵契约师 · 克洛伊', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '血肉之躯终有极限，让机巧武装给你上一课。', team: [{id:233,lv:34},{id:235,lv:35},{id:234,lv:36},{id:236,lv:38}] }]
       }
     },
     {
@@ -296,24 +300,25 @@
       badgeName: '翠影结晶', regionName: '雾隐溪谷 · 翠影古林', subTitle: '雾隐溪谷 · 翠影古林',
       crystalIcon: 'art/icons/ico_crystal_6.png', theme: 'sakura_isle',
       mapX: 545, mapY: 315, links: ['w2_ch6', 'w2_sp_sword'],
-      recLv: 'Lv.35-44', rewardMin: 8600, rewardMax: 11800, unlockReq: 'w2_ch4',
+      recLv: 'Lv.32-45', rewardMin: 8600, rewardMax: 11800, unlockReq: 'w2_ch4',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'w2_c5_z0', name: '浓雾药草坡', tier: 0, tierLabel: '初始区域', theme: 'sakura_isle', minLv: 34, maxLv: 39, minStepsToAdvance: 4,
+        { id: 'w2_c5_z0', name: '浓雾药草坡', tier: 0, tierLabel: '初始区域', theme: 'sakura_isle', minLv: 32, maxLv: 37, minStepsToAdvance: 4,
           ecologyDesc: '终年弥漫草木清香的山坡，毒草与影遁少女常于雾中穿梭。',
-          spawns: [{id:237,weight:26},{id:238,weight:26},{id:221,weight:26},{id:241,weight:22}] },
-        { id: 'w2_c5_z1', name: '古藤吊桥峡', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', minLv: 37, maxLv: 42, minStepsToAdvance: 5,
+          spawns: [{id:237,weight:22},{id:238,weight:28},{id:221,weight:26},{id:241,weight:24}] },
+        { id: 'w2_c5_z1', name: '古藤吊桥峡', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', minLv: 36, maxLv: 41, minStepsToAdvance: 5,
           ecologyDesc: '悬于溪谷之上的隐秘峡道，擅长埋伏与剧毒的少女驻守。',
-          spawns: [{id:238,weight:26},{id:247,weight:26},{id:242,weight:24},{id:221,weight:24}] },
-        { id: 'w2_c5_z2', name: '翠影花葬秘庭', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', minLv: 40, maxLv: 45, minStepsToAdvance: 6,
+          spawns: [{id:238,weight:26},{id:247,weight:24},{id:242,weight:26},{id:222,weight:24}] },
+        { id: 'w2_c5_z2', name: '翠影花葬秘庭', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', minLv: 40, maxLv: 44, minStepsToAdvance: 6,
           ecologyDesc: '深林尽头的幽暗花庭，高阶翠影少女守护着古林灵脉。',
           spawns: [{id:222,weight:28},{id:248,weight:26},{id:238,weight:22},{id:211,weight:24}] }
       ],
       trialBoss: {
         name: '镇灵契约师 · 翠莲', roleLabel: '地域镇灵契约师',
+        typeTheme: 'poison', typeThemeLabel: '毒系',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '吸入雾林花香的一刻，胜负就已经写下了。', paletteKey: 'gosha',
-        waves: [{ name: '镇灵契约师 · 翠莲', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '吸入雾林花香的一刻，胜负就已经写下了。', team: [{id:237,lv:38},{id:238,lv:40},{id:221,lv:43}] }]
+        waves: [{ name: '镇灵契约师 · 翠莲', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '吸入雾林花香的一刻，胜负就已经写下了。', team: [{id:237,lv:40},{id:221,lv:41},{id:247,lv:42},{id:238,lv:43},{id:222,lv:45}] }]
       }
     },
     {
@@ -321,24 +326,25 @@
       badgeName: '绯刃结晶', regionName: '赤月剑冢 · 绯刃废城', subTitle: '赤月剑冢 · 绯刃废城',
       crystalIcon: 'art/icons/ico_crystal_7.png', theme: 'azure_sunset',
       mapX: 655, mapY: 205, links: ['w2_ch7'],
-      recLv: 'Lv.42-51', rewardMin: 11800, rewardMax: 16200, unlockReq: 'w2_ch5',
+      recLv: 'Lv.39-50', rewardMin: 11800, rewardMax: 16200, unlockReq: 'w2_ch5',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'w2_c6_z0', name: '断刀古阶梯', tier: 0, tierLabel: '初始区域', theme: 'azure_sunset', minLv: 41, maxLv: 46, minStepsToAdvance: 4,
+        { id: 'w2_c6_z0', name: '断刀古阶梯', tier: 0, tierLabel: '初始区域', theme: 'azure_sunset', minLv: 39, maxLv: 43, minStepsToAdvance: 4,
           ecologyDesc: '插满残剑的红月山阶，锐意凌厉的剑客少女栖息于此。',
-          spawns: [{id:223,weight:28},{id:230,weight:24},{id:251,weight:24},{id:241,weight:24}] },
-        { id: 'w2_c6_z1', name: '绯红天守残垣', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', minLv: 44, maxLv: 49, minStepsToAdvance: 5,
+          spawns: [{id:223,weight:24},{id:230,weight:26},{id:251,weight:24},{id:242,weight:26}] },
+        { id: 'w2_c6_z1', name: '绯红天守残垣', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', minLv: 43, maxLv: 47, minStepsToAdvance: 5,
           ecologyDesc: '血月照耀的废城高台，烈焰与时砂少女交错游走。',
-          spawns: [{id:242,weight:26},{id:252,weight:26},{id:249,weight:24},{id:223,weight:24}] },
-        { id: 'w2_c6_z2', name: '剑鬼试炼祭台', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', minLv: 47, maxLv: 52, minStepsToAdvance: 6,
+          spawns: [{id:242,weight:24},{id:252,weight:28},{id:249,weight:24},{id:224,weight:24}] },
+        { id: 'w2_c6_z2', name: '剑鬼试炼祭台', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', minLv: 46, maxLv: 50, minStepsToAdvance: 6,
           ecologyDesc: '绯刃剑气凝聚的核心祭台，高稀有度斩击少女镇守。',
           spawns: [{id:224,weight:28},{id:250,weight:24},{id:212,weight:24},{id:242,weight:24}] }
       ],
       trialBoss: {
         name: '镇灵契约师 · 薇薇安', roleLabel: '地域镇灵契约师',
+        typeTheme: 'steel', typeThemeLabel: '钢系',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '剑锋所指无坚不摧，迎战我的绯刃剑鬼阵列！', paletteKey: 'gosha',
-        waves: [{ name: '镇灵契约师 · 薇薇安', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '剑锋所指无坚不摧，迎战我的绯刃剑鬼阵列！', team: [{id:223,lv:45},{id:242,lv:47},{id:224,lv:50}] }]
+        waves: [{ name: '镇灵契约师 · 薇薇安', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '剑锋所指无坚不摧，迎战我的绯刃剑鬼阵列！', team: [{id:223,lv:45},{id:230,lv:46},{id:251,lv:47},{id:202,lv:48},{id:252,lv:49},{id:224,lv:50}] }]
       }
     },
     {
@@ -346,24 +352,25 @@
       badgeName: '幽冥结晶', regionName: '夜宴黑市 · 幽冥魔街', subTitle: '夜宴黑市 · 幽冥魔街',
       crystalIcon: 'art/icons/ico_crystal_8.png', theme: 'polar_ice',
       mapX: 730, mapY: 335, links: ['w2_ch8', 'w2_sp_nomad'],
-      recLv: 'Lv.49-58', rewardMin: 16200, rewardMax: 22400, unlockReq: 'w2_ch6',
+      recLv: 'Lv.45-55', rewardMin: 16200, rewardMax: 22400, unlockReq: 'w2_ch6',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'w2_c7_z0', name: '黑雾灯笼巷', tier: 0, tierLabel: '初始区域', theme: 'polar_ice', minLv: 48, maxLv: 53, minStepsToAdvance: 4,
+        { id: 'w2_c7_z0', name: '黑雾灯笼巷', tier: 0, tierLabel: '初始区域', theme: 'polar_ice', minLv: 45, maxLv: 49, minStepsToAdvance: 4,
           ecologyDesc: '幽暗无光的魔界黑市外巷，流浪系与暗影少女暗中交易。',
-          spawns: [{id:247,weight:26},{id:248,weight:26},{id:249,weight:24},{id:225,weight:24}] },
-        { id: 'w2_c7_z1', name: '绯幕地下拍卖场', tier: 1, tierLabel: '深层区域', theme: 'mirror_sanctum', minLv: 51, maxLv: 56, minStepsToAdvance: 5,
+          spawns: [{id:248,weight:28},{id:250,weight:26},{id:225,weight:22},{id:234,weight:24}] },
+        { id: 'w2_c7_z1', name: '绯幕地下拍卖场', tier: 1, tierLabel: '深层区域', theme: 'mirror_sanctum', minLv: 49, maxLv: 52, minStepsToAdvance: 5,
           ecologyDesc: '华丽诡谲的地下穹顶，聚集着魅影与超能型高阶少女。',
-          spawns: [{id:250,weight:26},{id:248,weight:26},{id:225,weight:24},{id:234,weight:24}] },
-        { id: 'w2_c7_z2', name: '猩红夜宴大厅', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 54, maxLv: 59, minStepsToAdvance: 6,
+          spawns: [{id:250,weight:26},{id:248,weight:24},{id:226,weight:26},{id:234,weight:24}] },
+        { id: 'w2_c7_z2', name: '猩红夜宴大厅', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 52, maxLv: 55, minStepsToAdvance: 6,
           ecologyDesc: '唯有强者受邀踏入的深处殿堂，夜宴之主静待访客。',
-          spawns: [{id:226,weight:28},{id:250,weight:26},{id:248,weight:22},{id:215,weight:24}] }
+          spawns: [{id:226,weight:28},{id:250,weight:24},{id:248,weight:22},{id:215,weight:26}] }
       ],
       trialBoss: {
         name: '镇灵契约师 · 瑟拉菲娜', roleLabel: '地域镇灵契约师',
+        typeTheme: 'ghost', typeThemeLabel: '幽灵系',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '欢迎光临猩红夜宴，今晚的筹码便是你的契约书。', paletteKey: 'demon',
-        waves: [{ name: '镇灵契约师 · 瑟拉菲娜', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '欢迎光临猩红夜宴，今晚的筹码便是你的契约书。', team: [{id:248,lv:52},{id:250,lv:54},{id:226,lv:57}] }]
+        waves: [{ name: '镇灵契约师 · 瑟拉菲娜', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '欢迎光临猩红夜宴，今晚的筹码便是你的契约书。', team: [{id:205,lv:50},{id:225,lv:51},{id:230,lv:52},{id:242,lv:53},{id:206,lv:54},{id:226,lv:55}] }]
       }
     },
     {
@@ -371,24 +378,25 @@
       badgeName: '业火结晶', regionName: '绯焰炼狱 · 业火炉心', subTitle: '绯焰炼狱 · 业火炉心',
       crystalIcon: 'art/icons/ico_crystal_1.png', theme: 'iron_storm',
       mapX: 810, mapY: 165, links: ['w2_horizon'],
-      recLv: 'Lv.56-65', rewardMin: 22000, rewardMax: 30000, unlockReq: 'w2_ch7',
+      recLv: 'Lv.52-61', rewardMin: 22000, rewardMax: 30000, unlockReq: 'w2_ch7',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'w2_c8_z0', name: '熔铁外环长桥', tier: 0, tierLabel: '初始区域', theme: 'iron_storm', minLv: 55, maxLv: 60, minStepsToAdvance: 4,
+        { id: 'w2_c8_z0', name: '熔铁外环长桥', tier: 0, tierLabel: '初始区域', theme: 'iron_storm', minLv: 51, maxLv: 55, minStepsToAdvance: 4,
           ecologyDesc: '炙热火星翻涌的钢骨长桥，重装炮击与炎拳少女守备。',
-          spawns: [{id:227,weight:26},{id:253,weight:24},{id:254,weight:26},{id:224,weight:24}] },
-        { id: 'w2_c8_z1', name: '炎魔锻造工坊', tier: 1, tierLabel: '深层区域', theme: 'azure_sunset', minLv: 58, maxLv: 63, minStepsToAdvance: 5,
+          spawns: [{id:227,weight:22},{id:254,weight:28},{id:224,weight:26},{id:220,weight:24}] },
+        { id: 'w2_c8_z1', name: '炎魔锻造工坊', tier: 1, tierLabel: '深层区域', theme: 'azure_sunset', minLv: 54, maxLv: 58, minStepsToAdvance: 5,
           ecologyDesc: '流淌赤金魔焰的巨型炉坊，高火力少女在此锤炼武装。',
-          spawns: [{id:254,weight:28},{id:228,weight:24},{id:220,weight:24},{id:252,weight:24}] },
-        { id: 'w2_c8_z2', name: '业火核心穹顶', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 61, maxLv: 66, minStepsToAdvance: 6,
+          spawns: [{id:254,weight:28},{id:228,weight:26},{id:220,weight:24},{id:252,weight:22}] },
+        { id: 'w2_c8_z2', name: '业火核心穹顶', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 57, maxLv: 61, minStepsToAdvance: 6,
           ecologyDesc: '直面绯月核心的高温圣殿，爆炎与雷煌主力齐聚。',
           spawns: [{id:228,weight:28},{id:254,weight:24},{id:218,weight:24},{id:212,weight:24}] }
       ],
       trialBoss: {
         name: '镇灵契约师 · 绯月凛', roleLabel: '地域镇灵契约师',
+        typeTheme: 'fire', typeThemeLabel: '火系',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '八枚结晶的最后一道业火门扉，烧尽你的犹豫吧！', paletteKey: 'demon',
-        waves: [{ name: '镇灵契约师 · 绯月凛', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '八枚结晶的最后一道业火门扉，烧尽你的犹豫吧！', team: [{id:227,lv:59},{id:254,lv:61},{id:228,lv:64}] }]
+        waves: [{ name: '镇灵契约师 · 绯月凛', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '八枚结晶的最后一道业火门扉，烧尽你的犹豫吧！', team: [{id:223,lv:55},{id:249,lv:56},{id:227,lv:57},{id:250,lv:58},{id:254,lv:59},{id:228,lv:60}] }]
       }
     },
     {
@@ -397,16 +405,16 @@
       crystalIcon: 'art/icons/ico_stargate.png', theme: 'mirror_sanctum',
       mapX: 878, mapY: 270, links: ['w2_ch9'],
       noCrystal: true, isHorizon: true,
-      recLv: 'Lv.62-70', rewardMin: 28000, rewardMax: 42000, unlockReq: 'w2_ch8',
+      recLv: 'Lv.62-75', rewardMin: 28000, rewardMax: 42000, unlockReq: 'w2_ch8',
       trialPrereq: { minSteps: 50, minZones: 1 },
       zones: [
-        { id: 'w2_hz_z0', name: '断界星廊 · 初段', tier: 0, tierLabel: '初始区域', theme: 'mirror_sanctum', minLv: 60, maxLv: 65, minStepsToAdvance: 6,
+        { id: 'w2_hz_z0', name: '断界星廊 · 初段', tier: 0, tierLabel: '初始区域', theme: 'mirror_sanctum', minLv: 61, maxLv: 66, minStepsToAdvance: 6,
           ecologyDesc: '通往绯月五殿的寂静长廊，驻守高阶影忍与雷光主力。',
           spawns: [{id:212,weight:25},{id:215,weight:25},{id:218,weight:25},{id:220,weight:25}] },
-        { id: 'w2_hz_z1', name: '绯月裂隙 · 中段', tier: 1, tierLabel: '深层区域', theme: 'raid_yuanshen', minLv: 63, maxLv: 68, minStepsToAdvance: 8,
+        { id: 'w2_hz_z1', name: '绯月裂隙 · 中段', tier: 1, tierLabel: '深层区域', theme: 'raid_yuanshen', minLv: 65, maxLv: 70, minStepsToAdvance: 8,
           ecologyDesc: '魔力与星光剧烈交汇的裂隙带，常见三段满阶少女。',
           spawns: [{id:203,weight:25},{id:206,weight:25},{id:209,weight:25},{id:224,weight:25}] },
-        { id: 'w2_hz_z2', name: '冠位门扉 · 终段', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 66, maxLv: 71, minStepsToAdvance: 10,
+        { id: 'w2_hz_z2', name: '冠位门扉 · 终段', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 69, maxLv: 74, minStepsToAdvance: 10,
           ecologyDesc: '绯月冠位通行证的最后前廊，探索满 50 步方可迎战劲敌契约师。',
           spawns: [{id:226,weight:25},{id:228,weight:25},{id:254,weight:25},{id:222,weight:25}] }
       ],
@@ -414,60 +422,50 @@
         name: '劲敌契约师 · 雾香', roleLabel: '劲敌契约师',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '能独自闯到这里算你厉害……但在跨进绯月五殿前，先赢过我！', paletteKey: 'gosha',
-        waves: [{ name: '劲敌契约师 · 雾香', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '能独自闯到这里算你厉害……但在跨进绯月五殿前，先赢过我！', team: [{id:212,lv:64},{id:215,lv:65},{id:218,lv:66},{id:203,lv:68}] }]
+        waves: [{ name: '劲敌契约师 · 雾香', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '能独自闯到这里算你厉害……但在跨进绯月五殿前，先赢过我！', team: [{id:212,lv:70},{id:215,lv:72},{id:218,lv:73},{id:203,lv:75}] }]
       }
     },
     {
       id: 'w2_ch9', num: '09', worldId: 'w02_shinobi',
-      badgeName: '绯月冠位通行证', regionName: '绯月五殿 · 冠位通行证', subTitle: '五殿25连战 · 联通界门',
+      badgeName: '绯月冠位通行证', regionName: '绯月五殿 · 冠位通行证', subTitle: '五殿15连战 · 联通界门',
       crystalIcon: 'art/icons/ico_crystal_crown.png', theme: 'raid_yuanshen',
       mapX: 938, mapY: 145, links: ['w2_sp_abyss'],
       isCrown: true, isGauntlet: true,
-      recLv: 'Lv.68-82', rewardMin: 60000, rewardMax: 95000, unlockReq: 'w2_horizon',
+      recLv: 'Lv.70-100', rewardMin: 60000, rewardMax: 95000, unlockReq: 'w2_horizon',
       trialPrereq: { minSteps: 0, minZones: 0 },
       zones: [],
       gauntletHalls: [
-        { stageIdx: 0, hallName: '第一殿 · 黑钢暗刃殿', masterName: '四天王 · 赛琳', roleTag: '四天王', aceId: 255, aceName: '英格丽德', retainerCount: 4, healAfter: true },
-        { stageIdx: 1, hallName: '第二殿 · 狱炎魔都殿', masterName: '四天王 · 卡蜜拉', roleTag: '四天王', aceId: 256, aceName: '阿斯塔录', retainerCount: 4, healAfter: true },
-        { stageIdx: 2, hallName: '第三殿 · 冻夜冥冰殿', masterName: '四天王 · 冰织', roleTag: '四天王', aceId: 257, aceName: '鬼崎绮罗罗', retainerCount: 4, healAfter: true },
-        { stageIdx: 3, hallName: '第四殿 · 幻龙星穹殿', masterName: '四天王 · 雷音', roleTag: '四天王', aceId: 258, aceName: '安涅罗洁', retainerCount: 4, healAfter: true },
-        { stageIdx: 4, hallName: '最终殿 · 绯月冠位王座', masterName: '绯月冠军 · 莉莉安', roleTag: '绯月冠军', aceId: 259, aceName: '莉莉姆', retainerCount: 4, healAfter: false }
+        { stageIdx: 0, hallName: '第一殿 · 黑钢暗刃殿', masterName: '四天王 · 赛琳', roleTag: '四天王', typeTheme: 'steel', typeThemeLabel: '钢系', aceId: 255, aceName: '英格丽德', aceLv: 75, unlockCap: 82, retainerCount: 2, healAfter: true },
+        { stageIdx: 1, hallName: '第二殿 · 狱炎魔都殿', masterName: '四天王 · 卡蜜拉', roleTag: '四天王', typeTheme: 'fire', typeThemeLabel: '火系', aceId: 256, aceName: '阿斯塔录', aceLv: 82, unlockCap: 88, retainerCount: 2, healAfter: true },
+        { stageIdx: 2, hallName: '第三殿 · 冻夜冥冰殿', masterName: '四天王 · 冰织', roleTag: '四天王', typeTheme: 'ghost', typeThemeLabel: '幽灵系', aceId: 257, aceName: '鬼崎绮罗罗', aceLv: 88, unlockCap: 94, retainerCount: 2, healAfter: true },
+        { stageIdx: 3, hallName: '第四殿 · 幻龙星穹殿', masterName: '四天王 · 雷音', roleTag: '四天王', typeTheme: 'psychic', typeThemeLabel: '超能系', aceId: 258, aceName: '安涅罗洁', aceLv: 94, unlockCap: 100, retainerCount: 2, healAfter: true },
+        { stageIdx: 4, hallName: '最终殿 · 绯月冠位王座', masterName: '绯月冠军 · 莉莉安', roleTag: '绯月冠军', typeTheme: null, typeThemeLabel: '无属性倾向', aceId: 259, aceName: '莉莉姆', aceLv: 100, unlockCap: null, retainerCount: 2, healAfter: false }
       ],
       trialBoss: {
-        name: '绯月四天王 & 绯月冠军', roleLabel: '五殿25连战', isContractor: true, gender: 'female',
+        name: '绯月四天王 & 绯月冠军', roleLabel: '五殿15连战', isContractor: true, gender: 'female',
         portrait: F_PORTRAIT,
-        quote: '每殿须击败 4 名侍卫契约师方可挑战四天王与绯月冠军。登顶即可永久联通苍蓝星海与绯月忍都！', paletteKey: 'demon',
+        quote: '每殿须击败 2 名侍从契约师（各持4位少女）方可挑战四天王与绯月冠军（各持6位少女）。初次击败四天王可提升等级上限并全队恢复，登顶即可永久联通双界！', paletteKey: 'demon',
         waves: [
-          // 第一殿 · 黑钢暗刃殿（赛琳 · 英格丽德）
-          { stageIdx: 0, stageName: '第一殿 · 黑钢暗刃殿', subIdx: 0, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '暗刃侍卫 · 汐音', quote: '请先领教黑钢暗刃的外廊守卫。', team: [{id:230,lv:64},{id:236,lv:65}] },
-          { stageIdx: 0, stageName: '第一殿 · 黑钢暗刃殿', subIdx: 1, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '暗刃侍卫 · 茜', quote: '暗影中的刀光可不会给你留情。', team: [{id:238,lv:65},{id:244,lv:66}] },
-          { stageIdx: 0, stageName: '第一殿 · 黑钢暗刃殿', subIdx: 2, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '暗刃侍卫 · 若叶', quote: '能在孤立世界走到这里实属难得。', team: [{id:248,lv:66},{id:252,lv:67}] },
-          { stageIdx: 0, stageName: '第一殿 · 黑钢暗刃殿', subIdx: 3, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '暗刃首席 · 璃月', quote: '跨过我，赛琳大人就在殿后等着你。', team: [{id:220,lv:67},{id:224,lv:68}] },
-          { stageIdx: 0, stageName: '第一殿 · 黑钢暗刃殿', subIdx: 4, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 255, portrait: F_PORTRAIT, name: '四天王 · 赛琳', quote: '以黑钢与夜幕之名，「英格丽德」，斩落一切！', team: [{id:224,lv:68},{id:220,lv:69},{id:255,lv:71}] },
-          // 第二殿 · 狱炎魔都殿（卡蜜拉 · 阿斯塔录）
-          { stageIdx: 1, stageName: '第二殿 · 狱炎魔都殿', subIdx: 0, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '狱炎侍卫 · 炽羽', quote: '感受来自绯焰深处的灼热压力吧。', team: [{id:227,lv:66},{id:253,lv:67}] },
-          { stageIdx: 1, stageName: '第二殿 · 狱炎魔都殿', subIdx: 1, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '狱炎侍卫 · 黛儿', quote: '火焰与幻术将彻底打乱你的节奏。', team: [{id:250,lv:67},{id:254,lv:68}] },
-          { stageIdx: 1, stageName: '第二殿 · 狱炎魔都殿', subIdx: 2, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '狱炎侍卫 · 绯音', quote: '能挡下爆炎冲击的队伍可不多见。', team: [{id:228,lv:68},{id:224,lv:69}] },
-          { stageIdx: 1, stageName: '第二殿 · 狱炎魔都殿', subIdx: 3, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '狱炎首席 · 玛利亚', quote: '很好！卡蜜拉大人的炎座就在前方。', team: [{id:228,lv:69},{id:254,lv:70}] },
-          { stageIdx: 1, stageName: '第二殿 · 狱炎魔都殿', subIdx: 4, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 256, portrait: F_PORTRAIT, name: '四天王 · 卡蜜拉', quote: '炽热魔焰已然苏醒——「阿斯塔录」，降临！', team: [{id:228,lv:70},{id:254,lv:71},{id:256,lv:73}] },
-          // 第三殿 · 冻夜冥冰殿（冰织 · 鬼崎绮罗罗）
-          { stageIdx: 2, stageName: '第三殿 · 冻夜冥冰殿', subIdx: 0, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '冥冰侍卫 · 凛雪', quote: '踏入冻夜回廊，每一步都格外冰冷。', team: [{id:251,lv:68},{id:242,lv:69}] },
-          { stageIdx: 2, stageName: '第三殿 · 冻夜冥冰殿', subIdx: 1, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '冥冰侍卫 · 幽岚', quote: '鬼火与霜雪会冻结你的战意。', team: [{id:252,lv:69},{id:234,lv:70}] },
-          { stageIdx: 2, stageName: '第三殿 · 冻夜冥冰殿', subIdx: 2, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '冥冰侍卫 · 雾纱', quote: '休想打扰冰织大人的静谧夜幕。', team: [{id:226,lv:70},{id:209,lv:71}] },
-          { stageIdx: 2, stageName: '第三殿 · 冻夜冥冰殿', subIdx: 3, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '冥冰首席 · 雪乃', quote: '挺住这份寒意，去面对冰织大人吧。', team: [{id:252,lv:71},{id:226,lv:72}] },
-          { stageIdx: 2, stageName: '第三殿 · 冻夜冥冰殿', subIdx: 4, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 257, portrait: F_PORTRAIT, name: '四天王 · 冰织', quote: '冥霜凝结万籁寂静——「鬼崎绮罗罗」，出阵！', team: [{id:252,lv:72},{id:226,lv:73},{id:257,lv:75}] },
-          // 第四殿 · 幻龙星穹殿（雷音 · 安涅罗洁）
-          { stageIdx: 3, stageName: '第四殿 · 幻龙星穹殿', subIdx: 0, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '星穹侍卫 · 奏鸣', quote: '精神与龙威交织，你能保持清醒吗？', team: [{id:215,lv:70},{id:218,lv:71}] },
-          { stageIdx: 3, stageName: '第四殿 · 幻龙星穹殿', subIdx: 1, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '星穹侍卫 · 露娜', quote: '幻雷的节奏绝不会向你妥协。', team: [{id:203,lv:71},{id:206,lv:72}] },
-          { stageIdx: 3, stageName: '第四殿 · 幻龙星穹殿', subIdx: 2, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '星穹侍卫 · 蕾蒂西亚', quote: '能闯至第四殿的契约师寥寥无几。', team: [{id:209,lv:72},{id:222,lv:73}] },
-          { stageIdx: 3, stageName: '第四殿 · 幻龙星穹殿', subIdx: 3, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '星穹首席 · 艾莉丝', quote: '最后一道门扉已开，雷音大人正在等你！', team: [{id:215,lv:73},{id:218,lv:74}] },
-          { stageIdx: 3, stageName: '第四殿 · 幻龙星穹殿', subIdx: 4, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 258, portrait: F_PORTRAIT, name: '四天王 · 雷音', quote: '以幻龙与星念之名——迎战我与「安涅罗洁」！', team: [{id:215,lv:74},{id:218,lv:75},{id:258,lv:77}] },
-          // 最终殿 · 绯月冠位王座（莉莉安 · 莉莉姆）
-          { stageIdx: 4, stageName: '最终殿 · 绯月冠位王座', subIdx: 0, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '绯月近卫 · 魅影', quote: '这里是绯月王座外廊，止步于此吧。', team: [{id:212,lv:72},{id:224,lv:73}] },
-          { stageIdx: 4, stageName: '最终殿 · 绯月冠位王座', subIdx: 1, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '绯月近卫 · 蝶衣', quote: '月光洒下之前，无人能靠近冠军王座。', team: [{id:226,lv:73},{id:228,lv:74}] },
-          { stageIdx: 4, stageName: '最终殿 · 绯月冠位王座', subIdx: 2, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '绯月近卫 · 铃兰', quote: '唯有真正的契约大师才配见证绯月真相！', team: [{id:250,lv:74},{id:248,lv:75}] },
-          { stageIdx: 4, stageName: '最终殿 · 绯月冠位王座', subIdx: 3, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '绯月首席 · 芙蕾雅', quote: '去吧，莉莉安陛下已在绯月王座等候！', team: [{id:220,lv:75},{id:254,lv:76}] },
-          { stageIdx: 4, stageName: '最终殿 · 绯月冠位王座', subIdx: 4, roleTag: '绯月冠军', isContractor: true, isMaster: true, isChampion: true, aceId: 259, portrait: F_PORTRAIT, name: '绯月冠军 · 莉莉安', quote: '跨越孤立而登临此巅，真令人惊喜！以「莉莉姆」之名，开启双界联通的终极一战！', team: [{id:226,lv:76},{id:258,lv:77},{id:259,lv:80}] }
+          // 第一殿 · 黑钢暗刃殿（赛琳 · 钢系 · 英格丽德 Lv.75）
+          { stageIdx: 0, stageName: '第一殿 · 黑钢暗刃殿', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '暗刃侍从 · 汐音', quote: '请先领教黑钢暗刃的外廊守卫。', team: [{id:202,lv:67},{id:219,lv:68},{id:230,lv:68},{id:236,lv:69}] },
+          { stageIdx: 0, stageName: '第一殿 · 黑钢暗刃殿', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '暗刃首席 · 璃月', quote: '跨过我，赛琳大人就在殿后等着你。', team: [{id:203,lv:68},{id:220,lv:69},{id:244,lv:69},{id:252,lv:70}] },
+          { stageIdx: 0, stageName: '第一殿 · 黑钢暗刃殿', subIdx: 2, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 255, portrait: F_PORTRAIT, name: '四天王 · 赛琳', quote: '以黑钢与夜幕之名，「英格丽德」，斩落一切！', team: [{id:203,lv:71},{id:220,lv:72},{id:224,lv:73},{id:252,lv:73},{id:254,lv:74},{id:255,lv:75}] },
+          // 第二殿 · 狱炎魔都殿（卡蜜拉 · 火系 · 阿斯塔录 Lv.82）
+          { stageIdx: 1, stageName: '第二殿 · 狱炎魔都殿', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '狱炎侍从 · 炽羽', quote: '感受来自绯焰深处的灼热压力吧。', team: [{id:223,lv:73},{id:227,lv:74},{id:249,lv:74},{id:253,lv:75}] },
+          { stageIdx: 1, stageName: '第二殿 · 狱炎魔都殿', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '狱炎首席 · 玛利亚', quote: '很好！卡蜜拉大人的炎座就在前方。', team: [{id:224,lv:74},{id:228,lv:75},{id:250,lv:75},{id:254,lv:76}] },
+          { stageIdx: 1, stageName: '第二殿 · 狱炎魔都殿', subIdx: 2, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 256, portrait: F_PORTRAIT, name: '四天王 · 卡蜜拉', quote: '炽热魔焰已然苏醒——「阿斯塔录」，降临！', team: [{id:223,lv:77},{id:250,lv:78},{id:224,lv:79},{id:254,lv:80},{id:228,lv:81},{id:256,lv:82}] },
+          // 第三殿 · 冻夜冥冰殿（冰织 · 幽灵系 · 鬼崎绮罗罗 Lv.88）
+          { stageIdx: 2, stageName: '第三殿 · 冻夜冥冰殿', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '冥冰侍从 · 凛雪', quote: '踏入冻夜回廊，每一步都格外冰冷。', team: [{id:205,lv:79},{id:225,lv:80},{id:240,lv:80},{id:241,lv:81}] },
+          { stageIdx: 2, stageName: '第三殿 · 冻夜冥冰殿', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '冥冰首席 · 雪乃', quote: '挺住这份寒意，去面对冰织大人吧。', team: [{id:206,lv:80},{id:226,lv:81},{id:230,lv:81},{id:242,lv:82}] },
+          { stageIdx: 2, stageName: '第三殿 · 冻夜冥冰殿', subIdx: 2, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 257, portrait: F_PORTRAIT, name: '四天王 · 冰织', quote: '冥霜凝结万籁寂静——「鬼崎绮罗罗」，出阵！', team: [{id:205,lv:83},{id:230,lv:84},{id:242,lv:85},{id:206,lv:86},{id:226,lv:87},{id:257,lv:88}] },
+          // 第四殿 · 幻龙星穹殿（雷音 · 超能系 · 安涅罗洁 Lv.94）
+          { stageIdx: 3, stageName: '第四殿 · 幻龙星穹殿', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '星穹侍从 · 奏鸣', quote: '精神与星念交织，你能保持清醒吗？', team: [{id:208,lv:85},{id:214,lv:86},{id:234,lv:86},{id:236,lv:87}] },
+          { stageIdx: 3, stageName: '第四殿 · 幻龙星穹殿', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '星穹首席 · 艾莉丝', quote: '最后一道门扉已开，雷音大人正在等你！', team: [{id:209,lv:86},{id:215,lv:87},{id:242,lv:87},{id:250,lv:88}] },
+          { stageIdx: 3, stageName: '第四殿 · 幻龙星穹殿', subIdx: 2, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 258, portrait: F_PORTRAIT, name: '四天王 · 雷音', quote: '以幻龙与星念之名——迎战我与「安涅罗洁」！', team: [{id:234,lv:89},{id:236,lv:90},{id:242,lv:91},{id:209,lv:92},{id:215,lv:93},{id:258,lv:94}] },
+          // 最终殿 · 绯月冠位王座（莉莉安 · 无属性倾向 · 唯一 Lv.100 压轴 莉莉姆）
+          { stageIdx: 4, stageName: '最终殿 · 绯月冠位王座', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '绯月近卫 · 魅影', quote: '这里是绯月王座外廊，止步于此吧。', team: [{id:212,lv:90},{id:222,lv:91},{id:246,lv:91},{id:252,lv:92}] },
+          { stageIdx: 4, stageName: '最终殿 · 绯月冠位王座', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: F_PORTRAIT, name: '绯月首席 · 芙蕾雅', quote: '去吧，莉莉安陛下已在绯月王座等候！', team: [{id:203,lv:91},{id:209,lv:92},{id:228,lv:92},{id:254,lv:93}] },
+          { stageIdx: 4, stageName: '最终殿 · 绯月冠位王座', subIdx: 2, roleTag: '绯月冠军', isContractor: true, isMaster: true, isChampion: true, aceId: 259, portrait: F_PORTRAIT, name: '绯月冠军 · 莉莉安', quote: '跨越孤立而登临此巅，真令人惊喜！以「莉莉姆」之名，开启双界联通的终极一战！', team: [{id:218,lv:94},{id:222,lv:95},{id:255,lv:96},{id:256,lv:97},{id:258,lv:98},{id:259,lv:100}] }
         ]
       }
     },
@@ -477,24 +475,24 @@
       badgeName: '断刃秘境', regionName: '秘境地域 · 断刃秘境', subTitle: '秘境 · 忍道修炼场',
       crystalIcon: 'art/icons/ico_crystal_5.png', theme: 'sakura_isle',
       mapX: 335, mapY: 420, links: [], isDungeon: true,
-      recLv: 'Lv.42-52', rewardMin: 21000, rewardMax: 31000, unlockReq: 'w2_ch5',
+      recLv: 'Lv.43-54', rewardMin: 21000, rewardMax: 31000, unlockReq: 'w2_ch5',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'w2_sw_z0', name: '古刀试炼场', tier: 0, tierLabel: '初始区域', theme: 'sakura_isle', minLv: 40, maxLv: 46, minStepsToAdvance: 4,
+        { id: 'w2_sw_z0', name: '古刀试炼场', tier: 0, tierLabel: '初始区域', theme: 'sakura_isle', minLv: 43, maxLv: 47, minStepsToAdvance: 4,
           ecologyDesc: '藏匿于雾林深处的旧剑道场，常见疾斩少女。',
-          spawns: [{id:230,weight:28},{id:232,weight:26},{id:223,weight:24},{id:240,weight:22}] },
-        { id: 'w2_sw_z1', name: '影雷鸣剑廊', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', minLv: 45, maxLv: 50, minStepsToAdvance: 5,
-          ecologyDesc: '雷弧劈落的古木回廊，迅雷与影舞少女交锋于此。',
-          spawns: [{id:202,weight:26},{id:205,weight:26},{id:214,weight:24},{id:217,weight:24}] },
-        { id: 'w2_sw_z2', name: '断刃极意碑', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', minLv: 48, maxLv: 54, minStepsToAdvance: 6,
-          ecologyDesc: '刻满古老忍术的石碑前，高阶御三家形态罕见现身。',
+          spawns: [{id:230,weight:26},{id:232,weight:26},{id:223,weight:24},{id:240,weight:24}] },
+        { id: 'w2_sw_z1', name: '影雷鸣剑廊', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', minLv: 47, maxLv: 51, minStepsToAdvance: 5,
+          ecologyDesc: '雷弧劈落的古木回廊，迅雷与幻潮少女交锋于此。',
+          spawns: [{id:202,weight:24},{id:205,weight:24},{id:208,weight:18},{id:214,weight:17},{id:217,weight:17}] },
+        { id: 'w2_sw_z2', name: '断刃极意碑', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', minLv: 50, maxLv: 54, minStepsToAdvance: 6,
+          ecologyDesc: '刻满古老忍术的石碑前，高阶御三家形态现身。',
           spawns: [{id:203,weight:26},{id:206,weight:26},{id:209,weight:24},{id:224,weight:24}] }
       ],
       trialBoss: {
         name: '秘境契约师 · 夕雾', roleLabel: '秘境镇灵契约师',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '能否承接断刃秘境的迅雷剑意，就看这一战了！', paletteKey: 'gosha',
-        waves: [{ name: '秘境契约师 · 夕雾', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '能否承接断刃秘境的迅雷剑意，就看这一战了！', team: [{id:202,lv:48},{id:203,lv:52}] }]
+        waves: [{ name: '秘境契约师 · 夕雾', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '能否承接断刃秘境的迅雷剑意，就看这一战了！', team: [{id:202,lv:50},{id:205,lv:52},{id:203,lv:54}] }]
       }
     },
     {
@@ -502,16 +500,16 @@
       badgeName: '暗曜魔窟', regionName: '秘境地域 · 暗曜魔窟', subTitle: '秘境 · 魔族禁地',
       crystalIcon: 'art/icons/ico_crystal_7.png', theme: 'polar_ice',
       mapX: 645, mapY: 72, links: [], isDungeon: true,
-      recLv: 'Lv.52-62', rewardMin: 29000, rewardMax: 43000, unlockReq: 'w2_ch7',
+      recLv: 'Lv.56-65', rewardMin: 29000, rewardMax: 43000, unlockReq: 'w2_ch7',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'w2_nm_z0', name: '黑曜石阶窟', tier: 0, tierLabel: '初始区域', theme: 'polar_ice', minLv: 50, maxLv: 56, minStepsToAdvance: 4,
+        { id: 'w2_nm_z0', name: '黑曜石阶窟', tier: 0, tierLabel: '初始区域', theme: 'polar_ice', minLv: 55, maxLv: 59, minStepsToAdvance: 4,
           ecologyDesc: '魔气缭绕的黑曜洞穴，流浪系高阶少女盘踞。',
           spawns: [{id:248,weight:28},{id:250,weight:26},{id:252,weight:24},{id:244,weight:22}] },
-        { id: 'w2_nm_z1', name: '猩红魔晶矿脉', tier: 1, tierLabel: '深层区域', theme: 'raid_yuanshen', minLv: 54, maxLv: 60, minStepsToAdvance: 5,
+        { id: 'w2_nm_z1', name: '猩红魔晶矿脉', tier: 1, tierLabel: '深层区域', theme: 'raid_yuanshen', minLv: 58, maxLv: 62, minStepsToAdvance: 5,
           ecologyDesc: '闪烁暗紫光辉的晶洞，武装与夜宴少女在此活跃。',
           spawns: [{id:254,weight:26},{id:220,weight:26},{id:226,weight:24},{id:228,weight:24}] },
-        { id: 'w2_nm_z2', name: '暗曜王座前室', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 58, maxLv: 64, minStepsToAdvance: 6,
+        { id: 'w2_nm_z2', name: '暗曜王座前室', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 61, maxLv: 65, minStepsToAdvance: 6,
           ecologyDesc: '压迫感十足的魔窟最深处，极少数传说少女偶尔现身。',
           spawns: [{id:255,weight:22},{id:256,weight:20},{id:226,weight:28},{id:254,weight:30}] }
       ],
@@ -519,7 +517,7 @@
         name: '秘境契约师 · 莫妮卡', roleLabel: '秘境镇灵契约师',
         isContractor: true, gender: 'female', portrait: F_PORTRAIT,
         quote: '敢擅闯暗曜魔窟的人，必须付出应有的代价。', paletteKey: 'demon',
-        waves: [{ name: '秘境契约师 · 莫妮卡', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '敢擅闯暗曜魔窟的人，必须付出应有的代价。', team: [{id:254,lv:58},{id:255,lv:62}] }]
+        waves: [{ name: '秘境契约师 · 莫妮卡', isContractor: true, gender: 'female', portrait: F_PORTRAIT, quote: '敢擅闯暗曜魔窟的人，必须付出应有的代价。', team: [{id:254,lv:60},{id:256,lv:62},{id:255,lv:64}] }]
       }
     },
     {
@@ -527,23 +525,23 @@
       badgeName: '绯月真源 · 深渊圣域', regionName: '法则圣域 · 绯月真源', subTitle: '法则圣域 · 双法则共鸣',
       crystalIcon: 'art/icons/ico_crystal_crown.png', theme: 'raid_yuanshen',
       mapX: 918, mapY: 395, links: [], isDungeon: true, isSanctum: true,
-      recLv: 'Lv.72-88', rewardMin: 72000, rewardMax: 115000, unlockReq: 'w2_ch9',
+      recLv: 'Lv.78-100', rewardMin: 72000, rewardMax: 115000, unlockReq: 'w2_ch9',
       trialPrereq: { minSteps: 6, minZones: 2 },
       zones: [
-        { id: 'w2_ab_z0', name: '血月外廊 · 影之回响', tier: 0, tierLabel: '初始区域', theme: 'mirror_sanctum', minLv: 68, maxLv: 75, minStepsToAdvance: 4,
+        { id: 'w2_ab_z0', name: '血月外廊 · 影之回响', tier: 0, tierLabel: '初始区域', theme: 'mirror_sanctum', minLv: 78, maxLv: 84, minStepsToAdvance: 4,
           ecologyDesc: '倒映绯月的寂静回廊，驻守高阶魔族与机巧体。',
           spawns: [{id:255,weight:24},{id:256,weight:24},{id:257,weight:26},{id:258,weight:26}] },
-        { id: 'w2_ab_z1', name: '真源裂隙 · 雷月交界', tier: 1, tierLabel: '深层区域', theme: 'raid_yuanshen', minLv: 74, maxLv: 81, minStepsToAdvance: 5,
+        { id: 'w2_ab_z1', name: '真源裂隙 · 雷月交界', tier: 1, tierLabel: '深层区域', theme: 'raid_yuanshen', minLv: 84, maxLv: 90, minStepsToAdvance: 5,
           ecologyDesc: '魔血与雷霆法则交错之地，王牌少女现身频繁。',
           spawns: [{id:259,weight:28},{id:260,weight:24},{id:261,weight:24},{id:255,weight:24}] },
-        { id: 'w2_ab_z2', name: '双法则核心深渊', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 78, maxLv: 86, minStepsToAdvance: 6,
+        { id: 'w2_ab_z2', name: '双法则核心深渊', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', minLv: 90, maxLv: 96, minStepsToAdvance: 6,
           ecologyDesc: '绯月忍都的世界本源，两位法则少女在此共鸣守候。',
-          spawns: [{id:260,weight:30},{id:261,weight:30},{id:259,weight:24},{id:9001,weight:16}] }
+          spawns: [{id:260,weight:36},{id:261,weight:36},{id:259,weight:28}] }
       ],
       trialBoss: {
         name: '法则少女 · 绯月真祖 & 破魔雷神', roleLabel: '法则终极试炼',
         quote: '双界既已联通，契约师……让我们见证你的忍道与星穹之道。', paletteKey: 'crimson_law',
-        waves: [{ name: '法则少女 · 绯月真祖 & 破魔雷神', quote: '双界既已联通，契约师……让我们见证你的忍道与星穹之道。', team: [{id:260,lv:85},{id:261,lv:88}] }]
+        waves: [{ name: '法则少女 · 绯月真祖 & 破魔雷神', quote: '双界既已联通，契约师……让我们见证你的忍道与星穹之道。', team: [{id:259,lv:94},{id:260,lv:97},{id:261,lv:100}] }]
       }
     }
   ];

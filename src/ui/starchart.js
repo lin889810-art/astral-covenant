@@ -121,6 +121,10 @@
         : ('登顶奖励：' + reg.rewardMin.toLocaleString() + '~' + reg.rewardMax.toLocaleString() + ' 星币 + 冠位结晶（解锁「' + sanctumName + '」）');
       const hallsHtml = halls.map(function (h) {
         const aceSp = Astral.getSpecies(h.aceId);
+        const eDefeated = h.stageIdx < 4 && Astral.isEliteStageDefeated && Astral.isEliteStageDefeated(wDef.id, h.stageIdx);
+        const capTagText = h.unlockCap
+          ? (eDefeated ? ('✓ 已解锁 Lv.' + h.unlockCap) : ('首胜上限 → Lv.' + h.unlockCap))
+          : '唯一 Lv.100 压轴';
         return '<div class="gauntlet-hall-card' + (h.stageIdx === 4 ? ' is-champion' : '') + '">' +
           '<div class="gh-head">' +
             '<span class="gh-role">' + h.roleTag + '</span>' +
@@ -128,9 +132,13 @@
           '</div>' +
           '<div class="gh-title">' + h.hallName + '</div>' +
           '<div class="gh-master"><strong>' + h.masterName + '</strong></div>' +
+          '<div class="gh-meta-row">' +
+            '<span class="gh-theme-tag' + (h.typeTheme ? '' : ' is-any') + '">' + (h.typeThemeLabel || '无属性倾向') + '</span>' +
+            '<span class="gh-cap-tag' + (eDefeated ? ' is-done' : (h.unlockCap ? '' : ' is-final')) + '">' + capTagText + '</span>' +
+          '</div>' +
           '<div class="gh-ace">' +
             '<img src="' + Astral.getSpriteUrl(h.aceId, false) + '" alt="" />' +
-            '<div><span>王牌少女 · <b>' + (h.aceName || (aceSp && aceSp.name) || '') + '</b></span><small>' + h.retainerCount + ' 名手下 → 挑战' + h.roleTag + '</small></div>' +
+            '<div><span>王牌少女 · <b>' + (h.aceName || (aceSp && aceSp.name) || '') + '</b></span><small>' + h.retainerCount + ' 名侍从（各4位）→ ' + h.roleTag + '（6位 · 最高Lv.' + (h.aceLv || 100) + '）</small></div>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -152,14 +160,14 @@
             '</div>' +
             '<div class="region-hero-stats">' +
               '<span>推荐等级 <strong>' + reg.recLv + '</strong></span>' +
-              '<span>赛制 <strong>五殿25连战</strong></span>' +
+              '<span>赛制 <strong>五殿15连战</strong></span>' +
               '<span>休整 <strong>每击败四天王全队恢复</strong></span>' +
               '<span>生态 <strong>无野生出没</strong></span>' +
             '</div>' +
           '</div>' +
         '</div>' +
         '<div class="region-section">' +
-          '<div class="section-label">冠位殿堂赛程（全员女性契约师 · 击败每殿 4 名手下后直面四天王 / 冠军）</div>' +
+          '<div class="section-label">冠位殿堂赛程（全员女性契约师 · 击败每殿 2 名侍从后直面四天王 / 冠军）</div>' +
           '<div class="gauntlet-halls-grid">' + hallsHtml + '</div>' +
         '</div>' +
         '<div class="region-section">' +
@@ -185,14 +193,14 @@
             '<div class="trial-prereq-list">' +
               '<div class="prereq-title">殿堂规则说明</div>' +
               '<div class="prereq-item ok"><span>◆ 无随机巡航</span><strong>直接连战</strong></div>' +
+              '<div class="prereq-item ok"><span>▲ 首胜天王</span><strong>提升等级上限</strong></div>' +
               '<div class="prereq-item ok"><span>✓ 战后休整</span><strong>击败天王满血</strong></div>' +
-              '<div class="prereq-item ' + (cleared ? 'ok' : 'todo') + '"><span>' + (cleared ? '✓' : '!') + ' 全灭判定</span><strong>' + (cleared ? '已登顶' : '回起点重战') + '</strong></div>' +
             '</div>' +
           '</div>' +
         '</div>' +
         '<div class="modal-foot region-modal-foot">' +
           (unlocked
-            ? '<button class="btn-astral btn-gold region-trial-btn" id="btn-challenge-boss"><img src="art/icons/ico_trial_boss.png" alt="" />' + (cleared ? '再次进入冠位殿堂 · 25连战' : '进入冠位殿堂 · 开始连战') + '</button>'
+            ? '<button class="btn-astral btn-gold region-trial-btn" id="btn-challenge-boss"><img src="art/icons/ico_trial_boss.png" alt="" />' + (cleared ? '再次进入冠位殿堂 · 15连战' : '进入冠位殿堂 · 开始连战') + '</button>'
             : '<button class="btn-astral btn-glass" disabled>需先在「' + horizonName + '」击败劲敌契约师</button>') +
         '</div>';
 
@@ -282,6 +290,7 @@
                 '<img class="trial-crest-ico" src="art/icons/ico_trial_boss.png" alt="" />' +
                 '<strong>' + bossInfo.name + '</strong>' +
                 '<span class="trial-role-pill">' + (bossInfo.roleLabel || '镇灵使试炼') + ' · ' + waveLabel + '</span>' +
+                (bossInfo.typeThemeLabel ? ('<span class="trial-theme-pill">倾向 · ' + bossInfo.typeThemeLabel + '</span>') : '') +
               '</div>' +
               '<p class="trial-boss-quote">「' + (bossInfo.quote || '') + '」</p>' +
               '<div class="trial-team-row">' + previewTeam + '</div>' +
@@ -379,6 +388,12 @@
 
     const isShinobi = selWorld.id === 'w02_shinobi';
     const isLinked = Astral.isWorldLinked(selWorld.id);
+    const mobileView = Astral.runtime.mobileMapView || 'list';
+    const curWorldId = Astral.getCurrentWorldId ? Astral.getCurrentWorldId() : 'w01_azure';
+    const curRegion = Astral.getChapterById ? Astral.getChapterById(Astral.state.currentChapterId || 'ch1') : null;
+    const isInThisWorld = curWorldId === selWorld.id;
+    const worldCrystals = Astral.getCrystalCount ? Astral.getCrystalCount(selWorld.id) : 0;
+
     const bannerHtml = isShinobi
       ? ('<div class="world-isolation-banner ' + (isLinked ? 'is-linked' : 'is-isolated') + '">' +
           '<span class="wib-badge">' + (isLinked ? '✦ 双界已联通' : '⚠ 独立开荒中') + '</span>' +
@@ -388,11 +403,92 @@
         '</div>')
       : '';
 
+    const topbarHtml =
+      '<div class="map-stage-topbar' + (isShinobi ? ' is-crimson' : '') + '">' +
+        '<div class="mst-left">' +
+          '<span class="mst-world-name">' + selWorld.code + ' ' + selWorld.name + '</span>' +
+          '<span class="mst-stat-pill">结晶 ' + worldCrystals + '/9</span>' +
+          (isInThisWorld && curRegion
+            ? '<span class="mst-cur-pill">当前位于 · ' + curRegion.badgeName + '</span>'
+            : '<span class="mst-cur-pill is-away">未在当前世界</span>') +
+        '</div>' +
+        '<div class="mst-view-toggle" role="tablist" aria-label="星图视图切换">' +
+          '<button type="button" class="mst-toggle-btn' + (mobileView === 'list' ? ' active' : '') + '" data-map-view="list">航路列表</button>' +
+          '<button type="button" class="mst-toggle-btn' + (mobileView === 'chart' ? ' active' : '') + '" data-map-view="chart">全景海图</button>' +
+        '</div>' +
+      '</div>';
+
     const worldChapters = Astral.CHAPTERS.filter(function (c) {
       return (c.worldId || 'w01_azure') === selWorld.id;
     });
     const chMap = {};
     worldChapters.forEach(function (c) { chMap[c.id] = c; });
+
+    function renderMobileRegionCard(c) {
+      const unlocked = Astral.isChapterUnlocked(c);
+      const prog = Astral.getRegionProgress(c.id);
+      const cleared = !!prog.bossDefeated;
+      const ready = unlocked && !cleared && Astral.isRegionTrialReady(c.id);
+      const isCur = Astral.state.currentChapterId === c.id && !Astral.runtime.raidMode;
+      const cls = 'mobile-region-card' +
+        (isShinobi ? ' is-crimson' : '') +
+        (isCur ? ' is-current' : '') +
+        (ready ? ' is-ready' : '') +
+        (cleared ? ' is-cleared' : '') +
+        (!unlocked ? ' is-locked' : '');
+      const progLabel = c.isGauntlet
+        ? '五殿15连战'
+        : (c.noCrystal
+            ? ((prog.steps || 0) + '/' + ((c.trialPrereq && c.trialPrereq.minSteps) || 50) + ' 步')
+            : (prog.discoveredZones.length + '/' + (c.zones ? c.zones.length : 1) + ' 区域'));
+      const themeChip = (c.trialBoss && c.trialBoss.typeThemeLabel)
+        ? ('<span class="mrc-chip is-theme">倾向 · ' + c.trialBoss.typeThemeLabel + '</span>')
+        : '';
+      let stText = '未解锁';
+      let stCls = 'st-lock';
+      if (isCur) { stText = '巡航中'; stCls = 'st-cur'; }
+      else if (ready) { stText = '可挑战'; stCls = 'st-ready'; }
+      else if (cleared) { stText = '已征服'; stCls = 'st-done'; }
+      else if (unlocked) { stText = '已解锁'; stCls = 'st-open'; }
+      let miniBadge = '';
+      if (cleared) miniBadge = '<span class="mrc-mini-badge is-done">✓</span>';
+      else if (ready) miniBadge = '<img class="mrc-mini-badge is-ready-ico" src="art/icons/ico_trial_boss.png" alt="" />';
+      else if (!unlocked) miniBadge = '<span class="mrc-mini-badge is-lock">🔒</span>';
+      return '<button type="button" class="' + cls + '" data-open-ch="' + c.id + '">' +
+        '<div class="mrc-ico-wrap">' +
+          '<img class="mrc-ico" src="' + c.crystalIcon + '" alt="" />' +
+          miniBadge +
+        '</div>' +
+        '<div class="mrc-body">' +
+          '<div class="mrc-title-row">' +
+            '<span class="mrc-num">' + c.num + '</span>' +
+            '<strong>' + c.badgeName + '</strong>' +
+            (isCur ? '<span class="mrc-here-tag">当前所在</span>' : '') +
+          '</div>' +
+          '<div class="mrc-sub">' + (c.regionName || c.subTitle) + '</div>' +
+          '<div class="mrc-chips">' +
+            '<span class="mrc-chip">' + c.recLv + '</span>' +
+            '<span class="mrc-chip">' + progLabel + '</span>' +
+            themeChip +
+          '</div>' +
+        '</div>' +
+        '<div class="mrc-right">' +
+          '<span class="mrc-status ' + stCls + '">' + stText + '</span>' +
+          '<span class="mrc-chev" aria-hidden="true">›</span>' +
+        '</div>' +
+      '</button>';
+    }
+
+    const mainChapters = worldChapters.filter(function (c) { return !c.isDungeon; });
+    const dungeonChapters = worldChapters.filter(function (c) { return !!c.isDungeon; });
+    const mobileListHtml =
+      '<div class="mobile-region-list' + (isShinobi ? ' is-crimson' : '') + '">' +
+        '<div class="mrc-group-title">主线航路</div>' +
+        mainChapters.map(renderMobileRegionCard).join('') +
+        (dungeonChapters.length
+          ? ('<div class="mrc-group-title">秘境与法则圣域</div>' + dungeonChapters.map(renderMobileRegionCard).join(''))
+          : '') +
+      '</div>';
 
     let linesSvg = '';
     worldChapters.forEach(function (c) {
@@ -495,7 +591,7 @@
           '<text x="' + c.mapX + '" y="' + (c.mapY + r + 15) + '" text-anchor="middle" fill="' + (unlocked ? '#f4f7ff' : '#7382a6') + '" font-size="11" font-weight="700">' + c.badgeName + '</text>' +
           '<text x="' + c.mapX + '" y="' + (c.mapY + r + 28) + '" text-anchor="middle" fill="' + (ready ? '#ff9aa4' : (isCur ? (isShinobi ? '#ff8db8' : '#5ce6ff') : '#9db0d6')) + '" font-size="9.5">' +
             (c.isGauntlet
-              ? (cleared ? '已登顶 · 连战' : '五殿25连战')
+              ? (cleared ? '已登顶 · 连战' : '五殿15连战')
               : (ready
                   ? (c.noCrystal ? '可挑战劲敌' : '可挑战镇灵使')
                   : (c.noCrystal
@@ -512,13 +608,37 @@
         '</defs>')
       : '<defs><radialGradient id="seaGlow" cx="50%" cy="50%" r="60%"><stop offset="0%" stop-color="#193b78" stop-opacity="0.65"/><stop offset="100%" stop-color="#07112b" stop-opacity="0"/></radialGradient></defs>';
 
+    box.setAttribute('data-mobile-view', mobileView);
     box.innerHTML =
       bannerHtml +
-      '<svg class="archipelago-svg' + (isShinobi ? ' theme-crimson' : '') + '" viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg">' +
-        defsSvg +
-        '<rect x="0" y="0" width="1000" height="480" fill="url(#seaGlow)" />' +
-        gridSvg + islandsSvg + linesSvg + nodesSvg +
-      '</svg>';
+      topbarHtml +
+      mobileListHtml +
+      '<div class="archipelago-chart-wrap">' +
+        '<div class="archipelago-pan-hint">← 左右滑动浏览全景海图 · 点击节点查看详情 →</div>' +
+        '<div class="archipelago-scroll-wrap" id="archipelago-scroll-wrap">' +
+          '<svg class="archipelago-svg' + (isShinobi ? ' theme-crimson' : '') + '" viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg">' +
+            defsSvg +
+            '<rect x="0" y="0" width="1000" height="480" fill="url(#seaGlow)" />' +
+            gridSvg + islandsSvg + linesSvg + nodesSvg +
+          '</svg>' +
+        '</div>' +
+      '</div>';
+
+    box.querySelectorAll('[data-map-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Astral.runtime.mobileMapView = btn.getAttribute('data-map-view') || 'list';
+        Astral.renderStarChart();
+      });
+    });
+
+    if (mobileView === 'chart' && window.innerWidth <= 860) {
+      const wrap = document.getElementById('archipelago-scroll-wrap');
+      const focusCh = (isInThisWorld && chMap[Astral.state.currentChapterId]) ? chMap[Astral.state.currentChapterId] : worldChapters[0];
+      if (wrap && focusCh) {
+        const targetX = (focusCh.mapX / 1000) * 820 - wrap.clientWidth / 2;
+        wrap.scrollLeft = Math.max(0, targetX);
+      }
+    }
 
     box.querySelectorAll('[data-open-ch]').forEach(function (el) {
       el.addEventListener('click', function () {

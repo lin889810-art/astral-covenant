@@ -144,7 +144,7 @@
       if (zName) zName.textContent = (rt.currentTrainer && rt.currentTrainer.stageName) || '冠位殿堂';
       const zTier = document.getElementById('zlp-tier');
       if (zTier) {
-        const totalW = (rt.trialWaves && rt.trialWaves.length) || 25;
+        const totalW = (rt.trialWaves && rt.trialWaves.length) || 15;
         zTier.textContent = '连战 ' + Math.min(totalW, (rt.trialWaveIndex || 0) + 1) + '/' + totalW;
         zTier.className = 'zlp-tier tier-2';
       }
@@ -155,7 +155,7 @@
         const tr = rt.currentTrainer;
         zSteps.textContent = (tr && tr.isMaster)
           ? (tr.isChampion ? '终极冠军战' : '四天王决战')
-          : ('手下 ' + (((tr && tr.subIdx) || 0) + 1) + '/4');
+          : ('侍从 ' + (((tr && tr.subIdx) || 0) + 1) + '/' + ((tr && tr.retainerCount) || 2));
       }
       const zReady = document.getElementById('zlp-trial-ready');
       if (zReady) zReady.classList.add('hidden');
@@ -850,7 +850,10 @@
     const pane = document.getElementById('tab-' + tab);
     if (pane) pane.classList.remove('hidden');
 
-    if (tab === 'map') Astral.renderStarChart();
+    if (tab === 'map') {
+      if (Astral.getCurrentWorldId) Astral.runtime.selectedWorldId = Astral.getCurrentWorldId();
+      Astral.renderStarChart();
+    }
     else if (tab === 'squad') Astral.renderSquadView();
     else if (tab === 'codex') Astral.renderCodexView();
     else if (tab === 'dorm') Astral.renderDormView();
@@ -1662,7 +1665,7 @@
     const specials = [];
     if (speciesId === 1 || speciesId === 4 || speciesId === 7 || speciesId === 10) specials.push('W-01 苍蓝星海 · 初始契约选择');
     if (speciesId === 201 || speciesId === 204 || speciesId === 207) specials.push('W-02 绯月忍都 · 初始契约选择');
-    if (speciesId === 9001) specials.push('活动 · 星穹神域 Lv.100 远神讨伐');
+    if (speciesId === 9001) specials.push('活动 · 星穹神域 Lv.100 远神讨伐（唯一获取 · 不在世界出没）');
     if (speciesId === 9002) specials.push('活动 · 魔女旅伴（唯一获取 · 归属 W-01 苍蓝星海）');
 
     return { zones: zones, maxPct: maxPct, evoFrom: evoFrom, specials: specials };

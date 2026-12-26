@@ -83,6 +83,7 @@
       worldPools: {},
       crystals: {},
       clearedChapters: {},
+      eliteDefeated: {},
       claimedEvents: {},
       regionProgress: {},
       stepsSinceLastHeal: 0,
@@ -147,6 +148,7 @@
       if (typeof Astral.state.arcadeTokens !== 'number' || isNaN(Astral.state.arcadeTokens)) Astral.state.arcadeTokens = 0;
       Astral.state.arcadeStats = Object.assign(base.arcadeStats, data.arcadeStats || {});
       if (!Astral.state.regionProgress || typeof Astral.state.regionProgress !== 'object') Astral.state.regionProgress = {};
+      if (!Astral.state.eliteDefeated || typeof Astral.state.eliteDefeated !== 'object') Astral.state.eliteDefeated = {};
       if (!Astral.state.claimedEvents || typeof Astral.state.claimedEvents !== 'object') Astral.state.claimedEvents = {};
       if (typeof Astral.state.stepsSinceLastHeal !== 'number' || isNaN(Astral.state.stepsSinceLastHeal) || Astral.state.stepsSinceLastHeal < 0) Astral.state.stepsSinceLastHeal = 0;
       if (!Astral.state.pokedexCounts || typeof Astral.state.pokedexCounts !== 'object') Astral.state.pokedexCounts = {};
@@ -406,19 +408,71 @@
     return total;
   };
 
+  Astral.getEliteDefeatedCount = function (worldId) {
+    const wid = worldId || Astral.getCurrentWorldId();
+    const crownId = wid === 'w02_shinobi' ? 'w2_ch9' : 'ch9';
+    if (Astral.state.crystals[crownId] || Astral.state.clearedChapters[crownId]) return 4;
+    const rec = (Astral.state.eliteDefeated && Astral.state.eliteDefeated[wid]) || {};
+    let c = 0;
+    for (let i = 0; i < 4; i++) {
+      if (rec[i]) c++;
+    }
+    return c;
+  };
+
+  Astral.isEliteStageDefeated = function (worldId, stageIdx) {
+    const wid = worldId || Astral.getCurrentWorldId();
+    const crownId = wid === 'w02_shinobi' ? 'w2_ch9' : 'ch9';
+    if (Astral.state.crystals[crownId] || Astral.state.clearedChapters[crownId]) return true;
+    return !!(Astral.state.eliteDefeated && Astral.state.eliteDefeated[wid] && Astral.state.eliteDefeated[wid][stageIdx]);
+  };
+
+  Astral.markEliteDefeated = function (worldId, stageIdx) {
+    if (typeof stageIdx !== 'number' || stageIdx < 0 || stageIdx > 3) {
+      return { isFirst: false, prevCap: Astral.getLevelCap(worldId), newCap: Astral.getLevelCap(worldId), raised: false };
+    }
+    const wid = worldId || Astral.getCurrentWorldId();
+    if (!Astral.state.eliteDefeated || typeof Astral.state.eliteDefeated !== 'object') {
+      Astral.state.eliteDefeated = {};
+    }
+    if (!Astral.state.eliteDefeated[wid] || typeof Astral.state.eliteDefeated[wid] !== 'object') {
+      Astral.state.eliteDefeated[wid] = {};
+    }
+    const prevCap = Astral.getLevelCap(wid);
+    const isFirst = !Astral.state.eliteDefeated[wid][stageIdx];
+    Astral.state.eliteDefeated[wid][stageIdx] = true;
+    const newCap = Astral.getLevelCap(wid);
+    return { isFirst: isFirst, prevCap: prevCap, newCap: newCap, raised: newCap > prevCap };
+  };
+
+  function calcSingleWorldCap(w) {
+    const crownId = w === 'w02_shinobi' ? 'w2_ch9' : 'ch9';
+    if (Astral.state.crystals[crownId] || Astral.state.clearedChapters[crownId]) return 100;
+    const ids = Astral.getWorldCrystalIds(w);
+    let baseCount = 0;
+    ids.forEach(function (id) {
+      if (id !== crownId && Astral.state.crystals[id]) baseCount++;
+    });
+    let cap = Astral.CRYSTAL_LEVEL_CAPS[Math.min(8, baseCount)] || 20;
+    const e4 = Astral.getEliteDefeatedCount(w);
+    if (e4 > 0) {
+      const eCaps = Astral.ELITE_LEVEL_CAPS || [75, 82, 88, 94, 100];
+      cap = Math.max(cap, eCaps[Math.min(4, e4)] || 100);
+    }
+    return cap;
+  }
+
   Astral.getLevelCap = function (worldId) {
     const wid = worldId || Astral.getCurrentWorldId();
-    let count = Astral.getCrystalCount(wid);
+    let cap = calcSingleWorldCap(wid);
     if (Astral.isWorldLinked(wid)) {
-      const map = Astral.WORLD_CRYSTAL_IDS || {};
       Object.keys(Astral.state.linkedWorlds || { w01_azure: true }).forEach(function (lw) {
-        if (Astral.state.linkedWorlds[lw] && map[lw]) {
-          count = Math.max(count, Astral.getCrystalCount(lw));
+        if (Astral.state.linkedWorlds[lw]) {
+          cap = Math.max(cap, calcSingleWorldCap(lw));
         }
       });
     }
-    const idx = Math.min(Astral.CRYSTAL_LEVEL_CAPS.length - 1, count);
-    return Astral.CRYSTAL_LEVEL_CAPS[idx];
+    return cap;
   };
 
   Astral.isChapterUnlocked = function (ch) {
@@ -842,16 +896,23 @@
     });
   };
 
-  // 第九世代单次战斗经验计算（无未进化额外加成）
+  // 分段经验获取（50 级前顺畅加快，50 级后阶梯沉淀并限制越级暴涨）
   Astral.calcGen9ExpGain = function (defSpeciesId, defLevel, participant, isTrainer, isSharedSub) {
     const baseExp = Astral.SPECIES_BASE_EXP[defSpeciesId] || 120;
     const lp = Math.max(1, participant.level || 1);
     const l = Math.max(1, defLevel || 1);
     let exp = (baseExp * l) / 5;
-    if (isSharedSub) exp *= 0.5;
-    const scale = Math.pow((2 * l + 10) / (l + lp + 10), 2.5);
-    exp = Math.floor(exp * scale) + 1;
-    if (isTrainer) exp = Math.floor(exp * 1.5);
+    if (isSharedSub) exp *= (lp < 50 ? 0.45 : 0.35);
+    let scale = Math.pow((2 * l + 10) / (l + lp + 10), 2.5);
+    if (lp >= 50 && scale > 2.0) scale = 2.0;
+    exp = exp * scale;
+    if (lp < 50) {
+      exp *= 1.12;
+    } else {
+      exp *= 1.0 / (1.0 + (lp - 49) * 0.022);
+    }
+    exp = Math.floor(exp) + 1;
+    if (isTrainer) exp = Math.floor(exp * 1.35);
     if (participant.isPartner) exp = Math.floor(exp * (4915 / 4096));
     if (Astral.isBuffActive('milktea')) exp = Math.floor(exp * 1.3);
     return Math.max(1, exp);

@@ -28,6 +28,7 @@
     w02_shinobi: ['w2_ch1', 'w2_ch2', 'w2_ch3', 'w2_ch4', 'w2_ch5', 'w2_ch6', 'w2_ch7', 'w2_ch8', 'w2_ch9']
   };
   Astral.CRYSTAL_LEVEL_CAPS = [20, 26, 32, 38, 45, 50, 55, 60, 75, 100];
+  Astral.ELITE_LEVEL_CAPS = [75, 82, 88, 94, 100];
   Astral.DORM_SLOT_COSTS = [0, 10000, 30000, 80000];
 
   Astral.MULTIVERSE_WORLDS = [

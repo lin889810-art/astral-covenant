@@ -1236,7 +1236,13 @@
     if (level >= 100) return 0;
     const sp = Astral.getSpecies(speciesId);
     const g = (sp && sp.growthRate) || 'medium_fast';
-    return Math.max(10, Astral.growthTotalExp(g, level + 1) - Astral.growthTotalExp(g, level));
+    const base = Math.max(10, Astral.growthTotalExp(g, level + 1) - Astral.growthTotalExp(g, level));
+    if (level < 50) {
+      return Math.max(10, Math.round(base * 0.84));
+    }
+    const over = level - 49;
+    const lateMult = 1.35 + 0.085 * over + 0.0028 * over * over;
+    return Math.max(10, Math.round(base * lateMult));
   };
 
   function buildLearnset(types, baseAtk, baseSpA, customList) {
@@ -1561,23 +1567,24 @@
       badgeName: '皇冠结晶', regionName: '皇家近海 · 斯卡帕湾', subTitle: '皇家近海 · 斯卡帕湾',
       crystalIcon: 'art/icons/ico_crystal_1.png', theme: 'azure_harbor',
       mapX: 105, mapY: 330, links: ['ch2'],
-      recLv: 'Lv.6-16', rewardMin: 1800, rewardMax: 2600, unlockReq: null,
+      recLv: 'Lv.4-20', rewardMin: 1800, rewardMax: 2600, unlockReq: null,
       trialPrereq: { minSteps: 4, minZones: 1 },
       zones: [
-        { id: 'ch1_z0', name: '港区外海航道', tier: 0, tierLabel: '初始区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch1_z0.jpg', minLv: 4, maxLv: 9, minStepsToAdvance: 4,
+        { id: 'ch1_z0', name: '港区外海航道', tier: 0, tierLabel: '初始区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch1_z0.jpg', minLv: 3, maxLv: 6, minStepsToAdvance: 4,
           ecologyDesc: '风平浪静的近港航道，常见初航与轻巡型少女。',
-          spawns: [{id:13,weight:19},{id:27,weight:17},{id:25,weight:17},{id:45,weight:16},{id:48,weight:15},{id:66,weight:16}] },
-        { id: 'ch1_z1', name: '斯卡帕礁石湾', tier: 1, tierLabel: '深层区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch1_z1.jpg', minLv: 8, maxLv: 13, minStepsToAdvance: 5,
-          ecologyDesc: '暗礁环绕的潮汐海湾，常有巡逻与侦察型少女出没。',
-          spawns: [{id:21,weight:16},{id:13,weight:15},{id:25,weight:15},{id:84,weight:18},{id:87,weight:18},{id:48,weight:18}] },
+          spawns: [{id:13,weight:24},{id:25,weight:22},{id:27,weight:22},{id:45,weight:16},{id:48,weight:16}] },
+        { id: 'ch1_z1', name: '斯卡帕礁石湾', tier: 1, tierLabel: '深层区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch1_z1.jpg', minLv: 7, maxLv: 11, minStepsToAdvance: 5,
+          ecologyDesc: '暗礁环绕的潮汐海湾，可见巡逻型与蜕变后的皇家少女。',
+          spawns: [{id:13,weight:12},{id:25,weight:12},{id:27,weight:12},{id:14,weight:10},{id:26,weight:10},{id:28,weight:10},{id:45,weight:12},{id:48,weight:12},{id:66,weight:10}] },
         { id: 'ch1_z2', name: '皇家近海防线', tier: 2, tierLabel: '核心区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch1_z2.jpg', minLv: 11, maxLv: 15, minStepsToAdvance: 6,
-          ecologyDesc: '皇家精锐守备的外海哨线，出没稀有护卫与核心舰娘。',
-          spawns: [{id:14,weight:14},{id:26,weight:14},{id:46,weight:14},{id:81,weight:18},{id:66,weight:16},{id:114,weight:24}] }
+          ecologyDesc: '皇家精锐守备的外海哨线，出没蜕变进阶与稀有核心舰娘。',
+          spawns: [{id:14,weight:12},{id:26,weight:12},{id:28,weight:10},{id:15,weight:8},{id:46,weight:10},{id:49,weight:10},{id:66,weight:10},{id:84,weight:9},{id:87,weight:9},{id:114,weight:10}] }
       ],
       trialBoss: {
         name: '镇灵使 · 天狼星', roleLabel: '地域镇灵使',
+        typeTheme: 'steel', typeThemeLabel: '钢系',
         quote: '我骄傲的主人，请检阅天狼星与皇家女仆编队的迎击吧！', paletteKey: 'royal',
-        waves: [{ name: '镇灵使 · 天狼星', quote: '我骄傲的主人，请检阅天狼星与皇家女仆编队的迎击吧！', team: [{id:45,lv:12},{id:114,lv:15}] }]
+        waves: [{ name: '镇灵使 · 天狼星', quote: '我骄傲的主人，请检阅天狼星与皇家女仆编队的迎击吧！', team: [{id:25,lv:17},{id:114,lv:20}] }]
       }
     },
     {
@@ -1585,23 +1592,24 @@
       badgeName: '星耀结晶', regionName: '白鹰西岸 · 圣地亚哥港', subTitle: '白鹰西岸 · 圣地亚哥港',
       crystalIcon: 'art/icons/ico_crystal_2.png', theme: 'azure_sunset',
       mapX: 215, mapY: 225, links: ['ch3'],
-      recLv: 'Lv.14-23', rewardMin: 2800, rewardMax: 4200, unlockReq: 'ch1',
+      recLv: 'Lv.12-26', rewardMin: 2800, rewardMax: 4200, unlockReq: 'ch1',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'ch2_z0', name: '西岸灯塔海峡', tier: 0, tierLabel: '初始区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch2_z0.jpg', minLv: 12, maxLv: 17, minStepsToAdvance: 4,
-          ecologyDesc: '余晖映照的灯塔航道，白鹰轻型编队频繁往来。',
-          spawns: [{id:16,weight:13},{id:19,weight:13},{id:23,weight:13},{id:33,weight:15},{id:36,weight:15},{id:39,weight:15},{id:42,weight:16}] },
-        { id: 'ch2_z1', name: '金门防空外环', tier: 1, tierLabel: '深层区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch2_z1.jpg', minLv: 15, maxLv: 20, minStepsToAdvance: 5,
-          ecologyDesc: '雷达阵列林立的开阔海湾，活跃着防空与支援型少女。',
-          spawns: [{id:69,weight:18},{id:72,weight:18},{id:75,weight:18},{id:78,weight:18},{id:34,weight:14},{id:40,weight:14}] },
-        { id: 'ch2_z2', name: '星耀演习靶场', tier: 2, tierLabel: '核心区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch2_z2.jpg', minLv: 18, maxLv: 22, minStepsToAdvance: 6,
-          ecologyDesc: '火力测试核心海域，聚集着高星白鹰主力少女。',
-          spawns: [{id:17,weight:14},{id:15,weight:14},{id:70,weight:16},{id:73,weight:16},{id:76,weight:16},{id:120,weight:24}] }
+        { id: 'ch2_z0', name: '西岸灯塔海峡', tier: 0, tierLabel: '初始区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch2_z0.jpg', minLv: 12, maxLv: 16, minStepsToAdvance: 4,
+          ecologyDesc: '余晖映照的灯塔航道，白鹰初始与改造少女频繁往来。',
+          spawns: [{id:16,weight:9},{id:19,weight:9},{id:21,weight:9},{id:23,weight:9},{id:17,weight:8},{id:20,weight:8},{id:22,weight:8},{id:24,weight:8},{id:33,weight:8},{id:36,weight:8},{id:39,weight:8},{id:42,weight:8}] },
+        { id: 'ch2_z1', name: '金门防空外环', tier: 1, tierLabel: '深层区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch2_z1.jpg', minLv: 16, maxLv: 20, minStepsToAdvance: 5,
+          ecologyDesc: '雷达阵列林立的开阔海湾，活跃着蜕变防空与支援型少女。',
+          spawns: [{id:17,weight:7},{id:20,weight:7},{id:22,weight:7},{id:24,weight:7},{id:34,weight:9},{id:37,weight:9},{id:40,weight:9},{id:43,weight:9},{id:69,weight:9},{id:72,weight:9},{id:75,weight:9},{id:78,weight:9}] },
+        { id: 'ch2_z2', name: '星耀演习靶场', tier: 2, tierLabel: '核心区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch2_z2.jpg', minLv: 19, maxLv: 23, minStepsToAdvance: 6,
+          ecologyDesc: '火力测试核心海域，聚集着蜕变主力与高星白鹰少女。',
+          spawns: [{id:18,weight:8},{id:34,weight:7},{id:37,weight:7},{id:40,weight:7},{id:43,weight:7},{id:69,weight:8},{id:72,weight:8},{id:75,weight:8},{id:78,weight:8},{id:120,weight:9},{id:126,weight:9},{id:1,weight:4},{id:70,weight:5},{id:73,weight:5}] }
       ],
       trialBoss: {
         name: '镇灵使 · 布莱默顿', roleLabel: '地域镇灵使',
+        typeTheme: 'fighting', typeThemeLabel: '格斗系',
         quote: '烦恼咨询暂缓，先来一场痛快的火力演习吧！', paletteKey: 'eagle',
-        waves: [{ name: '镇灵使 · 布莱默顿', quote: '烦恼咨询暂缓，先来一场痛快的火力演习吧！', team: [{id:34,lv:19},{id:120,lv:22}] }]
+        waves: [{ name: '镇灵使 · 布莱默顿', quote: '烦恼咨询暂缓，先来一场痛快的火力演习吧！', team: [{id:75,lv:23},{id:120,lv:26}] }]
       }
     },
     {
@@ -1609,23 +1617,24 @@
       badgeName: '樱刃结晶', regionName: '重樱群岛 · 樱花神域', subTitle: '重樱群岛 · 樱花神域',
       crystalIcon: 'art/icons/ico_crystal_3.png', theme: 'sakura_isle',
       mapX: 335, mapY: 320, links: ['ch4', 'sp_sakura_abyss'],
-      recLv: 'Lv.20-29', rewardMin: 4500, rewardMax: 6800, unlockReq: 'ch2',
+      recLv: 'Lv.18-32', rewardMin: 4500, rewardMax: 6800, unlockReq: 'ch2',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'ch3_z0', name: '落樱海湾参道', tier: 0, tierLabel: '初始区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_ch3_z0.jpg', minLv: 18, maxLv: 23, minStepsToAdvance: 4,
-          ecologyDesc: '花瓣飘落的海面参道，常见迅捷的雷击与巫女型少女。',
-          spawns: [{id:29,weight:18},{id:51,weight:18},{id:54,weight:16},{id:57,weight:16},{id:90,weight:16},{id:93,weight:16}] },
-        { id: 'ch3_z1', name: '绯月神社群礁', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_ch3_z1.jpg', minLv: 21, maxLv: 26, minStepsToAdvance: 5,
-          ecologyDesc: '朱红鸟居林立的幽静群礁，栖息着古风重樱少女。',
-          spawns: [{id:30,weight:16},{id:52,weight:16},{id:55,weight:16},{id:58,weight:16},{id:91,weight:18},{id:94,weight:18}] },
-        { id: 'ch3_z2', name: '重樱试刀神域', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_ch3_z2.jpg', minLv: 24, maxLv: 28, minStepsToAdvance: 6,
-          ecologyDesc: '灵脉涌动的神域内圈，可遇稀有重樱核心少女。',
-          spawns: [{id:92,weight:22},{id:117,weight:26},{id:123,weight:26},{id:128,weight:26}] }
+        { id: 'ch3_z0', name: '落樱海湾参道', tier: 0, tierLabel: '初始区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_ch3_z0.jpg', minLv: 18, maxLv: 22, minStepsToAdvance: 4,
+          ecologyDesc: '花瓣飘落的海面参道，常见雷击、巫女及其改造少女。',
+          spawns: [{id:29,weight:8},{id:30,weight:10},{id:51,weight:10},{id:54,weight:10},{id:57,weight:10},{id:52,weight:11},{id:55,weight:11},{id:58,weight:10},{id:90,weight:10},{id:93,weight:10}] },
+        { id: 'ch3_z1', name: '绯月神社群礁', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_ch3_z1.jpg', minLv: 22, maxLv: 26, minStepsToAdvance: 5,
+          ecologyDesc: '朱红鸟居林立的幽静群礁，栖息着重樱主力与蜕变少女。',
+          spawns: [{id:52,weight:8},{id:55,weight:8},{id:58,weight:8},{id:90,weight:8},{id:93,weight:8},{id:117,weight:11},{id:123,weight:11},{id:128,weight:11},{id:7,weight:7},{id:91,weight:10},{id:94,weight:10}] },
+        { id: 'ch3_z2', name: '重樱试刀神域', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_ch3_z2.jpg', minLv: 26, maxLv: 30, minStepsToAdvance: 6,
+          ecologyDesc: '灵脉涌动的神域内圈，可遇高阶蜕变与稀有重樱核心少女。',
+          spawns: [{id:117,weight:9},{id:123,weight:9},{id:128,weight:9},{id:8,weight:8},{id:53,weight:9},{id:56,weight:9},{id:59,weight:9},{id:91,weight:9},{id:94,weight:9},{id:118,weight:10},{id:124,weight:10}] }
       ],
       trialBoss: {
         name: '镇灵使 · 尾张 & 爱宕', roleLabel: '地域镇灵使',
+        typeTheme: 'fire', typeThemeLabel: '火系',
         quote: '别太紧张呀，重樱的姐姐们会好好陪你过招的！', paletteKey: 'sakura',
-        waves: [{ name: '镇灵使 · 尾张 & 爱宕', quote: '别太紧张呀，重樱的姐姐们会好好陪你过招的！', team: [{id:124,lv:26},{id:128,lv:28}] }]
+        waves: [{ name: '镇灵使 · 尾张 & 爱宕', quote: '别太紧张呀，重樱的姐姐们会好好陪你过招的！', team: [{id:52,lv:28},{id:124,lv:30},{id:128,lv:32}] }]
       }
     },
     {
@@ -1633,23 +1642,24 @@
       badgeName: '深渊结晶', regionName: '铁血北海 · 潜艇狼群基地', subTitle: '铁血北海 · 潜艇狼群基地',
       crystalIcon: 'art/icons/ico_crystal_4.png', theme: 'iron_storm',
       mapX: 435, mapY: 165, links: ['ch5'],
-      recLv: 'Lv.26-36', rewardMin: 6800, rewardMax: 10000, unlockReq: 'ch3',
+      recLv: 'Lv.25-38', rewardMin: 6800, rewardMax: 10000, unlockReq: 'ch3',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'ch4_z0', name: '北海迷雾航线', tier: 0, tierLabel: '初始区域', theme: 'iron_storm', bg: 'art/bg/zones/bg_ch4_z0.jpg', minLv: 24, maxLv: 30, minStepsToAdvance: 4,
-          ecologyDesc: '雷云压境的铁灰航线，常遇铁血驱逐与轻巡警戒队。',
-          spawns: [{id:10,weight:18},{id:31,weight:20},{id:32,weight:18},{id:60,weight:22},{id:96,weight:22}] },
-        { id: 'ch4_z1', name: '铁幕浮标封锁带', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', bg: 'art/bg/zones/bg_ch4_z1.jpg', minLv: 28, maxLv: 33, minStepsToAdvance: 5,
-          ecologyDesc: '钢缆与声呐交错的暴雨海域，巡航着装甲重巡少女。',
-          spawns: [{id:18,weight:16},{id:61,weight:20},{id:97,weight:22},{id:110,weight:22},{id:126,weight:20}] },
-        { id: 'ch4_z2', name: '狼群潜航核心', tier: 2, tierLabel: '核心区域', theme: 'iron_storm', bg: 'art/bg/zones/bg_ch4_z2.jpg', minLv: 31, maxLv: 35, minStepsToAdvance: 6,
-          ecologyDesc: '潜艇母坞深处的幽暗航道，偶有传奇龙裔巡洋舰现身。',
-          spawns: [{id:97,weight:24},{id:110,weight:26},{id:111,weight:28},{id:141,weight:22}] }
+        { id: 'ch4_z0', name: '北海迷雾航线', tier: 0, tierLabel: '初始区域', theme: 'iron_storm', bg: 'art/bg/zones/bg_ch4_z0.jpg', minLv: 25, maxLv: 29, minStepsToAdvance: 4,
+          ecologyDesc: '雷云压境的铁灰航线，常遇铁血与外海巡逻警戒队。',
+          spawns: [{id:31,weight:8},{id:32,weight:10},{id:60,weight:11},{id:61,weight:12},{id:96,weight:12},{id:110,weight:12},{id:81,weight:12},{id:84,weight:12},{id:87,weight:11}] },
+        { id: 'ch4_z1', name: '铁幕浮标封锁带', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', bg: 'art/bg/zones/bg_ch4_z1.jpg', minLv: 29, maxLv: 33, minStepsToAdvance: 5,
+          ecologyDesc: '钢缆与声呐交错的暴雨海域，巡航着蜕变重巡与主力少女。',
+          spawns: [{id:61,weight:7},{id:96,weight:8},{id:110,weight:8},{id:81,weight:8},{id:132,weight:9},{id:10,weight:9},{id:4,weight:8},{id:67,weight:9},{id:82,weight:8},{id:85,weight:8},{id:88,weight:9},{id:97,weight:9}] },
+        { id: 'ch4_z2', name: '狼群潜航核心', tier: 2, tierLabel: '核心区域', theme: 'iron_storm', bg: 'art/bg/zones/bg_ch4_z2.jpg', minLv: 33, maxLv: 37, minStepsToAdvance: 6,
+          ecologyDesc: '潜艇母坞深处的幽暗航道，聚集高星蜕变终态少女。',
+          spawns: [{id:11,weight:12},{id:5,weight:12},{id:97,weight:12},{id:98,weight:13},{id:111,weight:14},{id:115,weight:13},{id:47,weight:12},{id:50,weight:12}] }
       ],
       trialBoss: {
-        name: '镇灵使 · 埃吉尔', roleLabel: '地域镇灵使',
-        quote: '在金龙与深海钢潮面前，展示你的器量吧！', paletteKey: 'ironblood',
-        waves: [{ name: '镇灵使 · 埃吉尔', quote: '在金龙与深海钢潮面前，展示你的器量吧！', team: [{id:97,lv:32},{id:111,lv:33},{id:141,lv:35}] }]
+        name: '镇灵使 · 铁血梦魇防线', roleLabel: '地域镇灵使',
+        typeTheme: 'ghost', typeThemeLabel: '幽灵系',
+        quote: '在深海幽影与梦魇炮火面前，展示你的器量吧！', paletteKey: 'ironblood',
+        waves: [{ name: '镇灵使 · 铁血梦魇防线', quote: '在深海幽影与梦魇炮火面前，展示你的器量吧！', team: [{id:30,lv:34},{id:87,lv:35},{id:110,lv:36},{id:111,lv:38}] }]
       }
     },
     {
@@ -1657,23 +1667,24 @@
       badgeName: '帝国结晶', regionName: '撒丁地中海 · 罗马斗兽场', subTitle: '撒丁地中海 · 罗马斗兽场',
       crystalIcon: 'art/icons/ico_crystal_5.png', theme: 'azure_sunset',
       mapX: 555, mapY: 295, links: ['ch6'],
-      recLv: 'Lv.33-42', rewardMin: 9500, rewardMax: 14000, unlockReq: 'ch4',
+      recLv: 'Lv.32-45', rewardMin: 9500, rewardMax: 14000, unlockReq: 'ch4',
       trialPrereq: { minSteps: 6, minZones: 2 },
       zones: [
-        { id: 'ch5_z0', name: '地中海阳光航道', tier: 0, tierLabel: '初始区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch5_z0.jpg', minLv: 31, maxLv: 37, minStepsToAdvance: 4,
-          ecologyDesc: '晴朗蔚蓝的内海航线，聚集撒丁先锋轻巡与重巡少女。',
-          spawns: [{id:62,weight:30},{id:63,weight:24},{id:112,weight:28},{id:113,weight:18}] },
-        { id: 'ch5_z1', name: '罗马荣光水道', tier: 1, tierLabel: '深层区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch5_z1.jpg', minLv: 35, maxLv: 40, minStepsToAdvance: 5,
-          ecologyDesc: '大理石拱桥倒映金光的古水道，巡弋着优雅重巡少女。',
-          spawns: [{id:63,weight:24},{id:112,weight:26},{id:113,weight:26},{id:130,weight:24}] },
-        { id: 'ch5_z2', name: '斗兽场外环海湾', tier: 2, tierLabel: '核心区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch5_z2.jpg', minLv: 38, maxLv: 42, minStepsToAdvance: 6,
-          ecologyDesc: '荣耀号角回响的中心环湾，撒丁帝国精锐少女云集。',
-          spawns: [{id:63,weight:22},{id:112,weight:22},{id:113,weight:26},{id:131,weight:30}] }
+        { id: 'ch5_z0', name: '地中海阳光航道', tier: 0, tierLabel: '初始区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch5_z0.jpg', minLv: 32, maxLv: 37, minStepsToAdvance: 4,
+          ecologyDesc: '晴朗蔚蓝的内海航线，聚集撒丁先锋与多阵营蜕变少女。',
+          spawns: [{id:62,weight:12},{id:63,weight:14},{id:112,weight:12},{id:130,weight:12},{id:120,weight:10},{id:126,weight:10},{id:35,weight:8},{id:38,weight:8},{id:41,weight:7},{id:44,weight:7}] },
+        { id: 'ch5_z1', name: '罗马荣光水道', tier: 1, tierLabel: '深层区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch5_z1.jpg', minLv: 36, maxLv: 41, minStepsToAdvance: 5,
+          ecologyDesc: '大理石拱桥倒映金光的古水道，巡弋着高阶改造少女。',
+          spawns: [{id:63,weight:12},{id:112,weight:12},{id:130,weight:10},{id:2,weight:9},{id:70,weight:9},{id:73,weight:9},{id:76,weight:9},{id:79,weight:10},{id:113,weight:10},{id:121,weight:10}] },
+        { id: 'ch5_z2', name: '斗兽场外环海湾', tier: 2, tierLabel: '核心区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch5_z2.jpg', minLv: 40, maxLv: 44, minStepsToAdvance: 6,
+          ecologyDesc: '荣耀号角回响的中心环湾，史诗终态精锐少女云集。',
+          spawns: [{id:113,weight:12},{id:131,weight:14},{id:71,weight:12},{id:74,weight:12},{id:77,weight:12},{id:80,weight:13},{id:122,weight:13},{id:127,weight:12}] }
       ],
       trialBoss: {
         name: '镇灵使 · 波拉', roleLabel: '地域镇灵使',
+        typeTheme: 'water', typeThemeLabel: '水系',
         quote: '请见证撒丁帝国最华丽的海湾共鸣！', paletteKey: 'sardegna',
-        waves: [{ name: '镇灵使 · 波拉', quote: '请见证撒丁帝国最华丽的海湾共鸣！', team: [{id:63,lv:39},{id:113,lv:40},{id:131,lv:42}] }]
+        waves: [{ name: '镇灵使 · 波拉', quote: '请见证撒丁帝国最华丽的海湾共鸣！', team: [{id:63,lv:40},{id:73,lv:41},{id:79,lv:42},{id:113,lv:43},{id:131,lv:45}] }]
       }
     },
     {
@@ -1681,23 +1692,24 @@
       badgeName: '圣焰结晶', regionName: '自由鸢尾 · 圣米歇尔山', subTitle: '自由鸢尾 · 圣米歇尔山',
       crystalIcon: 'art/icons/ico_crystal_6.png', theme: 'azure_sunset',
       mapX: 660, mapY: 185, links: ['ch7'],
-      recLv: 'Lv.39-48', rewardMin: 13500, rewardMax: 20000, unlockReq: 'ch5',
+      recLv: 'Lv.39-50', rewardMin: 13500, rewardMax: 20000, unlockReq: 'ch5',
       trialPrereq: { minSteps: 6, minZones: 2 },
       zones: [
-        { id: 'ch6_z0', name: '圣海朝圣长桥', tier: 0, tierLabel: '初始区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch6_z0.jpg', minLv: 37, maxLv: 43, minStepsToAdvance: 4,
-          ecologyDesc: '潮汐托起的朝圣古道，可见持旗守卫的鸢尾少女。',
-          spawns: [{id:64,weight:28},{id:65,weight:22},{id:99,weight:28},{id:100,weight:22}] },
-        { id: 'ch6_z1', name: '圣焰祈愿阶梯', tier: 1, tierLabel: '深层区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch6_z1.jpg', minLv: 41, maxLv: 46, minStepsToAdvance: 5,
-          ecologyDesc: '圣灯点缀的近山海域，栖息着光焰与裁决系少女。',
-          spawns: [{id:65,weight:22},{id:99,weight:22},{id:100,weight:28},{id:134,weight:28}] },
-        { id: 'ch6_z2', name: '修道院星光内湾', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_ch6_z2.jpg', minLv: 44, maxLv: 48, minStepsToAdvance: 6,
-          ecologyDesc: '钟声涤荡的圣地核心，出没高阶圣骑士与鸢尾主力。',
-          spawns: [{id:100,weight:22},{id:101,weight:28},{id:135,weight:24},{id:136,weight:26}] }
+        { id: 'ch6_z0', name: '圣海朝圣长桥', tier: 0, tierLabel: '初始区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch6_z0.jpg', minLv: 39, maxLv: 43, minStepsToAdvance: 4,
+          ecologyDesc: '潮汐托起的朝圣古道，可见持旗守卫与誓约鸢尾少女。',
+          spawns: [{id:64,weight:6},{id:99,weight:14},{id:134,weight:16},{id:136,weight:16},{id:65,weight:24},{id:100,weight:24}] },
+        { id: 'ch6_z1', name: '圣焰祈愿阶梯', tier: 1, tierLabel: '深层区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch6_z1.jpg', minLv: 43, maxLv: 47, minStepsToAdvance: 5,
+          ecologyDesc: '圣灯点缀的近山海域，栖息着光焰誓约与皇家精锐。',
+          spawns: [{id:99,weight:4},{id:134,weight:5},{id:136,weight:5},{id:65,weight:12},{id:100,weight:13},{id:101,weight:13},{id:68,weight:12},{id:83,weight:12},{id:86,weight:12},{id:89,weight:12}] },
+        { id: 'ch6_z2', name: '修道院星光内湾', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_ch6_z2.jpg', minLv: 46, maxLv: 50, minStepsToAdvance: 6,
+          ecologyDesc: '钟声涤荡的圣地核心，出没高阶圣骑士与终态主力。',
+          spawns: [{id:101,weight:17},{id:135,weight:18},{id:137,weight:18},{id:6,weight:15},{id:115,weight:16},{id:116,weight:16}] }
       ],
       trialBoss: {
         name: '镇灵使 · 阿尔萨斯', roleLabel: '地域镇灵使',
+        typeTheme: 'fairy', typeThemeLabel: '妖精系',
         quote: '圣迹辉光降临，请接受自由鸢尾的虔诚考验吧！', paletteKey: 'iris',
-        waves: [{ name: '镇灵使 · 阿尔萨斯', quote: '圣迹辉光降临，请接受自由鸢尾的虔诚考验吧！', team: [{id:101,lv:45},{id:135,lv:46},{id:137,lv:48}] }]
+        waves: [{ name: '镇灵使 · 阿尔萨斯', quote: '圣迹辉光降临，请接受自由鸢尾的虔诚考验吧！', team: [{id:65,lv:45},{id:68,lv:46},{id:100,lv:47},{id:101,lv:48},{id:136,lv:49},{id:137,lv:50}] }]
       }
     },
     {
@@ -1708,20 +1720,21 @@
       recLv: 'Lv.45-55', rewardMin: 18500, rewardMax: 27000, unlockReq: 'ch6',
       trialPrereq: { minSteps: 6, minZones: 2 },
       zones: [
-        { id: 'ch7_z0', name: '碎冰北洋航道', tier: 0, tierLabel: '初始区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_ch7_z0.jpg', minLv: 43, maxLv: 49, minStepsToAdvance: 4,
-          ecologyDesc: '极光下的漂浮浮冰海，常遇耐寒北联巡逻少女。',
-          spawns: [{id:102,weight:30},{id:103,weight:24},{id:138,weight:26},{id:132,weight:20}] },
-        { id: 'ch7_z1', name: '极光冰裂峡谷', tier: 1, tierLabel: '深层区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_ch7_z1.jpg', minLv: 47, maxLv: 52, minStepsToAdvance: 5,
-          ecologyDesc: '寒雾弥漫的巨冰裂谷，游弋着高能电磁与冰系少女。',
-          spawns: [{id:103,weight:26},{id:104,weight:24},{id:138,weight:26},{id:132,weight:24}] },
-        { id: 'ch7_z2', name: '霜锋极冠内海', tier: 2, tierLabel: '核心区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_ch7_z2.jpg', minLv: 50, maxLv: 54, minStepsToAdvance: 6,
-          ecologyDesc: '万年坚冰封锁的核心极海，栖息北联与皇家精英主力。',
-          spawns: [{id:104,weight:26},{id:139,weight:26},{id:133,weight:24},{id:137,weight:24}] }
+        { id: 'ch7_z0', name: '碎冰北洋航道', tier: 0, tierLabel: '初始区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_ch7_z0.jpg', minLv: 45, maxLv: 49, minStepsToAdvance: 4,
+          ecologyDesc: '极光下的漂浮浮冰海，常遇北联与精锐巡逻少女。',
+          spawns: [{id:102,weight:15},{id:138,weight:16},{id:132,weight:15},{id:103,weight:18},{id:133,weight:18},{id:98,weight:18}] },
+        { id: 'ch7_z1', name: '极光冰裂峡谷', tier: 1, tierLabel: '深层区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_ch7_z1.jpg', minLv: 49, maxLv: 52, minStepsToAdvance: 5,
+          ecologyDesc: '寒雾弥漫的巨冰裂谷，游弋着高能电磁与冰系终态少女。',
+          spawns: [{id:103,weight:14},{id:104,weight:18},{id:139,weight:18},{id:12,weight:16},{id:111,weight:17},{id:133,weight:17}] },
+        { id: 'ch7_z2', name: '霜锋极冠内海', tier: 2, tierLabel: '核心区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_ch7_z2.jpg', minLv: 52, maxLv: 55, minStepsToAdvance: 6,
+          ecologyDesc: '万年坚冰封锁的核心极海，偶有传奇主力踏冰现身。',
+          spawns: [{id:104,weight:20},{id:139,weight:20},{id:137,weight:20},{id:135,weight:18},{id:141,weight:11},{id:147,weight:11}] }
       ],
       trialBoss: {
         name: '镇灵使 · 纳希莫夫海军上将', roleLabel: '地域镇灵使',
+        typeTheme: 'electric', typeThemeLabel: '电系',
         quote: '北境极光的聚光灯已就绪——数据演算完毕，出击！', paletteKey: 'northern',
-        waves: [{ name: '镇灵使 · 纳希莫夫海军上将', quote: '北境极光的聚光灯已就绪——数据演算完毕，出击！', team: [{id:104,lv:51},{id:133,lv:52},{id:139,lv:54}] }]
+        waves: [{ name: '镇灵使 · 纳希莫夫海军上将', quote: '北境极光的聚光灯已就绪——数据演算完毕，出击！', team: [{id:102,lv:50},{id:103,lv:51},{id:98,lv:52},{id:104,lv:53},{id:138,lv:54},{id:139,lv:55}] }]
       }
     },
     {
@@ -1729,23 +1742,24 @@
       badgeName: '磐石结晶', regionName: '东煌海域 · 龙门港', subTitle: '东煌海域 · 龙门港',
       crystalIcon: 'art/icons/ico_crystal_8.png', theme: 'sakura_isle',
       mapX: 740, mapY: 335, links: ['ch_horizon'],
-      recLv: 'Lv.51-60', rewardMin: 24000, rewardMax: 35000, unlockReq: 'ch7',
+      recLv: 'Lv.52-61', rewardMin: 24000, rewardMax: 35000, unlockReq: 'ch7',
       trialPrereq: { minSteps: 6, minZones: 2 },
       zones: [
-        { id: 'ch8_z0', name: '东煌云雾群岛', tier: 0, tierLabel: '初始区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch8_z0.jpg', minLv: 49, maxLv: 55, minStepsToAdvance: 4,
-          ecologyDesc: '晨雾缭绕的青峰岛链，东煌守卫少女于此值守。',
-          spawns: [{id:105,weight:26},{id:108,weight:26},{id:118,weight:24},{id:121,weight:24}] },
-        { id: 'ch8_z1', name: '磐石关隘海门', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_ch8_z1.jpg', minLv: 53, maxLv: 58, minStepsToAdvance: 5,
-          ecologyDesc: '赤红灯影映照的古海门，活跃着东煌阵法与武艺少女。',
-          spawns: [{id:106,weight:28},{id:109,weight:28},{id:121,weight:22},{id:124,weight:22}] },
-        { id: 'ch8_z2', name: '龙门内港星礁', tier: 2, tierLabel: '核心区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_ch8_z2.jpg', minLv: 56, maxLv: 60, minStepsToAdvance: 6,
-          ecologyDesc: '龙脉汇流的内港核心，偶现传奇狐裔航母少女。',
-          spawns: [{id:107,weight:28},{id:109,weight:24},{id:119,weight:26},{id:142,weight:22}] }
+        { id: 'ch8_z0', name: '东煌云雾群岛', tier: 0, tierLabel: '初始区域', theme: 'azure_harbor', bg: 'art/bg/zones/bg_ch8_z0.jpg', minLv: 51, maxLv: 55, minStepsToAdvance: 4,
+          ecologyDesc: '晨雾缭绕的青峰岛链，东煌守卫与重樱少女于此值守。',
+          spawns: [{id:105,weight:14},{id:108,weight:14},{id:106,weight:19},{id:109,weight:19},{id:118,weight:17},{id:121,weight:17}] },
+        { id: 'ch8_z1', name: '磐石关隘海门', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_ch8_z1.jpg', minLv: 54, maxLv: 58, minStepsToAdvance: 5,
+          ecologyDesc: '赤红灯影映照的古海门，活跃着东煌誓约与高星少女。',
+          spawns: [{id:106,weight:15},{id:107,weight:18},{id:109,weight:17},{id:124,weight:16},{id:125,weight:17},{id:129,weight:17}] },
+        { id: 'ch8_z2', name: '龙门内港星礁', tier: 2, tierLabel: '核心区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_ch8_z2.jpg', minLv: 57, maxLv: 61, minStepsToAdvance: 6,
+          ecologyDesc: '龙脉汇流的内港核心，终态精锐与传奇狐裔在此现踪。',
+          spawns: [{id:107,weight:16},{id:109,weight:15},{id:119,weight:15},{id:9,weight:15},{id:3,weight:15},{id:142,weight:12},{id:143,weight:12}] }
       ],
       trialBoss: {
         name: '镇灵使 · 逸仙', roleLabel: '地域镇灵使',
+        typeTheme: 'rock', typeThemeLabel: '岩石系',
         quote: '山海同心，其利断金。请赐教！', paletteKey: 'dragon',
-        waves: [{ name: '镇灵使 · 逸仙', quote: '山海同心，其利断金。请赐教！', team: [{id:109,lv:56},{id:121,lv:56},{id:107,lv:60}] }]
+        waves: [{ name: '镇灵使 · 逸仙', quote: '山海同心，其利断金。请赐教！', team: [{id:52,lv:55},{id:112,lv:56},{id:123,lv:57},{id:106,lv:58},{id:113,lv:59},{id:107,lv:60}] }]
       }
     },
     {
@@ -1753,18 +1767,18 @@
       badgeName: '遥远地平线', regionName: '星海终途 · 遥远地平线', subTitle: '终途航道 · 劲敌试炼',
       crystalIcon: 'art/icons/ico_stargate.png', theme: 'azure_sunset',
       mapX: 838, mapY: 295, links: ['ch9'],
-      recLv: 'Lv.56-68', rewardMin: 32000, rewardMax: 46000, unlockReq: 'ch8',
+      recLv: 'Lv.62-75', rewardMin: 32000, rewardMax: 46000, unlockReq: 'ch8',
       trialPrereq: { minSteps: 50, minZones: 1 },
       zones: [
-        { id: 'ch_hz_z0', name: '地平线前哨航道', tier: 0, tierLabel: '初始区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch_hz_z0.jpg', minLv: 56, maxLv: 61, minStepsToAdvance: 6,
-          ecologyDesc: '夕照倾洒的终途前哨海道，唯有历练成熟的编队能稳步推进。',
-          spawns: [{id:127,weight:25},{id:129,weight:25},{id:131,weight:25},{id:133,weight:25}] },
-        { id: 'ch_hz_z1', name: '星辉断崖海峡', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', bg: 'art/bg/zones/bg_ch_hz_z1.jpg', minLv: 59, maxLv: 64, minStepsToAdvance: 7,
-          ecologyDesc: '雷光与星屑交织的险峻海峡，高阶精锐少女频频巡航。',
-          spawns: [{id:135,weight:25},{id:137,weight:25},{id:139,weight:25},{id:143,weight:25}] },
-        { id: 'ch_hz_z2', name: '苍穹尽头试炼道', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_ch_hz_z2.jpg', minLv: 62, maxLv: 66, minStepsToAdvance: 8,
-          ecologyDesc: '通往冠位殿堂前的最后航道，传说少女隐现于星雾尽头。',
-          spawns: [{id:116,weight:25},{id:119,weight:25},{id:122,weight:25},{id:140,weight:25}] }
+        { id: 'ch_hz_z0', name: '地平线前哨航道', tier: 0, tierLabel: '初始区域', theme: 'azure_sunset', bg: 'art/bg/zones/bg_ch_hz_z0.jpg', minLv: 61, maxLv: 66, minStepsToAdvance: 6,
+          ecologyDesc: '夕照倾洒的终途前哨海道，终态御三家与精锐少女云集。',
+          spawns: [{id:3,weight:12},{id:6,weight:12},{id:9,weight:12},{id:12,weight:12},{id:127,weight:13},{id:129,weight:13},{id:131,weight:13},{id:133,weight:13}] },
+        { id: 'ch_hz_z1', name: '星辉断崖海峡', tier: 1, tierLabel: '深层区域', theme: 'iron_storm', bg: 'art/bg/zones/bg_ch_hz_z1.jpg', minLv: 65, maxLv: 70, minStepsToAdvance: 7,
+          ecologyDesc: '雷光与星屑交织的险峻海峡，高阶精锐与传奇少女频频巡航。',
+          spawns: [{id:116,weight:10},{id:119,weight:10},{id:122,weight:10},{id:125,weight:10},{id:135,weight:10},{id:137,weight:10},{id:139,weight:10},{id:140,weight:10},{id:141,weight:10},{id:142,weight:10}] },
+        { id: 'ch_hz_z2', name: '苍穹尽头试炼道', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_ch_hz_z2.jpg', minLv: 69, maxLv: 74, minStepsToAdvance: 8,
+          ecologyDesc: '通往冠位殿堂前的最后航道，传奇少女现身于星雾尽头。',
+          spawns: [{id:116,weight:10},{id:119,weight:10},{id:125,weight:10},{id:137,weight:10},{id:140,weight:12},{id:143,weight:12},{id:144,weight:12},{id:145,weight:12},{id:146,weight:12}] }
       ],
       trialBoss: {
         name: '劲敌契约师 · 绯夜', roleLabel: '守关劲敌', isContractor: true, gender: 'female',
@@ -1774,60 +1788,50 @@
           name: '劲敌契约师 · 绯夜', roleTag: '守关劲敌', isContractor: true, isMaster: true,
           portrait: 'art/icons/contractor_rival.png',
           quote: '跨越八大海域抵达地平线尽头……但在踏入冠位殿堂之前，先击败我再说吧！',
-          team: [{id:116,lv:64},{id:141,lv:65},{id:143,lv:66},{id:146,lv:68}]
+          team: [{id:116,lv:70},{id:141,lv:72},{id:143,lv:73},{id:146,lv:75}]
         }]
       }
     },
     {
       id: 'ch9', num: '👑', worldId: 'w01_azure',
-      badgeName: '冠位通行证', regionName: '星穹竞技场 · 总司令部', subTitle: '五殿连战 · 四天王与冠军',
+      badgeName: '冠位通行证', regionName: '星穹竞技场 · 总司令部', subTitle: '五殿15连战 · 四天王与冠军',
       crystalIcon: 'art/icons/ico_crystal_crown.png', theme: 'mirror_sanctum',
       mapX: 918, mapY: 200, links: ['sp_mirror_sanctum'], isCrown: true, isGauntlet: true,
-      recLv: 'Lv.64-80', rewardMin: 60000, rewardMax: 90000, unlockReq: 'ch_horizon',
+      recLv: 'Lv.70-100', rewardMin: 60000, rewardMax: 90000, unlockReq: 'ch_horizon',
       trialPrereq: { minSteps: 0, minZones: 0 },
       zones: [],
       gauntletHalls: [
-        { stageIdx: 0, hallName: '第一殿 · 苍穹星翼殿', masterName: '四天王 · 瑟琳娜', roleTag: '四天王', aceId: 144, aceName: '约克城II', retainerCount: 4, healAfter: true, bg: 'art/bg/zones/bg_ch9_h0.jpg' },
-        { stageIdx: 1, hallName: '第二殿 · 绯狮王庭殿', masterName: '四天王 · 维多利亚', roleTag: '四天王', aceId: 145, aceName: '狮', retainerCount: 4, healAfter: true, bg: 'art/bg/zones/bg_ch9_h1.jpg' },
-        { stageIdx: 2, hallName: '第三殿 · 紫电天守殿', masterName: '四天王 · 紫苑', roleTag: '四天王', aceId: 143, aceName: '武藏', retainerCount: 4, healAfter: true, bg: 'art/bg/zones/bg_ch9_h2.jpg' },
-        { stageIdx: 3, hallName: '第四殿 · 铁穹暗曜殿', masterName: '四天王 · 赫尔薇格', roleTag: '四天王', aceId: 147, aceName: '乌尔里希·冯·胡滕', retainerCount: 4, healAfter: true, bg: 'art/bg/zones/bg_ch9_h3.jpg' },
-        { stageIdx: 4, hallName: '最终殿 · 极霜冠位王座', masterName: '星穹冠军 · 阿纳斯塔西娅', roleTag: '星穹冠军', aceId: 148, aceName: '苏维埃同盟', retainerCount: 4, healAfter: false, bg: 'art/bg/zones/bg_ch9_h4.jpg' }
+        { stageIdx: 0, hallName: '第一殿 · 苍穹星翼殿', masterName: '四天王 · 瑟琳娜', roleTag: '四天王', typeTheme: 'flying', typeThemeLabel: '飞行系', aceId: 144, aceName: '约克城II', aceLv: 75, unlockCap: 82, retainerCount: 2, healAfter: true, bg: 'art/bg/zones/bg_ch9_h0.jpg' },
+        { stageIdx: 1, hallName: '第二殿 · 绯狮王庭殿', masterName: '四天王 · 维多利亚', roleTag: '四天王', typeTheme: 'fire', typeThemeLabel: '火系', aceId: 145, aceName: '狮', aceLv: 82, unlockCap: 88, retainerCount: 2, healAfter: true, bg: 'art/bg/zones/bg_ch9_h1.jpg' },
+        { stageIdx: 2, hallName: '第三殿 · 紫电天守殿', masterName: '四天王 · 紫苑', roleTag: '四天王', typeTheme: 'electric', typeThemeLabel: '电系', aceId: 143, aceName: '武藏', aceLv: 88, unlockCap: 94, retainerCount: 2, healAfter: true, bg: 'art/bg/zones/bg_ch9_h2.jpg' },
+        { stageIdx: 3, hallName: '第四殿 · 铁穹暗曜殿', masterName: '四天王 · 赫尔薇格', roleTag: '四天王', typeTheme: 'dark', typeThemeLabel: '恶系', aceId: 147, aceName: '乌尔里希·冯·胡滕', aceLv: 94, unlockCap: 100, retainerCount: 2, healAfter: true, bg: 'art/bg/zones/bg_ch9_h3.jpg' },
+        { stageIdx: 4, hallName: '最终殿 · 极霜冠位王座', masterName: '星穹冠军 · 阿纳斯塔西娅', roleTag: '星穹冠军', typeTheme: null, typeThemeLabel: '无属性倾向', aceId: 148, aceName: '苏维埃同盟', aceLv: 100, unlockCap: null, retainerCount: 2, healAfter: false, bg: 'art/bg/zones/bg_ch9_h4.jpg' }
       ],
       trialBoss: {
-        name: '四天王 & 星穹冠军', roleLabel: '五殿25连战', isContractor: true, gender: 'female',
+        name: '四天王 & 星穹冠军', roleLabel: '五殿15连战', isContractor: true, gender: 'female',
         portrait: 'art/icons/contractor_rival.png',
-        quote: '每殿须先击败四名侍卫契约师，方可直面四天王与星穹冠军！每胜一名四天王，全队满状态恢复。', paletteKey: 'eagle',
+        quote: '每殿须先击败两名侍从契约师（各持4位少女），方可直面四天王与星穹冠军（各持6位少女）！初次击败四天王可提升等级上限并全队恢复。', paletteKey: 'eagle',
         waves: [
-          // 第一殿 · 苍穹星翼殿（瑟琳娜 · 约克城II）
-          { stageIdx: 0, stageName: '第一殿 · 苍穹星翼殿', subIdx: 0, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '翼殿侍卫 · 艾米莉', quote: '请先通过第一殿的外围防线。', team: [{id:71,lv:64},{id:74,lv:65}] },
-          { stageIdx: 0, stageName: '第一殿 · 苍穹星翼殿', subIdx: 1, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '翼殿侍卫 · 克拉拉', quote: '制空权由我们牢牢掌控！', team: [{id:77,lv:65},{id:80,lv:66}] },
-          { stageIdx: 0, stageName: '第一殿 · 苍穹星翼殿', subIdx: 2, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '翼殿侍卫 · 温蒂', quote: '能突破星翼阵列的旅人屈指可数。', team: [{id:35,lv:66},{id:122,lv:67}] },
-          { stageIdx: 0, stageName: '第一殿 · 苍穹星翼殿', subIdx: 3, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '翼殿首席 · 妮可', quote: '击败我，瑟琳娜大人便在殿后等你！', team: [{id:44,lv:67},{id:127,lv:68}] },
-          { stageIdx: 0, stageName: '第一殿 · 苍穹星翼殿', subIdx: 4, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 144, portrait: 'art/icons/contractor_rival.png', name: '四天王 · 瑟琳娜', quote: '以苍穹星翼之名，见证「约克城II」的破晓之光吧！', team: [{id:115,lv:68},{id:146,lv:69},{id:144,lv:71}] },
-          // 第二殿 · 绯狮王庭殿（维多利亚 · 狮）
-          { stageIdx: 1, stageName: '第二殿 · 绯狮王庭殿', subIdx: 0, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '狮庭侍卫 · 黛西', quote: '王庭的礼节，从接下首轮齐射开始。', team: [{id:68,lv:66},{id:83,lv:67}] },
-          { stageIdx: 1, stageName: '第二殿 · 绯狮王庭殿', subIdx: 1, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '狮庭侍卫 · 玛格丽特', quote: '绯狮旗帜之下不容半步退缩！', team: [{id:86,lv:67},{id:89,lv:68}] },
-          { stageIdx: 1, stageName: '第二殿 · 绯狮王庭殿', subIdx: 2, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '狮庭侍卫 · 艾琳娜', quote: '展现你配得上王庭荣耀的觉悟吧。', team: [{id:115,lv:68},{id:116,lv:69}] },
-          { stageIdx: 1, stageName: '第二殿 · 绯狮王庭殿', subIdx: 3, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '狮庭首席 · 碧翠丝', quote: '不错！维多利亚大人的王座就在前方。', team: [{id:132,lv:69},{id:133,lv:70}] },
-          { stageIdx: 1, stageName: '第二殿 · 绯狮王庭殿', subIdx: 4, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 145, portrait: 'art/icons/contractor_rival.png', name: '四天王 · 维多利亚', quote: '皇家绯狮的怒吼即将席卷全场——「狮」，出阵！', team: [{id:133,lv:70},{id:116,lv:71},{id:145,lv:73}] },
-          // 第三殿 · 紫电天守殿（紫苑 · 武藏）
-          { stageIdx: 2, stageName: '第三殿 · 紫电天守殿', subIdx: 0, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '天守侍卫 · 枫', quote: '踏入天守阁，便听听雷鸣的前奏吧。', team: [{id:92,lv:68},{id:95,lv:69}] },
-          { stageIdx: 2, stageName: '第三殿 · 紫电天守殿', subIdx: 1, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '天守侍卫 · 葵', quote: '落樱与雷光，谁能斩断你的步伐？', team: [{id:118,lv:69},{id:124,lv:70}] },
-          { stageIdx: 2, stageName: '第三殿 · 紫电天守殿', subIdx: 2, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '天守侍卫 · 椿', quote: '休想轻易接近紫苑大人的神座！', team: [{id:125,lv:70},{id:129,lv:71}] },
-          { stageIdx: 2, stageName: '第三殿 · 紫电天守殿', subIdx: 3, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '天守首席 · 凛音', quote: '心眼如镜，迎接紫电天守的最终门扉。', team: [{id:119,lv:71},{id:142,lv:72}] },
-          { stageIdx: 2, stageName: '第三殿 · 紫电天守殿', subIdx: 4, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 143, portrait: 'art/icons/contractor_rival.png', name: '四天王 · 紫苑', quote: '天雷已然蓄满——让「武藏」的堇色兔狙击为你加冕吧！', team: [{id:119,lv:72},{id:142,lv:73},{id:143,lv:75}] },
-          // 第四殿 · 铁穹暗曜殿（赫尔薇格 · 乌尔里希·冯·胡滕）
-          { stageIdx: 3, stageName: '第四殿 · 铁穹暗曜殿', subIdx: 0, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '暗曜侍卫 · 芙蕾雅', quote: '钢铁的秩序不会因你的到来而动摇。', team: [{id:98,lv:70},{id:111,lv:71}] },
-          { stageIdx: 3, stageName: '第四殿 · 铁穹暗曜殿', subIdx: 1, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '暗曜侍卫 · 伊莎贝尔', quote: '感受来自暗曜铁穹的绝对压迫感吧。', team: [{id:131,lv:71},{id:135,lv:72}] },
-          { stageIdx: 3, stageName: '第四殿 · 铁穹暗曜殿', subIdx: 2, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '暗曜侍卫 · 卡米拉', quote: '能连克三殿确实有两下子，但到此为止了。', team: [{id:127,lv:72},{id:140,lv:73}] },
-          { stageIdx: 3, stageName: '第四殿 · 铁穹暗曜殿', subIdx: 3, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '暗曜首席 · 瓦尔基里', quote: '很好，去见识赫尔薇格大人的漆黑意志吧！', team: [{id:140,lv:73},{id:141,lv:74}] },
-          { stageIdx: 3, stageName: '第四殿 · 铁穹暗曜殿', subIdx: 4, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 147, portrait: 'art/icons/contractor_rival.png', name: '四天王 · 赫尔薇格', quote: '无畏的挑战者啊，迎战我与「乌尔里希·冯·胡滕」的暗曜裁决！', team: [{id:140,lv:74},{id:141,lv:75},{id:147,lv:77}] },
-          // 最终殿 · 极霜冠位王座（阿纳斯塔西娅 · 苏维埃同盟）
-          { stageIdx: 4, stageName: '最终殿 · 极霜冠位王座', subIdx: 0, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '冠位近卫 · 娜塔莎', quote: '这里是极霜王座外廊，不许再向前半步。', team: [{id:104,lv:72},{id:107,lv:73}] },
-          { stageIdx: 4, stageName: '最终殿 · 极霜冠位王座', subIdx: 1, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '冠位近卫 · 叶卡捷琳娜', quote: '北境的暴风雪会冻结每一丝破绽。', team: [{id:125,lv:73},{id:137,lv:74}] },
-          { stageIdx: 4, stageName: '最终殿 · 极霜冠位王座', subIdx: 2, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '冠位近卫 · 奥尔加', quote: '唯有真正的王者才能立于冠军之前！', team: [{id:137,lv:74},{id:139,lv:75}] },
-          { stageIdx: 4, stageName: '最终殿 · 极霜冠位王座', subIdx: 3, roleTag: '殿堂侍卫', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '冠位首席 · 斯维特兰娜', quote: '去吧，阿纳斯塔西娅陛下已在极霜王座等候多时！', team: [{id:139,lv:75},{id:144,lv:76}] },
-          { stageIdx: 4, stageName: '最终殿 · 极霜冠位王座', subIdx: 4, roleTag: '星穹冠军', isContractor: true, isMaster: true, isChampion: true, aceId: 148, portrait: 'art/icons/contractor_rival.png', name: '星穹冠军 · 阿纳斯塔西娅', quote: '终于站到我面前了，契约师。以「苏维埃同盟」与星穹冠军之名，全力一战！', team: [{id:139,lv:76},{id:137,lv:77},{id:148,lv:80}] }
+          // 第一殿 · 苍穹星翼殿（瑟琳娜 · 飞行系 · 约克城II Lv.75）
+          { stageIdx: 0, stageName: '第一殿 · 苍穹星翼殿', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '翼殿侍从 · 艾米莉', quote: '请先通过第一殿的外围星翼防线。', team: [{id:49,lv:67},{id:67,lv:68},{id:70,lv:68},{id:91,lv:69}] },
+          { stageIdx: 0, stageName: '第一殿 · 苍穹星翼殿', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '翼殿首席 · 妮可', quote: '击败我，瑟琳娜大人便在殿后等你！', team: [{id:50,lv:68},{id:68,lv:69},{id:83,lv:69},{id:92,lv:70}] },
+          { stageIdx: 0, stageName: '第一殿 · 苍穹星翼殿', subIdx: 2, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 144, portrait: 'art/icons/contractor_rival.png', name: '四天王 · 瑟琳娜', quote: '以苍穹星翼之名，见证「约克城II」的破晓之光吧！', team: [{id:6,lv:71},{id:68,lv:72},{id:71,lv:73},{id:92,lv:73},{id:146,lv:74},{id:144,lv:75}] },
+          // 第二殿 · 绯狮王庭殿（维多利亚 · 火系 · 狮 Lv.82）
+          { stageIdx: 1, stageName: '第二殿 · 绯狮王庭殿', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '狮庭侍从 · 黛西', quote: '王庭的礼节，从接下首轮绯炎齐射开始。', team: [{id:35,lv:73},{id:44,lv:74},{id:53,lv:74},{id:101,lv:75}] },
+          { stageIdx: 1, stageName: '第二殿 · 绯狮王庭殿', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '狮庭首席 · 碧翠丝', quote: '不错！维多利亚大人的王座就在前方。', team: [{id:56,lv:74},{id:118,lv:75},{id:121,lv:75},{id:135,lv:76}] },
+          { stageIdx: 1, stageName: '第二殿 · 绯狮王庭殿', subIdx: 2, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 145, portrait: 'art/icons/contractor_rival.png', name: '四天王 · 维多利亚', quote: '皇家绯狮的怒吼即将席卷全场——「狮」，出阵！', team: [{id:3,lv:77},{id:101,lv:78},{id:119,lv:79},{id:125,lv:80},{id:140,lv:81},{id:145,lv:82}] },
+          // 第三殿 · 紫电天守殿（紫苑 · 电系 · 武藏 Lv.88）
+          { stageIdx: 2, stageName: '第三殿 · 紫电天守殿', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '天守侍从 · 枫', quote: '踏入天守阁，便听听雷鸣的前奏吧。', team: [{id:38,lv:79},{id:41,lv:80},{id:79,lv:80},{id:97,lv:81}] },
+          { stageIdx: 2, stageName: '第三殿 · 紫电天守殿', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '天守首席 · 凛音', quote: '心眼如镜，迎接紫电天守的最终门扉。', team: [{id:80,lv:80},{id:98,lv:81},{id:104,lv:81},{id:127,lv:82}] },
+          { stageIdx: 2, stageName: '第三殿 · 紫电天守殿', subIdx: 2, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 143, portrait: 'art/icons/contractor_rival.png', name: '四天王 · 紫苑', quote: '天雷已然蓄满——让「武藏」的堇色兔狙击为你加冕吧！', team: [{id:9,lv:83},{id:80,lv:84},{id:98,lv:85},{id:104,lv:86},{id:139,lv:87},{id:143,lv:88}] },
+          // 第四殿 · 铁穹暗曜殿（赫尔薇格 · 恶系 · 乌尔里希·冯·胡滕 Lv.94）
+          { stageIdx: 3, stageName: '第四殿 · 铁穹暗曜殿', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '暗曜侍从 · 芙蕾雅', quote: '暗曜的秩序不会因你的到来而动摇。', team: [{id:47,lv:85},{id:83,lv:86},{id:89,lv:86},{id:95,lv:87}] },
+          { stageIdx: 3, stageName: '第四殿 · 铁穹暗曜殿', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '暗曜首席 · 瓦尔基里', quote: '很好，去见识赫尔薇格大人的漆黑意志吧！', team: [{id:111,lv:86},{id:116,lv:87},{id:129,lv:87},{id:133,lv:88}] },
+          { stageIdx: 3, stageName: '第四殿 · 铁穹暗曜殿', subIdx: 2, roleTag: '四天王', isContractor: true, isMaster: true, healAfter: true, aceId: 147, portrait: 'art/icons/contractor_rival.png', name: '四天王 · 赫尔薇格', quote: '无畏的挑战者啊，迎战我与「乌尔里希·冯·胡滕」的暗曜裁决！', team: [{id:89,lv:89},{id:111,lv:90},{id:116,lv:91},{id:129,lv:92},{id:140,lv:93},{id:147,lv:94}] },
+          // 最终殿 · 极霜冠位王座（阿纳斯塔西娅 · 无属性倾向 · 唯一 Lv.100 压轴 苏维埃同盟）
+          { stageIdx: 4, stageName: '最终殿 · 极霜冠位王座', subIdx: 0, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '冠位近卫 · 娜塔莎', quote: '这里是极霜王座外廊，不许再向前半步。', team: [{id:74,lv:90},{id:77,lv:91},{id:107,lv:91},{id:122,lv:92}] },
+          { stageIdx: 4, stageName: '最终殿 · 极霜冠位王座', subIdx: 1, roleTag: '殿堂侍从', isContractor: true, isMaster: false, portrait: 'art/icons/contractor_rival.png', name: '冠位首席 · 斯维特兰娜', quote: '去吧，阿纳斯塔西娅陛下已在极霜王座等候多时！', team: [{id:12,lv:91},{id:131,lv:92},{id:133,lv:92},{id:137,lv:93}] },
+          { stageIdx: 4, stageName: '最终殿 · 极霜冠位王座', subIdx: 2, roleTag: '星穹冠军', isContractor: true, isMaster: true, isChampion: true, aceId: 148, portrait: 'art/icons/contractor_rival.png', name: '星穹冠军 · 阿纳斯塔西娅', quote: '终于站到我面前了，契约师。以「苏维埃同盟」与星穹冠军之名，全力一战！', team: [{id:137,lv:94},{id:141,lv:95},{id:142,lv:96},{id:146,lv:97},{id:143,lv:98},{id:148,lv:100}] }
         ]
       }
     },
@@ -1837,23 +1841,23 @@
       badgeName: '风暴樱域', regionName: '秘境地域 · 风暴樱域', subTitle: '秘境海域 · 高阶稀有',
       crystalIcon: 'art/icons/ico_crystal_3.png', theme: 'sakura_isle',
       mapX: 335, mapY: 420, links: [], isDungeon: true,
-      recLv: 'Lv.42-52', rewardMin: 20000, rewardMax: 30000, unlockReq: 'ch5',
+      recLv: 'Lv.43-54', rewardMin: 20000, rewardMax: 30000, unlockReq: 'ch5',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'sp_sk_z0', name: '暮樱风暴带', tier: 0, tierLabel: '初始区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_sp_sk_z0.jpg', minLv: 40, maxLv: 46, minStepsToAdvance: 4,
-          ecologyDesc: '被落樱风暴包围的外围海域，出没重樱精锐少女。',
-          spawns: [{id:92,weight:26},{id:95,weight:26},{id:117,weight:24},{id:128,weight:24}] },
-        { id: 'sp_sk_z1', name: '幽樱神殿回廊', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_sp_sk_z1.jpg', minLv: 45, maxLv: 50, minStepsToAdvance: 5,
-          ecologyDesc: '沉寂已久的秘境神殿，稀有空母与传奇狐裔在此现踪。',
-          spawns: [{id:118,weight:26},{id:124,weight:26},{id:142,weight:24},{id:144,weight:24}] },
-        { id: 'sp_sk_z2', name: '风暴之眼祭坛', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_sp_sk_z2.jpg', minLv: 48, maxLv: 54, minStepsToAdvance: 6,
-          ecologyDesc: '静谧风眼中的古老祭坛，聚集高稀有重樱与传奇主力。',
-          spawns: [{id:119,weight:26},{id:125,weight:26},{id:143,weight:24},{id:145,weight:24}] }
+        { id: 'sp_sk_z0', name: '暮樱风暴带', tier: 0, tierLabel: '初始区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_sp_sk_z0.jpg', minLv: 43, maxLv: 47, minStepsToAdvance: 4,
+          ecologyDesc: '被落樱风暴包围的外围海域，出没重樱誓约终态少女。',
+          spawns: [{id:53,weight:20},{id:56,weight:20},{id:59,weight:20},{id:92,weight:20},{id:95,weight:20}] },
+        { id: 'sp_sk_z1', name: '幽樱神殿回廊', tier: 1, tierLabel: '深层区域', theme: 'sakura_isle', bg: 'art/bg/zones/bg_sp_sk_z1.jpg', minLv: 47, maxLv: 51, minStepsToAdvance: 5,
+          ecologyDesc: '沉寂已久的秘境神殿，重樱高阶主力与传奇狐裔在此现踪。',
+          spawns: [{id:118,weight:18},{id:119,weight:18},{id:124,weight:18},{id:125,weight:18},{id:129,weight:16},{id:142,weight:12}] },
+        { id: 'sp_sk_z2', name: '风暴之眼祭坛', tier: 2, tierLabel: '核心区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_sp_sk_z2.jpg', minLv: 50, maxLv: 54, minStepsToAdvance: 6,
+          ecologyDesc: '静谧风眼中的古老祭坛，聚集重樱终态与传奇主力。',
+          spawns: [{id:9,weight:20},{id:119,weight:22},{id:125,weight:20},{id:142,weight:19},{id:143,weight:19}] }
       ],
       trialBoss: {
         name: '秘境镇灵使 · 大凤 & 信浓', roleLabel: '秘境镇灵使',
         quote: '敢踏入风暴樱域的人，便接受这漫天绮愿之火与银月梦境吧！', paletteKey: 'sakura',
-        waves: [{ name: '秘境镇灵使 · 大凤 & 信浓', quote: '敢踏入风暴樱域的人，便接受这漫天绮愿之火与银月梦境吧！', team: [{id:119,lv:48},{id:142,lv:52}] }]
+        waves: [{ name: '秘境镇灵使 · 大凤 & 信浓', quote: '敢踏入风暴樱域的人，便接受这漫天绮愿之火与银月梦境吧！', team: [{id:119,lv:50},{id:143,lv:52},{id:142,lv:54}] }]
       }
     },
     {
@@ -1861,23 +1865,23 @@
       badgeName: '冰海要塞', regionName: '秘境地域 · 冰海要塞', subTitle: '秘境海域 · 极寒精英',
       crystalIcon: 'art/icons/ico_crystal_7.png', theme: 'polar_ice',
       mapX: 645, mapY: 72, links: [], isDungeon: true,
-      recLv: 'Lv.52-62', rewardMin: 28000, rewardMax: 42000, unlockReq: 'ch7',
+      recLv: 'Lv.56-65', rewardMin: 28000, rewardMax: 42000, unlockReq: 'ch7',
       trialPrereq: { minSteps: 5, minZones: 2 },
       zones: [
-        { id: 'sp_pl_z0', name: '极光冰障区', tier: 0, tierLabel: '初始区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_sp_pl_z0.jpg', minLv: 50, maxLv: 56, minStepsToAdvance: 4,
-          ecologyDesc: '折射着极光的厚重冰墙带，常见高阶巡洋与航空少女。',
-          spawns: [{id:104,weight:26},{id:132,weight:26},{id:138,weight:24},{id:141,weight:24}] },
-        { id: 'sp_pl_z1', name: '永冻要塞外坞', tier: 1, tierLabel: '深层区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_sp_pl_z1.jpg', minLv: 54, maxLv: 60, minStepsToAdvance: 5,
-          ecologyDesc: '沉睡于冰崖下的巨型钢坞，高阶精英少女盘踞于此。',
-          spawns: [{id:127,weight:26},{id:133,weight:26},{id:139,weight:24},{id:147,weight:24}] },
-        { id: 'sp_pl_z2', name: '零度核心冰殿', tier: 2, tierLabel: '核心区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_sp_pl_z2.jpg', minLv: 58, maxLv: 64, minStepsToAdvance: 6,
-          ecologyDesc: '极寒能量凝聚的核心冰殿，传说少女偶有现身。',
-          spawns: [{id:140,weight:26},{id:145,weight:24},{id:147,weight:24},{id:148,weight:26}] }
+        { id: 'sp_pl_z0', name: '极光冰障区', tier: 0, tierLabel: '初始区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_sp_pl_z0.jpg', minLv: 55, maxLv: 59, minStepsToAdvance: 4,
+          ecologyDesc: '折射着极光的厚重冰墙带，常见极寒终态与铁血主力。',
+          spawns: [{id:104,weight:22},{id:111,weight:20},{id:116,weight:20},{id:127,weight:20},{id:133,weight:18}] },
+        { id: 'sp_pl_z1', name: '永冻要塞外坞', tier: 1, tierLabel: '深层区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_sp_pl_z1.jpg', minLv: 58, maxLv: 62, minStepsToAdvance: 5,
+          ecologyDesc: '沉睡于冰崖下的巨型钢坞，高阶精英与传奇少女盘踞于此。',
+          spawns: [{id:139,weight:20},{id:12,weight:20},{id:140,weight:20},{id:141,weight:20},{id:145,weight:20}] },
+        { id: 'sp_pl_z2', name: '零度核心冰殿', tier: 2, tierLabel: '核心区域', theme: 'polar_ice', bg: 'art/bg/zones/bg_sp_pl_z2.jpg', minLv: 61, maxLv: 65, minStepsToAdvance: 6,
+          ecologyDesc: '极寒能量凝聚的核心冰殿，多位传奇少女驻守于此。',
+          spawns: [{id:140,weight:24},{id:141,weight:24},{id:145,weight:16},{id:147,weight:18},{id:148,weight:18}] }
       ],
       trialBoss: {
         name: '秘境镇灵使 · 乌尔里希·冯·胡滕', roleLabel: '秘境镇灵使',
         quote: '冰海之下的铁穹要塞，岂容轻易撼动！', paletteKey: 'ironblood',
-        waves: [{ name: '秘境镇灵使 · 乌尔里希·冯·胡滕', quote: '冰海之下的铁穹要塞，岂容轻易撼动！', team: [{id:140,lv:58},{id:147,lv:62}] }]
+        waves: [{ name: '秘境镇灵使 · 乌尔里希·冯·胡滕', quote: '冰海之下的铁穹要塞，岂容轻易撼动！', team: [{id:140,lv:60},{id:141,lv:62},{id:147,lv:64}] }]
       }
     },
     {
@@ -1885,23 +1889,23 @@
       badgeName: '奇点 · 镜面圣域', regionName: '法则圣域 · 镜面圣域', subTitle: '法则圣域 · 双法则共鸣',
       crystalIcon: 'art/icons/ico_crystal_crown.png', theme: 'mirror_sanctum',
       mapX: 918, mapY: 395, links: [], isDungeon: true, isSanctum: true,
-      recLv: 'Lv.72-88', rewardMin: 68000, rewardMax: 110000, unlockReq: 'ch9',
+      recLv: 'Lv.78-100', rewardMin: 68000, rewardMax: 110000, unlockReq: 'ch9',
       trialPrereq: { minSteps: 6, minZones: 2 },
       zones: [
-        { id: 'sp_ms_z0', name: '镜面外廊 · 记忆残响', tier: 0, tierLabel: '初始区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_sp_ms_z0.jpg', minLv: 68, maxLv: 75, minStepsToAdvance: 4,
-          ecologyDesc: '倒映星海记忆的镜像长廊，驻守高阶共鸣体。',
-          spawns: [{id:125,weight:22},{id:135,weight:22},{id:137,weight:20},{id:140,weight:18},{id:141,weight:18}] },
-        { id: 'sp_ms_z1', name: '奇点裂隙 · 星辉回廊', tier: 1, tierLabel: '深层区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_sp_ms_z1.jpg', minLv: 74, maxLv: 81, minStepsToAdvance: 5,
+        { id: 'sp_ms_z0', name: '镜面外廊 · 记忆残响', tier: 0, tierLabel: '初始区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_sp_ms_z0.jpg', minLv: 78, maxLv: 84, minStepsToAdvance: 4,
+          ecologyDesc: '倒映星海记忆的镜像长廊，驻守高阶终态与传奇共鸣体。',
+          spawns: [{id:125,weight:16},{id:135,weight:16},{id:137,weight:16},{id:140,weight:17},{id:141,weight:17},{id:142,weight:18}] },
+        { id: 'sp_ms_z1', name: '奇点裂隙 · 星辉回廊', tier: 1, tierLabel: '深层区域', theme: 'mirror_sanctum', bg: 'art/bg/zones/bg_sp_ms_z1.jpg', minLv: 84, maxLv: 90, minStepsToAdvance: 5,
           ecologyDesc: '时空交错的裂隙边缘，现身世界顶级传说少女。',
-          spawns: [{id:142,weight:20},{id:143,weight:20},{id:144,weight:20},{id:145,weight:20},{id:146,weight:20}] },
-        { id: 'sp_ms_z2', name: '双法则核心镜域', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', bg: 'art/bg/zones/bg_sp_ms_z2.jpg', minLv: 78, maxLv: 86, minStepsToAdvance: 6,
-          ecologyDesc: '万界法则交汇之处，极低概率可感应天外古神「远神」。',
-          spawns: [{id:147,weight:18},{id:148,weight:18},{id:149,weight:22},{id:150,weight:22},{id:9001,weight:20}] }
+          spawns: [{id:143,weight:17},{id:144,weight:17},{id:145,weight:17},{id:146,weight:17},{id:147,weight:16},{id:148,weight:16}] },
+        { id: 'sp_ms_z2', name: '双法则核心镜域', tier: 2, tierLabel: '核心区域', theme: 'raid_yuanshen', bg: 'art/bg/zones/bg_sp_ms_z2.jpg', minLv: 90, maxLv: 96, minStepsToAdvance: 6,
+          ecologyDesc: '万界法则交汇之处，驻守苍蓝星海的顶级传说与法则少女。',
+          spawns: [{id:147,weight:22},{id:148,weight:22},{id:149,weight:28},{id:150,weight:28}] }
       ],
       trialBoss: {
         name: '法则少女 · 观察者·零 & 花园', roleLabel: '法则终极试炼',
         quote: '八大结晶已然共鸣，契约师……让我们见证你的万象之道。', paletteKey: 'law',
-        waves: [{ name: '法则少女 · 观察者·零 & 花园', quote: '八大结晶已然共鸣，契约师……让我们见证你的万象之道。', team: [{id:149,lv:85},{id:150,lv:88}] }]
+        waves: [{ name: '法则少女 · 观察者·零 & 花园', quote: '八大结晶已然共鸣，契约师……让我们见证你的万象之道。', team: [{id:148,lv:94},{id:149,lv:97},{id:150,lv:100}] }]
       }
     }
   ];

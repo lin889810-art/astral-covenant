@@ -184,10 +184,29 @@
   function buildContractorEncounter(zone) {
     const pool = Astral.RIVAL_CONTRACTORS || [];
     const base = pool.length ? pool[Math.floor(Math.random() * pool.length)] : { name: '对方契约师', teamMin: 2, teamMax: 3, quote: '' };
-    const size = base.teamMin + Math.floor(Math.random() * (base.teamMax - base.teamMin + 1));
+    let size = base.teamMin + Math.floor(Math.random() * (base.teamMax - base.teamMin + 1));
     const spawns = (zone && zone.spawns && zone.spawns.length) ? zone.spawns : [{ id: 59, weight: 100 }];
-    const minLv = (zone && zone.minLv) || 5;
-    const maxLv = (zone && zone.maxLv) || minLv + 4;
+    const baseMin = (zone && zone.minLv) || 5;
+    const baseMax = (zone && zone.maxLv) || (baseMin + 4);
+    const playerTeamSize = (Astral.state.team && Astral.state.team.length) || 1;
+    let minLv = baseMin;
+    let maxLv = baseMax;
+    if (baseMax <= 8) {
+      size = playerTeamSize <= 1 ? 1 : Math.min(2, size);
+      minLv = baseMin;
+      maxLv = baseMax;
+    } else if (baseMax <= 16) {
+      size = Math.min(2, size);
+      minLv = baseMin;
+      maxLv = baseMax;
+    } else if (baseMax <= 35) {
+      minLv = baseMin;
+      maxLv = Math.min(100, baseMax + 1);
+    } else {
+      minLv = Math.min(100, baseMin + 1);
+      maxLv = Math.min(100, baseMax + 2);
+    }
+    maxLv = Math.max(minLv, maxLv);
     const team = [];
     for (let i = 0; i < size; i++) {
       const pick = pickWeighted(spawns);
@@ -321,6 +340,8 @@
       Astral.pushLog('星穹休整殿：全员状态已恢复！', 'heal');
     }
     rt.trialWaveIndex = waveIdx;
+    const hallMeta = (reg.gauntletHalls && reg.gauntletHalls[wave.stageIdx]) || null;
+    const retTotal = (hallMeta && hallMeta.retainerCount) || 2;
     rt.currentTrainer = {
       name: wave.name,
       quote: wave.quote || '',
@@ -332,6 +353,7 @@
       stageName: wave.stageName || '',
       stageIdx: wave.stageIdx,
       subIdx: wave.subIdx,
+      retainerCount: retTotal,
       isMaster: !!wave.isMaster,
       isChampion: !!wave.isChampion,
       team: wave.team || []
@@ -344,7 +366,7 @@
     rt.enemyLagHp = 100;
     resetAtbState(true, true);
     if (reg.isGauntlet) {
-      const subLabel = wave.isMaster ? (wave.isChampion ? '终极冠军战' : '四天王决战') : ('手下 ' + ((wave.subIdx || 0) + 1) + '/4');
+      const subLabel = wave.isMaster ? (wave.isChampion ? '终极冠军战' : '四天王决战') : ('侍从 ' + ((wave.subIdx || 0) + 1) + '/' + retTotal);
       Astral.pushLog((wave.stageName ? (wave.stageName + ' · ') : '') + wave.name + '（连战 ' + (waveIdx + 1) + '/' + rt.trialWaves.length + ' · ' + subLabel + '）', 'boss');
     } else {
       Astral.pushLog('挑战' + (rt.trialWaves.length > 1 ? ('（' + (waveIdx + 1) + '/' + rt.trialWaves.length + '）') : '') + '：' + wave.name, 'boss');
@@ -974,12 +996,33 @@
         if (rt.trialWaveIndex + 1 < rt.trialWaves.length) {
           const doneWave = rt.trialWaves[rt.trialWaveIndex];
           Astral.pushLog('击败 ' + (rt.currentTrainer ? rt.currentTrainer.name : '强敌') + '，星币 +' + coins, 'boss');
+          let capRaised = false;
+          let eRes = null;
+          if (doneWave && doneWave.isMaster && !doneWave.isChampion && typeof doneWave.stageIdx === 'number') {
+            const reg = Astral.getChapterById(rt.trialRegionId || Astral.state.currentChapterId);
+            const wid = (reg && reg.worldId) || Astral.getCurrentWorldId();
+            eRes = Astral.markEliteDefeated ? Astral.markEliteDefeated(wid, doneWave.stageIdx) : null;
+            capRaised = !!(eRes && eRes.raised);
+            if (capRaised) {
+              Astral.pushLog('初次击败 ' + doneWave.name + '！等级上限突破至 Lv.' + eRes.newCap + '！', 'boss');
+              Astral.saveGame();
+            }
+          }
           if (doneWave && doneWave.healAfter) {
             Astral.healAllTeam();
             if (Astral.Stage && Astral.Stage.emitHealBurst) Astral.Stage.emitHealBurst();
             Astral.pushLog('击败 ' + doneWave.name + '！星穹休整殿开启，全队状态已完全恢复！', 'heal');
-            if (Astral.toast) Astral.toast('✦ 击败 ' + doneWave.name + '，全队已满状态恢复！', 'ok');
+            if (Astral.toast) {
+              if (capRaised) {
+                Astral.toast('✦ 初次击败 ' + doneWave.name + '！等级上限提升至 Lv.' + eRes.newCap + '，全队已满状态恢复！', 'ok');
+              } else {
+                Astral.toast('✦ 击败 ' + doneWave.name + '，全队已满状态恢复！', 'ok');
+              }
+            }
+          } else if (capRaised && Astral.toast) {
+            Astral.toast('✦ 初次击败 ' + doneWave.name + '！等级上限提升至 Lv.' + eRes.newCap + '！', 'ok');
           }
+          if (capRaised && Astral.refreshHud) Astral.refreshHud();
           launchTrialWave(rt.trialWaveIndex + 1);
           return;
         }
@@ -1037,7 +1080,13 @@
       coins += Math.round((85 + Math.random() * 60) * (ch.rewardMin / 1200) * (Astral.isBuffActive('soda') ? 1.35 : 1));
       const gain = Math.round(90 * (1 + Astral.getCrystalCount() * 0.45));
       expTotal += gain;
-      Astral.state.team.forEach(function (m, idx) { Astral.addExpToMaiden(m, idx === 0 ? gain : Math.round(gain * 0.5), true); });
+      Astral.state.team.forEach(function (m, idx) {
+        const isMain = idx === 0;
+        const lv = Math.max(1, m.level || 1);
+        const segMult = lv < 50 ? 1.10 : (1.0 / (1.0 + (lv - 49) * 0.022));
+        const subMult = isMain ? 1.0 : (lv < 50 ? 0.45 : 0.35);
+        Astral.addExpToMaiden(m, Math.max(1, Math.round(gain * segMult * subMult)), true);
+      });
       if (Math.random() < 0.22 && ch.zones && ch.zones.length) {
         const z = ch.zones[Math.floor(Math.random() * ch.zones.length)];
         if (z && z.spawns && z.spawns.length) {
