@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070c1c" />
   <title>星海契约 · ASTRAL COVENANT</title>
   <link rel="icon" type="image/png" href="art/icons/ico_grimoire.png" />
-  <link rel="stylesheet" href="styles/astral.css?v=20261226v3" />
+  <link rel="stylesheet" href="styles/astral.css?v=20261226v3b" />
 </head>
 <body>
   <!-- ==================== 开场：星海学院序幕 ==================== -->
@@ -185,6 +185,7 @@
         <div id="ticker-line-3" class="ticker-line ticker-dim hidden"></div>
         <div id="ticker-line-4" class="ticker-line ticker-dim hidden"></div>
       </button>
+      <button id="btn-mobile-log" class="mobile-log-fab" type="button" title="查看航行记录"><span>📜</span><small>记录</small></button>
 
       <!-- 右上角对方契约师 / 镇灵者铭牌与剩余可战魔力少女结晶 -->
       <div id="enemy-contractor-hud" class="enemy-contractor-hud hidden">
@@ -348,16 +349,30 @@
             </div>
           </div>
 
-          <!-- 星海工坊 -->
+          <!-- 星海市集（商城 / 工坊二级切换） -->
           <div id="tab-shop" class="tab-pane hidden">
-            <div class="shop-group">
-              <h3>经验补给</h3>
-              <div id="shop-elixirs" class="shop-grid"></div>
+            <div class="bazaar-subtabs" id="bazaar-subtabs">
+              <button type="button" class="bazaar-subtab-btn active" data-bazaar-tab="market">
+                <img src="art/icons/ico_nav_shop.png" alt="" />
+                <span>星海商城</span>
+              </button>
+              <button type="button" class="bazaar-subtab-btn" data-bazaar-tab="workshop">
+                <img src="art/icons/ico_stargate.png" alt="" />
+                <span>星海工坊</span>
+                <em class="bazaar-soon-pill">筹备中</em>
+              </button>
             </div>
-            <div class="shop-group">
-              <h3>星海茶点</h3>
-              <div id="shop-sweets" class="shop-grid"></div>
+            <div id="bazaar-pane-market">
+              <div class="shop-group">
+                <h3>经验补给</h3>
+                <div id="shop-elixirs" class="shop-grid"></div>
+              </div>
+              <div class="shop-group">
+                <h3>星海茶点</h3>
+                <div id="shop-sweets" class="shop-grid shop-grid-sweets"></div>
+              </div>
             </div>
+            <div id="bazaar-pane-workshop" class="hidden"></div>
           </div>
 
           <!-- 星海活动（同级可拓展活动中心） -->
@@ -401,13 +416,28 @@
       <button class="dock-btn" data-tab="dorm">
         <img src="art/icons/ico_nav_dorm.png" alt="" /><span>星海后宅</span>
       </button>
-      <button class="dock-btn" data-tab="shop">
-        <img src="art/icons/ico_nav_shop.png" alt="" /><span>星海工坊</span>
+      <button class="dock-btn" data-tab="shop" id="btn-dock-bazaar">
+        <img src="art/icons/ico_nav_shop.png" alt="" /><span>星海市集</span>
       </button>
       <button class="dock-btn" data-tab="events">
         <img src="art/icons/ico_nav_events.png" alt="" /><span>活动</span>
       </button>
     </nav>
+
+    <!-- 星海市集 二级悬浮菜单（星海商城 / 星海工坊） -->
+    <div id="bazaar-submenu" class="bazaar-submenu hidden" role="menu" aria-label="星海市集二级菜单">
+      <div class="bazaar-submenu-head">✦ 星海市集</div>
+      <button type="button" class="bazaar-subitem" data-bazaar-pick="market" role="menuitem">
+        <span class="bsi-ico-wrap is-market"><img src="art/icons/ico_nav_shop.png" alt="" /></span>
+        <span class="bsi-meta"><strong>星海商城</strong><small>经验灵液 · 增益茶点</small></span>
+        <span class="bsi-arrow">›</span>
+      </button>
+      <button type="button" class="bazaar-subitem" data-bazaar-pick="workshop" role="menuitem">
+        <span class="bsi-ico-wrap is-workshop"><img src="art/icons/ico_stargate.png" alt="" /></span>
+        <span class="bsi-meta"><strong>星海工坊</strong><small>道具研造 · 结晶精炼</small></span>
+        <span class="bsi-tag">筹备中</span>
+      </button>
+    </div>
   </div>
 
   <!-- ==================== 弹窗层 ==================== -->
@@ -451,24 +481,20 @@
       <div class="modal-head"><h3>游玩指南</h3><button id="btn-close-guide" class="icon-close">✕</button></div>
       <div class="guide-content">
         <div class="guide-block">
-          <h4>三层地图探索与镇灵使试炼</h4>
-          <p>世界分为「世界 → 地域 → 区域」。选定地域后将进入初始区域无限探索，步数推进中有概率发现并跃迁至生态迥异的新区域、开启星海宝箱或遭遇对方契约师。满足探索前置后，可在「万界星图」或点击顶部区域铭牌主动挑战镇灵使解锁下一地域；全队失能将返回当前地域初始区域重整。伤害数字以颜色区分类型：白色普通、橙红/赤红克制（×2/×4）、金色暴击、淡蓝灰抵抗、暗灰 0 无效。</p>
+          <h4>ATB 行动条与属性克制</h4>
+          <p>速度决定血条下方 ATB 行动条积攒快慢（含防连续压制平衡）。沿用 18 属性第六世代+ 克制矩阵与物理/特殊招式分家。每位镇灵使与四天王皆拥有明确属性倾向（如钢系、飞行系），战前可在地域详情点击「一键克制编队」针对布阵。伤害颜色：白色普通、橙红/赤红克制（×2/×4）、金色暴击、淡蓝灰抵抗、暗灰 0 无效。</p>
         </div>
         <div class="guide-block">
-          <h4>能力公式与成长体系</h4>
-          <p>沿用 18 属性第六世代+ 克制矩阵、物理/特殊招式分家、无个体值/努力值官方能力公式。经验采用分段曲线：50 级前顺畅成长期、50 级后高阶精进曲线；全队共享经验（参战 100%，替补 50 级前 45% / 50 级后 35%）。</p>
+          <h4>三层星图探索与补给节奏</h4>
+          <p>世界分为「世界 → 地域 → 区域」。进入地域后从初始区域无限巡航，有概率发现新区域、开启星海宝箱、遭遇女性契约师或偶遇星光补给泉（基础 1% 概率，血量越低概率越高，两次恢复至少间隔 10 步）。常规全队失能将返回当前地域初始区域并重置步数；在「远神降临」活动中手动撤离则保留原探索进度。</p>
         </div>
         <div class="guide-block">
-          <h4>双重成长体系</h4>
-          <p>① 形态蜕变（达到等级条件自动进阶）；② 星辉闪光（野生遭遇概率 1/2048，全种族值 +10%，名称带 ★）。</p>
+          <h4>冠位殿堂与分阶等级上限</h4>
+          <p>收集 8 枚地域结晶期间等级上限依序提升至 Lv.20→60，跨越 50 步「遥远地平线」劲敌试炼后解锁「冠位通行证」（五殿 15 连战：每殿 2 名各持 4 位少女的侍从 + 6 人编队的四天王/冠军）。初次击败每名四天王将突破等级上限（75→82→88→94→100）并全队满状态恢复，最终迎战唯一 Lv.100 压轴的冠军。</p>
         </div>
         <div class="guide-block">
-          <h4>编队、后宅与重复收服</h4>
-          <p>同队同名同态限 1 位（常规与星辉闪光分别计算）。同一家族超出持有上限的个体将自动转化为同家族经验。星海后宅共 4 个空位，每推进 25 步唤醒同家族结晶，并与家族全员共享经验。</p>
-        </div>
-        <div class="guide-block">
-          <h4>离线巡航与存档安全</h4>
-          <p>离开页面后最多累计 8 小时离线巡航收益。所有进度自动保存于本地浏览器，可在设置中导入、导出或安全清空重新开始。</p>
+          <h4>成长、后宅与离线巡航</h4>
+          <p>经验采用 50 级分段曲线（50 级前顺畅成长，50 级后高阶精进；参战 100%，替补 45%/35%）。达标自动形态蜕变，野生遭遇 1/2048 概率出现 ★星辉闪光（全种族值 +10%）。同家族超出上限自动转为经验。星海后宅全万界通用，每 25 步唤醒新生结晶；离线最多累计 8 小时收益，设置中支持导入/导出本地存档。</p>
         </div>
       </div>
     </div>
@@ -510,16 +536,16 @@
   </div>
 
   <!-- 经典脚本顺序加载（兼容双击 file:// 直接运行） -->
-  <script src="src/core/config.js?v=20261226v3"></script>
-  <script src="src/data/types_moves.js?v=20261226v3"></script>
-  <script src="src/data/world_azure.js?v=20261226v3"></script>
-  <script src="src/data/world_shinobi.js?v=20261226v3"></script>
-  <script src="src/engine/store.js?v=20261226v3"></script>
-  <script src="src/engine/move_vfx.js?v=20261226v3"></script>
-  <script src="src/engine/stage.js?v=20261226v3"></script>
-  <script src="src/engine/combat.js?v=20261226v3"></script>
-  <script src="src/ui/starchart.js?v=20261226v3"></script>
-  <script src="src/ui/arcade.js?v=20261226v3"></script>
-  <script src="src/ui/app.js?v=20261226v3"></script>
+  <script src="src/core/config.js?v=20261226v3b"></script>
+  <script src="src/data/types_moves.js?v=20261226v3b"></script>
+  <script src="src/data/world_azure.js?v=20261226v3b"></script>
+  <script src="src/data/world_shinobi.js?v=20261226v3b"></script>
+  <script src="src/engine/store.js?v=20261226v3b"></script>
+  <script src="src/engine/move_vfx.js?v=20261226v3b"></script>
+  <script src="src/engine/stage.js?v=20261226v3b"></script>
+  <script src="src/engine/combat.js?v=20261226v3b"></script>
+  <script src="src/ui/starchart.js?v=20261226v3b"></script>
+  <script src="src/ui/arcade.js?v=20261226v3b"></script>
+  <script src="src/ui/app.js?v=20261226v3b"></script>
 </body>
 </html>

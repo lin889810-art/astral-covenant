@@ -143,7 +143,15 @@
         '</div>';
       }).join('');
 
-      body.innerHTML =
+      let counterLabel = '';
+    if (bossInfo.typeTheme && Astral.TYPE_ORDER && Astral.getTypeEffectiveness) {
+      const counters = Astral.TYPE_ORDER.filter(function (tid) {
+        return Astral.getTypeEffectiveness(tid, [bossInfo.typeTheme]) >= 2;
+      }).map(function (tid) { return (Astral.TYPES[tid] && Astral.TYPES[tid].name) || tid; });
+      if (counters.length) counterLabel = counters.slice(0, 4).join(' / ');
+    }
+
+    body.innerHTML =
         '<div class="region-modal-hero" style="background-image:url(' + bgUrl + ');">' +
           '<div class="region-hero-scrim"></div>' +
           '<button class="icon-close region-hero-close" id="btn-close-chapter">✕</button>' +
@@ -200,6 +208,9 @@
         '</div>' +
         '<div class="modal-foot region-modal-foot">' +
           (unlocked
+            ? '<button class="btn-astral btn-cyan" id="btn-trial-auto-squad">⚡ 一键克制编队</button>'
+            : '') +
+          (unlocked
             ? '<button class="btn-astral btn-gold region-trial-btn" id="btn-challenge-boss"><img src="art/icons/ico_trial_boss.png" alt="" />' + (cleared ? '再次进入冠位殿堂 · 15连战' : '进入冠位殿堂 · 开始连战') + '</button>'
             : '<button class="btn-astral btn-glass" disabled>需先在「' + horizonName + '」击败劲敌契约师</button>') +
         '</div>';
@@ -208,6 +219,14 @@
       document.getElementById('btn-close-chapter').addEventListener('click', function () {
         modalEl.classList.add('hidden');
       });
+      const autoSqBtn = document.getElementById('btn-trial-auto-squad');
+      if (autoSqBtn) {
+        autoSqBtn.addEventListener('click', function () {
+          if (!Astral.recommendBestTrialSquad) return;
+          const res = Astral.recommendBestTrialSquad(reg.id);
+          if (Astral.toast) Astral.toast(res.ok ? ('⚡ 已智能配置 ' + res.count + ' 人应战阵容（核心：' + res.names + '）') : (res.msg || '编队失败'), res.ok ? 'ok' : 'warn');
+        });
+      }
       const bossBtn = document.getElementById('btn-challenge-boss');
       if (bossBtn && !bossBtn.disabled) {
         bossBtn.addEventListener('click', function () {
@@ -247,6 +266,14 @@
     const bossActionLabel = isHorizon
       ? (cleared ? '再次挑战劲敌契约师' : (trialReady ? '挑战劲敌契约师' : ('需探索满 ' + prereq.minSteps + ' 步')))
       : (cleared ? '再次挑战镇灵使' : (trialReady ? '挑战镇灵使' : ('需探索满 ' + prereq.minSteps + ' 步并踏足 ' + prereq.minZones + ' 区域')));
+
+    let counterLabel = '';
+    if (bossInfo.typeTheme && Astral.TYPE_ORDER && Astral.getTypeEffectiveness) {
+      const counters = Astral.TYPE_ORDER.filter(function (tid) {
+        return Astral.getTypeEffectiveness(tid, [bossInfo.typeTheme]) >= 2;
+      }).map(function (tid) { return (Astral.TYPES[tid] && Astral.TYPES[tid].name) || tid; });
+      if (counters.length) counterLabel = counters.slice(0, 4).join(' / ');
+    }
 
     body.innerHTML =
       '<div class="region-modal-hero" style="background-image:url(' + bgUrl + ');">' +
@@ -291,6 +318,7 @@
                 '<strong>' + bossInfo.name + '</strong>' +
                 '<span class="trial-role-pill">' + (bossInfo.roleLabel || '镇灵使试炼') + ' · ' + waveLabel + '</span>' +
                 (bossInfo.typeThemeLabel ? ('<span class="trial-theme-pill">倾向 · ' + bossInfo.typeThemeLabel + '</span>') : '') +
+                (counterLabel ? ('<span class="trial-counter-pill">克制 · ' + counterLabel + '</span>') : '') +
               '</div>' +
               '<p class="trial-boss-quote">「' + (bossInfo.quote || '') + '」</p>' +
               '<div class="trial-team-row">' + previewTeam + '</div>' +
@@ -314,6 +342,9 @@
           ? '<button class="btn-astral btn-glass" id="btn-sail-ch">' + (isCurrentReg ? '返回初始区域巡航' : '前往初始区域巡航') + '</button>'
           : '<button class="btn-astral btn-glass" disabled>需先击败前置地域镇灵使</button>') +
         (unlocked
+          ? '<button class="btn-astral btn-cyan" id="btn-trial-auto-squad">⚡ 一键克制编队</button>'
+          : '') +
+        (unlocked
           ? ('<button class="btn-astral ' + (trialReady ? 'btn-gold' : 'btn-glass') + ' region-trial-btn" id="btn-challenge-boss" ' + (trialReady ? '' : 'disabled') + '>' +
               '<img src="art/icons/ico_trial_boss.png" alt="" />' +
               bossActionLabel +
@@ -325,6 +356,14 @@
     document.getElementById('btn-close-chapter').addEventListener('click', function () {
       modalEl.classList.add('hidden');
     });
+    const autoSqBtn = document.getElementById('btn-trial-auto-squad');
+    if (autoSqBtn) {
+      autoSqBtn.addEventListener('click', function () {
+        if (!Astral.recommendBestTrialSquad) return;
+        const res = Astral.recommendBestTrialSquad(reg.id);
+        if (Astral.toast) Astral.toast(res.ok ? ('⚡ 已智能配置 ' + res.count + ' 人克制阵容（核心：' + res.names + '）') : (res.msg || '编队失败'), res.ok ? 'ok' : 'warn');
+      });
+    }
     body.querySelectorAll('[data-select-zone]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const zIdx = parseInt(btn.getAttribute('data-select-zone'), 10);

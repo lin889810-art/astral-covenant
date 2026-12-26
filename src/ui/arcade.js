@@ -5,8 +5,8 @@
 (function () {
   const Astral = (window.Astral = window.Astral || {});
 
-  const BASE_SPIN_COST = 2500;
-  const SLOT_MULTS = [1, 3, 5];
+  const BASE_SPIN_COST = 800;
+  const SLOT_MULTS = [1, 5, 10];
   const PACHINKO_STAKES = [10, 25, 50, 100];
 
   // 校准后的弹珠台彩池倍率（中心发射区实测期望回报 ≈ 94.9%，刺激且不崩坏经济）
@@ -400,19 +400,30 @@
     const cab = document.getElementById('arc-cabinet');
     if (cab) cab.classList.remove('is-reach');
 
-    if (res.totalWin > 0) {
+    let milestoneBonus = 0;
+    if (as.slotSpins > 0 && as.slotSpins % 10 === 0) {
+      milestoneBonus = 20;
+      Astral.state.arcadeTokens = (Astral.state.arcadeTokens || 0) + milestoneBonus;
+      as.slotWonTokens += milestoneBonus;
+    }
+
+    if (res.totalWin > 0 || milestoneBonus > 0) {
       Astral.state.arcadeTokens = (Astral.state.arcadeTokens || 0) + res.totalWin;
       as.slotWonTokens += res.totalWin;
       if (res.hasJackpot) as.slotJackpots += 1;
-      st.lastSlotWinText = (res.hasJackpot ? 'JACKPOT! +' : '中奖! +') + res.totalWin.toLocaleString() + ' 游戏币';
+      const bonusNote = milestoneBonus > 0 ? ('（10抽里程碑 +' + milestoneBonus + '币）') : '';
+      st.lastSlotWinText = (res.totalWin > 0
+        ? ((res.hasJackpot ? 'JACKPOT! +' : '中奖! +') + res.totalWin.toLocaleString() + ' 游戏币')
+        : '里程碑达成！') + bonusNote;
       st.lastSlotWinTone = res.hasJackpot ? 'is-jackpot' : 'is-win';
-      st.celebrate = true;
-      if (cab) cab.classList.add('is-celebrate');
-      spawnSlotFloatWin('+' + res.totalWin.toLocaleString() + ' 游戏币', res.hasJackpot);
+      st.celebrate = res.totalWin > 0;
+      if (cab && res.totalWin > 0) cab.classList.add('is-celebrate');
+      if (res.totalWin > 0) spawnSlotFloatWin('+' + res.totalWin.toLocaleString() + ' 游戏币', res.hasJackpot);
       if (res.hasJackpot || res.totalWin >= 30 * mult) {
         spawnSlotConfetti(res.hasJackpot ? 38 : 20, res.hasJackpot);
       }
-      if (res.hasJackpot && Astral.toast) Astral.toast('✦ 大奖降临！赢得 ' + res.totalWin + ' 游戏币', 'ok');
+      if (milestoneBonus > 0 && Astral.toast) Astral.toast('✦ 10抽里程碑奖励：额外获赠 +' + milestoneBonus + ' 游戏币！', 'ok');
+      else if (res.hasJackpot && Astral.toast) Astral.toast('✦ 大奖降临！赢得 ' + res.totalWin + ' 游戏币', 'ok');
       if (st.celebrateTimer) clearTimeout(st.celebrateTimer);
       st.celebrateTimer = setTimeout(function () {
         st.celebrate = false;
@@ -1111,6 +1122,7 @@
     }
 
     const mult = SLOT_MULTS[st.multIdx] || 1;
+    const milestoneStep = (as.slotSpins || 0) % 10;
     const rowsHtml = SLOT_SYMBOLS.map(function (s) {
       return '<div class="arc-payout-row">' +
         '<div class="arc-payout-syms">' + renderSymbolHtml(s.id, 'is-mini') + renderSymbolHtml(s.id, 'is-mini') + renderSymbolHtml(s.id, 'is-mini') + '</div>' +
@@ -1125,7 +1137,9 @@
         '<div class="arc-payout-syms">' + renderSymbolHtml('laffey', 'is-mini') + renderSymbolHtml('laffey', 'is-mini') + '<span class="arc-sym-empty"></span></div>' +
         '<strong>' + (2 * mult) + ' <small>币</small></strong>' +
       '</div>';
-    sideBody.innerHTML = '<div class="arc-payout-list">' + rowsHtml + '</div>';
+    sideBody.innerHTML =
+      '<div class="arc-payout-list">' + rowsHtml + '</div>' +
+      '<div class="arc-side-note">里程碑进度：<strong>' + milestoneStep + ' / 10</strong> 抽（每满 10 抽额外赠 +20 游戏币）</div>';
   }
 
   // ---------------- 主渲染 ----------------

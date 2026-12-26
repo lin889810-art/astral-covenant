@@ -598,6 +598,39 @@
       return;
     }
 
+    // 1.5 新手开局保护（第 1~2 步仅遇低级非克制野生目标，确保首战顺畅建立正反馈）
+    const isNewbieSafe = !forced && reg.id === 'ch1' && rt.zoneIndex === 0 && (prog.steps || 0) <= 2 &&
+      Astral.state.team && Astral.state.team.length === 1 && (Astral.state.team[0].level || 1) <= 5;
+    if (isNewbieSafe) {
+      const starterSp = Astral.getSpecies(Astral.state.team[0].speciesId);
+      const safePool = (curZone.spawns || []).filter(function (s) {
+        const sp = Astral.getSpecies(s.id);
+        if (!sp || !starterSp) return false;
+        const eMult = Math.max.apply(null, (sp.types || ['normal']).map(function (t) {
+          return Astral.getTypeEffectiveness(t, starterSp.types || ['normal']);
+        }));
+        return eMult < 2;
+      });
+      const pick = safePool.length ? pickWeighted(safePool) : { id: 27, weight: 100 };
+      const lv = 3;
+      rt.currentTrainer = null;
+      rt.bossQueue = [];
+      rt.trainerSlots = [];
+      rt.trainerIndex = 0;
+      rt.enemy = spawnEnemyFromSpec(pick.id, lv, false, false);
+      rt.manualLockEnemy = null;
+      rt.enemyLagHp = 100;
+      resetAtbState(true, true);
+      if (Astral.state.settings.autoSwitch) autoDeployBestFighter(rt.enemy, true, '智能选人');
+      rt.wildAppearState = { progress: 0, isShiny: !!rt.enemy.isShiny, fxEmitted: false };
+      const wName = Astral.formatMaidenName(pick.id, rt.enemy.isShiny);
+      Astral.pushLog('遭遇 ' + (rt.enemy.isShiny ? '星辉闪光 · ' : '') + wName + ' Lv.' + lv, rt.enemy.isShiny ? 'loot' : 'battle');
+      rt.phase = 'wild_appear';
+      rt.phaseTimer = rt.enemy.isShiny ? 1.15 : 0.72;
+      if (Astral.refreshHud) Astral.refreshHud();
+      return;
+    }
+
     // 2. 随机事件池（宝箱 / 休整 / 契约师 / 野生生态遭遇）
     const roll = Math.random();
     const treasureCut = 0.13;
@@ -629,11 +662,19 @@
       rt.manualLockEnemy = null;
       rt.enemyLagHp = 100;
       resetAtbState(true, true);
-      rt.vsSplashState = { progress: 0, duration: 1.75, rivalName: c.name, rivalCount: c.team.length, sendOutDone: false };
-      if (Astral.showVsSplash) Astral.showVsSplash(c);
+      const blockedByUi = !!(Astral.isUiBlockingStage && Astral.isUiBlockingStage());
       Astral.pushLog('遭遇对方契约师：' + c.name + '（' + c.team.length + '位）', 'boss');
-      rt.phase = 'contractor_vs';
-      rt.phaseTimer = 1.75;
+      if (blockedByUi) {
+        if (Astral.state.settings.autoSwitch) autoDeployBestFighter(rt.enemy, true, '智能选人');
+        rt.vsSplashState = null;
+        rt.phase = 'encounter';
+        rt.phaseTimer = 0.45;
+      } else {
+        rt.vsSplashState = { progress: 0, duration: 1.75, rivalName: c.name, rivalCount: c.team.length, sendOutDone: false };
+        if (Astral.showVsSplash) Astral.showVsSplash(c);
+        rt.phase = 'contractor_vs';
+        rt.phaseTimer = 1.75;
+      }
     } else {
       const pick = pickWeighted(curZone.spawns || [{ id: 59, weight: 100 }]);
       const lv = curZone.minLv + Math.floor(Math.random() * (curZone.maxLv - curZone.minLv + 1));
@@ -1283,6 +1324,11 @@
     if (Astral.switchTab) Astral.switchTab('voyage');
     cancelWipeoutTransition();
     const rt = Astral.runtime;
+    const prevSnapshot = {
+      chId: Astral.state.currentChapterId || 'ch1',
+      zIdx: rt.zoneIndex || 0,
+      zSteps: rt.zoneSteps || 0
+    };
     rt.raidMode = true;
     rt.currentTrainer = null;
     rt.bossQueue = [];
@@ -1293,6 +1339,9 @@
     const rs = {
       attempts: 1,
       bossScale: 1.30,
+      prevChapterId: prevSnapshot.chId,
+      prevZoneIndex: prevSnapshot.zIdx,
+      prevZoneSteps: prevSnapshot.zSteps,
       team: raidTeam,
       allyAtb: {},
       allyOffsets: {},
@@ -1322,18 +1371,49 @@
 
   Astral.exitYuanshenRaid = function (returnToLatest) {
     const rt = Astral.runtime;
-    const curCh = Astral.getChapterById(Astral.state.currentChapterId || 'ch1');
+    const prev = rt.raidState ? {
+      chId: rt.raidState.prevChapterId,
+      zIdx: rt.raidState.prevZoneIndex,
+      zSteps: rt.raidState.prevZoneSteps
+    } : null;
+    const curCh = Astral.getChapterById((prev && prev.chId) || Astral.state.currentChapterId || 'ch1');
     const curWid = (curCh && curCh.worldId) || 'w01_azure';
-    const targetChId = returnToLatest ? Astral.getLatestCruiseChapterId(curWid) : (Astral.state.currentChapterId || 'ch1');
     rt.raidMode = false;
     rt.raidState = null;
     rt.enemy = null;
     rt.captureState = null;
     rt.faintRecallState = null;
     rt.koWaitingHp = false;
-    Astral.startChapter(targetChId, true, { skipPoolSwap: true });
-    const ch = Astral.getChapterById(targetChId);
-    Astral.pushLog('已离开星穹神域，返回 ' + ch.badgeName + ' · ' + ch.subTitle + ' 巡航', 'voyage');
+    if (returnToLatest) {
+      const targetChId = Astral.getLatestCruiseChapterId(curWid);
+      Astral.startChapter(targetChId, true, { skipPoolSwap: true });
+      const ch = Astral.getChapterById(targetChId);
+      Astral.pushLog('已离开星穹神域，返回 ' + ch.badgeName + ' · ' + ch.subTitle + ' 巡航', 'voyage');
+      if (Astral.refreshHud) Astral.refreshHud();
+      return;
+    }
+    const restoreChId = (prev && prev.chId) || Astral.state.currentChapterId || 'ch1';
+    const restoreReg = Astral.getChapterById(restoreChId);
+    const maxZ = (restoreReg && restoreReg.zones && restoreReg.zones.length) ? restoreReg.zones.length - 1 : 0;
+    Astral.state.currentChapterId = restoreReg ? restoreReg.id : restoreChId;
+    rt.zoneIndex = (prev && typeof prev.zIdx === 'number') ? Math.max(0, Math.min(maxZ, prev.zIdx)) : 0;
+    rt.zoneSteps = (prev && typeof prev.zSteps === 'number') ? Math.max(0, prev.zSteps) : 0;
+    rt.isRegionTrial = false;
+    rt.trialWaves = [];
+    rt.trialWaveIndex = 0;
+    rt.currentTrainer = null;
+    rt.bossQueue = [];
+    rt.trainerSlots = [];
+    rt.trainerIndex = 0;
+    rt.manualLockEnemy = null;
+    rt.phase = 'travel';
+    rt.phaseTimer = 0;
+    rt.travelProgress = 0;
+    ensureAliveIndex();
+    if (Astral.Stage && Astral.Stage.resetOffsets) Astral.Stage.resetOffsets();
+    const restoreZone = (restoreReg && restoreReg.zones) ? restoreReg.zones[rt.zoneIndex] : null;
+    Astral.pushLog('已撤离星穹神域，返回 ' + (restoreReg ? restoreReg.badgeName : restoreChId) + (restoreZone ? (' · ' + restoreZone.name) : '') + ' 继续巡航（保留探索进度）', 'voyage');
+    Astral.saveGame();
     if (Astral.refreshHud) Astral.refreshHud();
   };
 

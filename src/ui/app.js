@@ -831,8 +831,19 @@
     squad:  { title: '契约编队', icon: 'art/icons/ico_nav_squad.png' },
     codex:  { title: '拾星珍藏', icon: 'art/icons/ico_nav_codex.png' },
     dorm:   { title: '星海后宅', icon: 'art/icons/ico_nav_dorm.png' },
-    shop:   { title: '星海工坊', icon: 'art/icons/ico_nav_shop.png' },
+    shop:   { title: '星海市集', icon: 'art/icons/ico_nav_shop.png' },
     events: { title: '星海活动', icon: 'art/icons/ico_nav_events.png' }
+  };
+
+  Astral.isUiBlockingStage = function () {
+    const ov = document.getElementById('panel-overlay');
+    if (ov && !ov.classList.contains('hidden')) return true;
+    const modals = document.querySelectorAll('.modal-backdrop');
+    for (let i = 0; i < modals.length; i++) {
+      if (modals[i].id === 'modal-new-codex') continue;
+      if (!modals[i].classList.contains('hidden')) return true;
+    }
+    return false;
   };
 
   Astral.switchTab = function (tab) {
@@ -877,11 +888,15 @@
     }
     const grid = document.getElementById('events-grid');
     if (!grid) return;
-    const list = (Astral.EVENTS_REGISTRY || []).filter(function (ev) {
+    const allFiltered = (Astral.EVENTS_REGISTRY || []).filter(function (ev) {
       if (typeof ev.isVisible === 'function' && !ev.isVisible()) return false;
       return filter === 'all' || ev.category === filter;
     });
-    grid.innerHTML = list.length ? list.map(function (ev) {
+    const foldUpcoming = (filter === 'all');
+    const liveList = foldUpcoming ? allFiltered.filter(function (ev) { return ev.featured || typeof ev.onAction === 'function'; }) : allFiltered;
+    const soonList = foldUpcoming ? allFiltered.filter(function (ev) { return !ev.featured && typeof ev.onAction !== 'function'; }) : [];
+
+    function buildEventCardHtml(ev) {
       const rewardImgs = (ev.rewards || []).map(function (ico) {
         return '<img src="' + ico + '" alt="" />';
       }).join('');
@@ -920,7 +935,15 @@
           '<span class="event-period">' + ev.period + '</span>' +
         '</div>' +
       '</article>';
-    }).join('') : '<div class="small-muted" style="grid-column:1/-1;text-align:center;padding:24px;">该分类暂无活动</div>';
+    }
+
+    let html = liveList.length ? liveList.map(buildEventCardHtml).join('') : '<div class="small-muted" style="grid-column:1/-1;text-align:center;padding:24px;">该分类暂无活动</div>';
+    if (soonList.length > 0) {
+      html += '<details class="events-upcoming-fold"><summary>后续活动预告（' + soonList.length + ' 项筹备中）</summary><div class="events-upcoming-grid">' +
+        soonList.map(buildEventCardHtml).join('') +
+      '</div></details>';
+    }
+    grid.innerHTML = html;
 
     grid.querySelectorAll('[data-evt-action]').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
@@ -1465,19 +1488,49 @@
       '<div class="titles-grid">' + list.map(function (t) {
         const unlocked = Astral.isTitleUnlocked(t);
         const equipped = curTitle.id === t.id;
+        const rewardClaimed = Astral.isTitleRewardClaimed && Astral.isTitleRewardClaimed(t.id);
+        const rewardText = (t.reward && t.reward.text) || '';
         const stateBadge = equipped
           ? '<span class="title-state-pill">已佩戴</span>'
           : (unlocked ? '<span class="title-state-pill avail">可佩戴</span>' : '<span class="title-state-pill lock">未解锁</span>');
-        return '<button type="button" class="title-card ' + (equipped ? 'equipped' : (unlocked ? '' : 'locked')) + '" data-equip-title="' + t.id + '" ' + (unlocked ? '' : 'disabled') + '>' +
+        const rewardRow = rewardText
+          ? ('<div class="title-reward-row">' +
+              '<span class="title-reward-chip">' + rewardText + '</span>' +
+              (unlocked
+                ? (rewardClaimed
+                    ? '<span class="title-claimed-tag">✓ 已领奖</span>'
+                    : '<button type="button" class="btn-title-claim" data-claim-title="' + t.id + '">领取</button>')
+                : '') +
+            '</div>')
+          : '';
+        return '<div class="title-card ' + (equipped ? 'equipped' : (unlocked ? '' : 'locked')) + '" data-equip-title="' + t.id + '" role="button" tabindex="' + (unlocked ? '0' : '-1') + '">' +
           '<div class="title-card-top"><span class="title-rarity-pill">' + t.rarity + '</span>' + stateBadge + '</div>' +
           '<strong>' + t.name + '</strong>' +
-          '<small>' + (unlocked ? '点击即可佩戴此称号' : ('解锁条件：' + t.condText)) + '</small>' +
-        '</button>';
+          '<small>' + (unlocked ? '点击卡片佩戴此称号' : ('解锁条件：' + t.condText)) + '</small>' +
+          rewardRow +
+        '</div>';
       }).join('') + '</div>';
+
+    pane.querySelectorAll('[data-claim-title]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-claim-title');
+        const r = Astral.claimTitleReward ? Astral.claimTitleReward(id) : { ok: false, msg: '暂不可领' };
+        if (r.ok) {
+          Astral.toast('✦ 领取成功：' + r.text, 'ok');
+          Astral.refreshHud();
+          Astral.renderTitlesPane();
+        } else {
+          Astral.toast(r.msg || '领取失败', 'warn');
+        }
+      });
+    });
 
     pane.querySelectorAll('[data-equip-title]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const id = btn.getAttribute('data-equip-title');
+        const t = list.find(function (x) { return x.id === id; });
+        if (!t || !Astral.isTitleUnlocked(t)) return;
         if (Astral.setContractorCosmetic('title', id)) {
           const nt = Astral.getPlayerTitle();
           Astral.toast('已佩戴称号「' + nt.name + '」', 'ok');
@@ -1980,6 +2033,10 @@
   Astral.showNewCodexPopup = function (speciesId, isShiny) {
     if (newCodexAutoCloseTimer) { clearTimeout(newCodexAutoCloseTimer); newCodexAutoCloseTimer = null; }
     const sp = Astral.getSpecies(speciesId);
+    if (Astral.isUiBlockingStage && Astral.isUiBlockingStage()) {
+      if (Astral.toast) Astral.toast('✦ 新收录：' + Astral.formatMaidenName(sp, isShiny), 'ok');
+      return;
+    }
     const body = document.getElementById('new-codex-body');
     const modal = document.getElementById('modal-new-codex');
     const closePopup = function () {
@@ -2189,8 +2246,71 @@
     }
   };
 
-  // ---------------- 星海工坊 ----------------
+  // ---------------- 星海市集（星海商城 / 星海工坊） ----------------
+  Astral.runtime.bazaarSubTab = Astral.runtime.bazaarSubTab || 'market';
+
+  function closeBazaarMenu() {
+    const m = document.getElementById('bazaar-submenu');
+    if (m) m.classList.add('hidden');
+  }
+
+  function renderWorkshopPane() {
+    const pane = document.getElementById('bazaar-pane-workshop');
+    if (!pane) return;
+    pane.innerHTML =
+      '<div class="workshop-hero">' +
+        '<div class="workshop-hero-copy">' +
+          '<div class="workshop-eyebrow">ASTRAL WORKSHOP · 研造工坊</div>' +
+          '<h3>星海工坊</h3>' +
+          '<p>汇集星海旅人收集的灵液、茶点与奇珍素材，后续版本将在此开放道具合成、浓缩精炼与专属饰品锻造。</p>' +
+        '</div>' +
+        '<span class="workshop-status-pill">建设中 · 敬请期待</span>' +
+      '</div>' +
+      '<div class="workshop-grid">' +
+        '<div class="workshop-card">' +
+          '<div class="wc-ico-wrap is-cyan"><img src="art/icons/ico_elixir_l.png" alt="" /></div>' +
+          '<strong>灵液浓缩炉</strong>' +
+          '<small>可将多瓶低阶星辉露珠合成高阶星穹圣露 XL</small>' +
+          '<span class="wc-badge">配方筹备中</span>' +
+        '</div>' +
+        '<div class="workshop-card">' +
+          '<div class="wc-ico-wrap is-pink"><img src="art/icons/ico_sweet_5.png" alt="" /></div>' +
+          '<strong>茶点调配台</strong>' +
+          '<small>调制双效增益茶点，自由搭配航行收益与收服加成</small>' +
+          '<span class="wc-badge">配方筹备中</span>' +
+        '</div>' +
+        '<div class="workshop-card">' +
+          '<div class="wc-ico-wrap is-gold"><img src="art/icons/ico_crystal_crown.png" alt="" /></div>' +
+          '<strong>结晶精炼阵</strong>' +
+          '<small>提炼多余探索材料，锻造限定头像框与契约纪念物</small>' +
+          '<span class="wc-badge">配方筹备中</span>' +
+        '</div>' +
+      '</div>';
+  }
+
   Astral.renderShopView = function () {
+    const sub = Astral.runtime.bazaarSubTab || 'market';
+    const tabsWrap = document.getElementById('bazaar-subtabs');
+    if (tabsWrap) {
+      tabsWrap.querySelectorAll('[data-bazaar-tab]').forEach(function (btn) {
+        const key = btn.getAttribute('data-bazaar-tab');
+        btn.classList.toggle('active', key === sub);
+        btn.onclick = function () {
+          Astral.runtime.bazaarSubTab = key;
+          Astral.renderShopView();
+        };
+      });
+    }
+    const pMarket = document.getElementById('bazaar-pane-market');
+    const pWork = document.getElementById('bazaar-pane-workshop');
+    if (pMarket) pMarket.classList.toggle('hidden', sub !== 'market');
+    if (pWork) pWork.classList.toggle('hidden', sub !== 'workshop');
+
+    if (sub === 'workshop') {
+      renderWorkshopPane();
+      return;
+    }
+
     const cryCnt = Astral.getCrystalCount();
     document.getElementById('shop-elixirs').innerHTML = Object.keys(Astral.ELIXIR_ITEMS).map(function (k) {
       const it = Astral.ELIXIR_ITEMS[k];
@@ -2255,19 +2375,44 @@
   ];
   let academyIdx = 0, selectedStarter = 1;
 
+  const STARTER_BLURBS = {
+    1:  '稳健火钢先锋 · 物攻特攻双修，前期泛用性极佳',
+    4:  '高速水飞突袭 · 机动灵巧，克制火/地面系敌人',
+    7:  '极速雷暗爆发 · 高速先手收割，输出节奏凌厉',
+    10: '重装钢火炮击 · 防御厚实，克制首关钢系之外多面手'
+  };
+
   function renderStarterSelection() {
     const shiny = !!document.getElementById('chk-starter-shiny').checked;
     const grid = document.getElementById('starter-grid');
     grid.innerHTML = [1, 4, 7, 10].map(function (id) {
       const sp = Astral.getSpecies(id);
-      return '<button class="starter-card' + (selectedStarter === id ? ' selected' : '') + '" data-starter="' + id + '">' +
+      return '<button class="starter-card' + (selectedStarter === id ? ' selected' : '') + (shiny ? ' is-shiny' : '') + '" data-starter="' + id + '">' +
+        (shiny ? '<span class="starter-shiny-tag">★ 闪光 +10%</span>' : '') +
         '<img src="' + Astral.getSpriteUrl(id, shiny) + '" alt="" />' +
         '<strong>' + Astral.formatMaidenName(sp, shiny) + '</strong>' +
         '<div class="card-types" style="margin-top:4px;">' + typePillsHtml(sp.types) + '</div>' +
       '</button>';
     }).join('');
     const ssp = Astral.getSpecies(selectedStarter);
-    document.getElementById('starter-detail').textContent = '流派定位：' + ssp.roleLabel + ' · 种族总和：' + ssp.bst;
+    const eff = Astral.getEffectiveBaseStats(ssp, shiny, 0);
+    const statLabels = [['HP', eff.baseHp], ['攻', eff.baseAtk], ['防', eff.baseDef], ['特攻', eff.baseSpA], ['特防', eff.baseSpD], ['速', eff.baseSpd]];
+    const bstShown = eff.baseHp + eff.baseAtk + eff.baseDef + eff.baseSpA + eff.baseSpD + eff.baseSpd;
+    const startMoves = Astral.getMonsterMoves(ssp, 5).map(function (mv) {
+      const t = Astral.TYPES[mv.type] || Astral.TYPES.normal;
+      return '<span class="st-mv-chip" style="border-color:' + t.color + ';">' + mv.name + '</span>';
+    }).join('');
+    const barsHtml = statLabels.map(function (pair) {
+      const pct = Math.min(100, Math.round((pair[1] / 115) * 100));
+      return '<div class="st-bar-item"><span>' + pair[0] + '</span><i class="st-bar-track"><em style="width:' + pct + '%"></em></i><b>' + pair[1] + '</b></div>';
+    }).join('');
+    document.getElementById('starter-detail').innerHTML =
+      '<div class="st-detail-head">' +
+        '<strong>' + (STARTER_BLURBS[selectedStarter] || ssp.roleLabel) + '</strong>' +
+        '<span class="st-bst-pill">' + (shiny ? '★ 闪光种族总和 ' : '种族总和 ') + bstShown + '</span>' +
+      '</div>' +
+      '<div class="st-bars-grid">' + barsHtml + '</div>' +
+      '<div class="st-moves-row"><small>Lv.5 初始招式：</small>' + startMoves + '</div>';
     document.getElementById('btn-confirm-starter').textContent = '缔结契约：' + Astral.formatMaidenName(ssp, shiny);
     grid.querySelectorAll('[data-starter]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -2337,8 +2482,50 @@
 
   // ---------------- 全局事件绑定与启动 ----------------
   function bindGlobalEvents() {
+    const bazaarMenu = document.getElementById('bazaar-submenu');
     document.querySelectorAll('.dock-btn').forEach(function (b) {
-      b.addEventListener('click', function () { Astral.switchTab(b.getAttribute('data-tab')); });
+      b.addEventListener('click', function (e) {
+        const tab = b.getAttribute('data-tab');
+        if (tab === 'shop' && bazaarMenu) {
+          e.stopPropagation();
+          const willOpen = bazaarMenu.classList.contains('hidden');
+          bazaarMenu.classList.toggle('hidden', !willOpen);
+          return;
+        }
+        closeBazaarMenu();
+        Astral.switchTab(tab);
+      });
+    });
+    if (bazaarMenu) {
+      bazaarMenu.querySelectorAll('[data-bazaar-pick]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          Astral.runtime.bazaarSubTab = btn.getAttribute('data-bazaar-pick') || 'market';
+          closeBazaarMenu();
+          Astral.switchTab('shop');
+        });
+      });
+    }
+    document.addEventListener('click', function (e) {
+      if (bazaarMenu && !bazaarMenu.classList.contains('hidden')) {
+        if (!e.target.closest || (!e.target.closest('#bazaar-submenu') && !e.target.closest('#btn-dock-bazaar'))) {
+          closeBazaarMenu();
+        }
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (bazaarMenu && !bazaarMenu.classList.contains('hidden')) {
+        closeBazaarMenu();
+        return;
+      }
+      const openModals = Array.prototype.slice.call(document.querySelectorAll('.modal-backdrop:not(.hidden)'));
+      if (openModals.length) {
+        const top = openModals.sort(function (a, b) {
+          return (parseInt(window.getComputedStyle(b).zIndex, 10) || 0) - (parseInt(window.getComputedStyle(a).zIndex, 10) || 0);
+        })[0];
+        top.classList.add('hidden');
+      }
     });
     const hudAvBtn = document.getElementById('hud-player-avatar-btn');
     if (hudAvBtn) {
@@ -2380,6 +2567,13 @@
       document.getElementById('log-drawer').classList.toggle('hidden');
       Astral.refreshTicker();
     });
+    const mobLogBtn = document.getElementById('btn-mobile-log');
+    if (mobLogBtn) {
+      mobLogBtn.addEventListener('click', function () {
+        document.getElementById('log-drawer').classList.toggle('hidden');
+        Astral.refreshTicker();
+      });
+    }
     document.getElementById('btn-close-log').addEventListener('click', function () {
       document.getElementById('log-drawer').classList.add('hidden');
     });
@@ -2811,6 +3005,13 @@
           }).join('')
         : '<div class="small-muted" style="grid-column:1/-1;text-align:center;padding:24px;">已联通世界暂无可出战角色</div>';
 
+      const selAvgLv = selectedUids.length
+        ? Math.round(selectedUids.reduce(function (s, id) { return s + ((rosterByUid[id] && rosterByUid[id].level) || 1); }, 0) / selectedUids.length)
+        : 0;
+      const underLvWarnHtml = (selectedUids.length > 0 && selAvgLv < 85)
+        ? ('<div class="raid-prep-warn">⚠ 当前出战均级 <strong>Lv.' + selAvgLv + '</strong>，远低于 Lv.100 远神，建议突破后期等级上限后再来挑战（仍可自由试战）。</div>')
+        : '';
+
       body.innerHTML =
         '<div class="raid-prep-hero">' +
           '<img class="raid-prep-boss-img" src="' + Astral.getSpriteUrl(bossSpId, false) + '" alt="" />' +
@@ -2827,6 +3028,7 @@
         '<div class="raid-prep-notice">' +
           '<span>可用范围：<strong>' + linkedWorldNames + '</strong>（未通关的独立世界角色暂不可上阵；战利品与捕获均归入已联通世界）</span>' +
         '</div>' +
+        underLvWarnHtml +
         '<div class="raid-prep-toolbar">' +
           '<span class="rpt-title">出战阵型（2×3 · 点击槽位下阵）</span>' +
           '<div class="rpt-actions">' +
@@ -3028,9 +3230,7 @@
                 '</div>' +
               '</div>' +
             '</div>' +
-            '<div class="contractor-stats-grid">' +
-              '<div class="c-stat-chip"><small>苍蓝结晶</small><strong>' + crystalCount + ' / ' + totalCrystals + '</strong></div>' +
-              '<div class="c-stat-chip"><small>等级上限</small><strong>Lv.' + Astral.getLevelCap() + '</strong></div>' +
+            '<div class="contractor-stats-grid is-clean-2">' +
               '<div class="c-stat-chip"><small>图鉴收录</small><strong>' + codexCount + '</strong></div>' +
               '<div class="c-stat-chip"><small>持有星币</small><strong>' + Astral.state.coins.toLocaleString() + '</strong></div>' +
             '</div>' +
@@ -3171,6 +3371,10 @@
   Astral.showVsSplash = function (rival) {
     const ov = document.getElementById('vs-splash-overlay');
     if (!ov || !rival) return;
+    if (Astral.isUiBlockingStage && Astral.isUiBlockingStage()) {
+      ov.classList.add('hidden');
+      return;
+    }
     const pImg = document.getElementById('vs-player-img');
     const app = Astral.getPlayerAppearance ? Astral.getPlayerAppearance() : { img: 'art/icons/contractor_player_m.png', flipForVs: false };
     if (pImg) {

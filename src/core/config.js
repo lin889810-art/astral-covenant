@@ -195,18 +195,21 @@
     { id: 'frame_celestial_void', name: '星穹神域', cls: 'frame-celestial-void', rarity: '传说', desc: '紫金神域星环呼吸微光，象征无尽万界。' }
   ];
 
-  // 拾星珍藏 · 称号注册表（佩戴后同步展示在契约师信息卡与对决亮相过场）
+  // 拾星珍藏 · 称号注册表（佩戴后同步展示在契约师信息卡与对决亮相过场，含一次性里程碑奖励）
   Astral.TITLE_REGISTRY = [
-    { id: 'title_contractor',   name: '星海契约师', rarity: '经典', condKey: 'default',       condText: '启航即可获得' },
-    { id: 'title_pioneer',      name: '苍蓝初航者', rarity: '探索', condKey: 'crystal_1',     condText: '获得任意 1 枚苍蓝结晶' },
-    { id: 'title_collector_10', name: '拾星旅者',   rarity: '收录', condKey: 'codex_10',      condText: '图鉴收录 10 位少女' },
-    { id: 'title_collector_40', name: '星海博学者', rarity: '收录', condKey: 'codex_40',      condText: '图鉴收录 40 位少女' },
-    { id: 'title_shiny_blessed',name: '星辉眷顾者', rarity: '稀有', condKey: 'shiny_1',       condText: '收录任意 ★星辉闪光形态少女' },
-    { id: 'title_crown',        name: '冠位征服者', rarity: '传说', condKey: 'crystal_9',     condText: '集齐 W-01 全部 9 枚苍蓝结晶' },
-    { id: 'title_wealthy',      name: '富甲星海',   rarity: '财富', condKey: 'coins_50k',     condText: '持有星币达到 50,000' },
-    { id: 'title_dorm_master',  name: '后宅主理人', rarity: '生活', condKey: 'dorm_2',        condText: '解锁至少 2 个星海后宅空位' },
-    { id: 'title_explorer',     name: '深海拓荒者', rarity: '探索', condKey: 'zones_2',       condText: '任一地域发现 2 个以上区域' },
-    { id: 'title_yuanshen',     name: '远神缔约者', rarity: '神域', condKey: 'caught_9001',   condText: '收录异界古神「远神」' }
+    { id: 'title_contractor',    name: '星海契约师', rarity: '经典', condKey: 'default',    condText: '启航即可获得',             reward: { coins: 1000, text: '星币 +1,000' } },
+    { id: 'title_pioneer',       name: '苍蓝初航者', rarity: '探索', condKey: 'crystal_1',  condText: '获得任意 1 枚苍蓝结晶',     reward: { coins: 3000, text: '星币 +3,000' } },
+    { id: 'title_collector_10',  name: '拾星旅者',   rarity: '收录', condKey: 'codex_10',   condText: '图鉴收录 10 位少女',       reward: { sweet: 'nectar', qty: 1, text: '绯红蜜露 ×1' } },
+    { id: 'title_collector_40',  name: '星海博学者', rarity: '收录', condKey: 'codex_40',   condText: '图鉴收录 40 位少女',       reward: { elixir_m: 2, text: '星辉结晶 L ×2' } },
+    { id: 'title_codex_80',      name: '万象典藏家', rarity: '收录', condKey: 'codex_80',   condText: '图鉴收录 80 位少女',       reward: { elixir_l: 2, text: '星穹圣露 XL ×2' } },
+    { id: 'title_shiny_blessed', name: '星辉眷顾者', rarity: '稀有', condKey: 'shiny_1',    condText: '收录任意 ★星辉闪光形态少女', reward: { sweet: 'macaron', qty: 2, text: '星辉气泡饮 ×2' } },
+    { id: 'title_elite_breaker', name: '破壁先锋',   rarity: '挑战', condKey: 'elite_1',    condText: '初次击败任意 1 位四天王',   reward: { elixir_l: 1, text: '星穹圣露 XL ×1' } },
+    { id: 'title_crown',         name: '冠位征服者', rarity: '传说', condKey: 'crystal_9',  condText: '集齐 W-01 全部 9 枚苍蓝结晶', reward: { coins: 20000, text: '星币 +20,000' } },
+    { id: 'title_wealthy',       name: '富甲星海',   rarity: '财富', condKey: 'coins_50k',  condText: '持有星币达到 50,000',       reward: { sweet: 'milktea', qty: 2, text: '星芒奶茶 ×2' } },
+    { id: 'title_dorm_master',   name: '后宅主理人', rarity: '生活', condKey: 'dorm_2',     condText: '解锁至少 2 个星海后宅空位', reward: { elixir_s: 5, text: '星辉露珠 S ×5' } },
+    { id: 'title_explorer',      name: '深海拓荒者', rarity: '探索', condKey: 'zones_2',    condText: '任一地域发现 2 个以上区域', reward: { sweet: 'soda', qty: 1, text: '苍海苏打 ×1' } },
+    { id: 'title_arcade_fan',    name: '星海游乐达人', rarity: '游乐', condKey: 'arcade_10', condText: '星海游戏厅累计转动 10 次老虎机', reward: { tokens: 30, text: '游戏币 +30' } },
+    { id: 'title_yuanshen',      name: '远神缔约者', rarity: '神域', condKey: 'caught_9001', condText: '收录异界古神「远神」',     reward: { coins: 50000, text: '星币 +50,000' } }
   ];
 
   // 可拓展星海活动注册表（后续新增真实活动只需在此追加配置并挂载 onAction 回调）

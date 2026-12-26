@@ -85,6 +85,7 @@
       crystals: {},
       clearedChapters: {},
       eliteDefeated: {},
+      claimedTitles: {},
       claimedEvents: {},
       regionProgress: {},
       stepsSinceLastHeal: 0,
@@ -160,6 +161,7 @@
       Astral.state.arcadeStats = Object.assign(base.arcadeStats, data.arcadeStats || {});
       if (!Astral.state.regionProgress || typeof Astral.state.regionProgress !== 'object') Astral.state.regionProgress = {};
       if (!Astral.state.eliteDefeated || typeof Astral.state.eliteDefeated !== 'object') Astral.state.eliteDefeated = {};
+      if (!Astral.state.claimedTitles || typeof Astral.state.claimedTitles !== 'object') Astral.state.claimedTitles = {};
       if (!Astral.state.claimedEvents || typeof Astral.state.claimedEvents !== 'object') Astral.state.claimedEvents = {};
       if (typeof Astral.state.stepsSinceLastHeal !== 'number' || isNaN(Astral.state.stepsSinceLastHeal) || Astral.state.stepsSinceLastHeal < 0) Astral.state.stepsSinceLastHeal = 0;
       if (!Astral.state.pokedexCounts || typeof Astral.state.pokedexCounts !== 'object') Astral.state.pokedexCounts = {};
@@ -604,6 +606,11 @@
     if (k === 'crystal_9') return Astral.getCrystalCount('w01_azure') >= 9;
     if (k === 'codex_10') return codexCount >= 10;
     if (k === 'codex_40') return codexCount >= 40;
+    if (k === 'codex_80') return codexCount >= 80;
+    if (k === 'elite_1') {
+      return (Astral.getEliteDefeatedCount && (Astral.getEliteDefeatedCount('w01_azure') >= 1 || Astral.getEliteDefeatedCount('w02_shinobi') >= 1));
+    }
+    if (k === 'arcade_10') return !!(Astral.state.arcadeStats && (Astral.state.arcadeStats.slotSpins || 0) >= 10);
     if (k === 'shiny_1') return shinyCount >= 1 || Astral.getAllOwned().some(function (m) { return !!m.isShiny; });
     if (k === 'coins_50k') return (Astral.state.coins || 0) >= 50000;
     if (k === 'dorm_2') return (Astral.state.dorm && Astral.state.dorm.unlocked >= 2);
@@ -613,6 +620,99 @@
     }
     if (k === 'caught_9001') return !!(Astral.state.pokedex && Astral.state.pokedex[9001]);
     return false;
+  };
+
+  Astral.isTitleRewardClaimed = function (titleId) {
+    return !!(Astral.state.claimedTitles && Astral.state.claimedTitles[titleId]);
+  };
+
+  Astral.claimTitleReward = function (titleId) {
+    const t = (Astral.TITLE_REGISTRY || []).find(function (x) { return x.id === titleId; });
+    if (!t || !t.reward) return { ok: false, msg: '无可用奖励' };
+    if (!Astral.isTitleUnlocked(t)) return { ok: false, msg: '尚未解锁该称号' };
+    if (!Astral.state.claimedTitles || typeof Astral.state.claimedTitles !== 'object') Astral.state.claimedTitles = {};
+    if (Astral.state.claimedTitles[titleId]) return { ok: false, msg: '奖励已领取' };
+    const r = t.reward;
+    if (r.coins) Astral.state.coins = (Astral.state.coins || 0) + r.coins;
+    if (r.tokens) Astral.state.arcadeTokens = (Astral.state.arcadeTokens || 0) + r.tokens;
+    if (r.elixir_s) Astral.state.elixirs.elixir_s = (Astral.state.elixirs.elixir_s || 0) + r.elixir_s;
+    if (r.elixir_m) Astral.state.elixirs.elixir_m = (Astral.state.elixirs.elixir_m || 0) + r.elixir_m;
+    if (r.elixir_l) Astral.state.elixirs.elixir_l = (Astral.state.elixirs.elixir_l || 0) + r.elixir_l;
+    if (r.sweet) Astral.state.sweets[r.sweet] = (Astral.state.sweets[r.sweet] || 0) + (r.qty || 1);
+    Astral.state.claimedTitles[titleId] = true;
+    Astral.saveGame();
+    if (Astral.pushLog) Astral.pushLog('领取称号「' + t.name + '」里程碑奖励：' + r.text, 'loot');
+    return { ok: true, text: r.text };
+  };
+
+  Astral.recommendBestTrialSquad = function (regionId) {
+    const reg = Astral.getChapterById ? Astral.getChapterById(regionId) : null;
+    if (!reg || !reg.trialBoss || !reg.trialBoss.waves || !reg.trialBoss.waves.length) {
+      return { ok: false, msg: '未找到试炼信息' };
+    }
+    const pool = (Astral.state.team || []).concat(Astral.state.archive || []);
+    if (!pool.length) return { ok: false, msg: '当前世界暂无可用角色' };
+
+    // 收集目标对手阵容（冠位殿堂取五殿首领代表，普通地域取镇灵使队伍）
+    const targets = [];
+    if (reg.isGauntlet) {
+      reg.trialBoss.waves.forEach(function (w) {
+        if (w.isMaster && Array.isArray(w.team)) w.team.forEach(function (it) { targets.push(it.id); });
+      });
+    } else {
+      const w0 = reg.trialBoss.waves[reg.trialBoss.waves.length - 1];
+      if (w0 && Array.isArray(w0.team)) w0.team.forEach(function (it) { targets.push(it.id); });
+    }
+    const themeType = reg.trialBoss.typeTheme || null;
+    const scored = pool.map(function (m) {
+      const sp = Astral.getSpecies(m.speciesId);
+      const eff = Astral.getEffectiveBaseStats(sp, m.isShiny, 0);
+      const st = Astral.computeOfficialStats(eff, m.level || 1, 1.0);
+      const statScore = (st.atk + st.spa + st.spe * 0.9 + st.maxHp * 0.6 + st.def * 0.4 + st.spd * 0.4);
+      let offBonus = 1;
+      let defBonus = 1;
+      if (targets.length && Astral.getTypeEffectiveness) {
+        let sumOff = 0;
+        let sumDef = 0;
+        const myTypes = (sp && sp.types) || ['normal'];
+        targets.forEach(function (tid) {
+          const tsp = Astral.getSpecies(tid);
+          if (!tsp) return;
+          const bestHit = Math.max.apply(null, myTypes.map(function (mt) { return Astral.getTypeEffectiveness(mt, tsp.types || ['normal']); }));
+          const worstTaken = Math.max.apply(null, (tsp.types || ['normal']).map(function (et) { return Astral.getTypeEffectiveness(et, myTypes); }));
+          sumOff += bestHit;
+          sumDef += (worstTaken <= 0.5 ? 1.35 : (worstTaken >= 2 ? 0.72 : 1));
+        });
+        offBonus = 0.7 + (sumOff / targets.length) * 0.45;
+        defBonus = sumDef / targets.length;
+      } else if (themeType && Astral.getTypeEffectiveness) {
+        const myTypes = (sp && sp.types) || ['normal'];
+        const bestHit = Math.max.apply(null, myTypes.map(function (mt) { return Astral.getTypeEffectiveness(mt, [themeType]); }));
+        offBonus = bestHit >= 2 ? 1.55 : (bestHit <= 0.5 ? 0.75 : 1);
+      }
+      return { maiden: m, score: statScore * offBonus * defBonus };
+    }).sort(function (a, b) { return b.score - a.score; });
+
+    const chosen = [];
+    const chosenKeys = {};
+    const chosenUids = {};
+    for (let i = 0; i < scored.length && chosen.length < 6; i++) {
+      const m = scored[i].maiden;
+      const k = m.speciesId + '_' + (m.isShiny ? '1' : '0');
+      if (chosenKeys[k]) continue;
+      chosenKeys[k] = true;
+      chosenUids[m.uid] = true;
+      chosen.push(m);
+    }
+    const rest = pool.filter(function (m) { return !chosenUids[m.uid]; });
+    Astral.state.team = chosen;
+    Astral.state.archive = rest;
+    Astral.runtime.activeIndex = 0;
+    Astral.saveGame();
+    if (Astral.refreshHud) Astral.refreshHud();
+    if (Astral.runtime.activeTab === 'squad' && Astral.renderSquadView) Astral.renderSquadView();
+    const names = chosen.slice(0, 3).map(function (m) { return Astral.formatMaidenName(m.speciesId, m.isShiny); }).join(' / ');
+    return { ok: true, count: chosen.length, names: names };
   };
 
   Astral.getPlayerTitle = function () {

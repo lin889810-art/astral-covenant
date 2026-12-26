@@ -2189,9 +2189,10 @@
       if (bg && bg.complete && bg.naturalWidth > 0) ctx.drawImage(bg, 0, 0, LW, LH);
       else { ctx.fillStyle = '#0e193d'; ctx.fillRect(0, 0, LW, LH); }
       drawEnvironmentGrade(ctx, 'azure_harbor', dt);
-      drawMaidenOnStage(ctx, 1, false, 185, 290, 74, { showRing: true });
-      drawMaidenOnStage(ctx, 4, false, 320, 290, 74, { showRing: true });
-      drawMaidenOnStage(ctx, 7, false, 455, 290, 74, { showRing: true });
+      drawMaidenOnStage(ctx, 1, false, 145, 290, 70, { showRing: true });
+      drawMaidenOnStage(ctx, 4, false, 262, 290, 70, { showRing: true });
+      drawMaidenOnStage(ctx, 7, false, 378, 290, 70, { showRing: true });
+      drawMaidenOnStage(ctx, 10, false, 495, 290, 70, { showRing: true });
       ctx.restore();
     },
 
