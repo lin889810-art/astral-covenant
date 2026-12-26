@@ -358,10 +358,12 @@
       isChampion: !!wave.isChampion,
       team: wave.team || []
     };
-    rt.bossQueue = wave.team.map(function (it) { return spawnEnemyFromSpec(it.id, it.lv, true, false); });
+    const enemyTier = (wave.isMaster || reg.isSanctum || reg.isEndgame) ? 'master' : 'trial';
+    rt.bossQueue = wave.team.map(function (it) { return spawnEnemyFromSpec(it.id, it.lv, true, false, enemyTier); });
     rt.trainerSlots = wave.team.map(function (_, i) { return i === 0 ? 'active' : 'alive'; });
     rt.trainerIndex = 0;
     rt.enemy = rt.bossQueue.shift();
+    if (rt.enemy && Astral.markCodexSeen) Astral.markCodexSeen(rt.enemy.speciesId);
     rt.manualLockEnemy = null;
     rt.enemyLagHp = 100;
     resetAtbState(true, true);
@@ -446,14 +448,30 @@
     if (Astral.refreshHud) Astral.refreshHud();
   };
 
-  function spawnEnemyFromSpec(speciesId, level, isTrainer, forceShiny) {
+  function spawnEnemyFromSpec(speciesId, level, isTrainer, forceShiny, tier) {
+    const curReg = Astral.getCurrentRegion ? Astral.getCurrentRegion() : null;
+    const wid = (curReg && curReg.worldId) || undefined;
     const baseRate = (Astral.CONFIG && Astral.CONFIG.SHINY_BASE_RATE) || (1 / 2048);
-    const shinyRate = Astral.isBuffActive('macaron') ? (baseRate * 2.5) : baseRate;
+    const shinyRate = Astral.getWildShinyRate
+      ? Astral.getWildShinyRate(speciesId, wid)
+      : (Astral.isBuffActive('macaron') ? (baseRate * 2.5) : baseRate);
     const isShiny = !isTrainer && (forceShiny || Astral.runtime.forceNextShiny || Math.random() < shinyRate);
     if (Astral.runtime.forceNextShiny && !isTrainer) Astral.runtime.forceNextShiny = false;
     const sp = Astral.getSpecies(speciesId);
     const eff = Astral.getEffectiveBaseStats(sp, isShiny, 0);
-    const st = Astral.computeOfficialStats(eff, level, 1.0);
+    let statMult = 1.0;
+    let hpMult = 1.0;
+    if (tier === 'contractor') {
+      statMult = 1.04;
+    } else if (tier === 'trial') {
+      statMult = 1.08;
+      hpMult = 1.06;
+    } else if (tier === 'master') {
+      statMult = 1.12;
+      hpMult = 1.10;
+    }
+    const st = Astral.computeOfficialStats(eff, level, statMult);
+    if (hpMult > 1) st.maxHp = Math.round(st.maxHp * hpMult);
     return {
       speciesId: sp.id, level: level, isShiny: isShiny, isTrainer: !!isTrainer,
       hp: st.maxHp, maxHp: st.maxHp, stats: st, status: null
@@ -620,6 +638,7 @@
       rt.trainerSlots = [];
       rt.trainerIndex = 0;
       rt.enemy = spawnEnemyFromSpec(pick.id, lv, false, false);
+      if (rt.enemy && Astral.markCodexSeen) Astral.markCodexSeen(rt.enemy.speciesId);
       rt.manualLockEnemy = null;
       rt.enemyLagHp = 100;
       resetAtbState(true, true);
@@ -657,10 +676,11 @@
     } else if (forced === 'contractor' || (!forced && roll < contractorCut)) {
       const c = buildContractorEncounter(curZone);
       rt.currentTrainer = c;
-      rt.bossQueue = c.team.map(function (it) { return spawnEnemyFromSpec(it.id, it.lv, true, false); });
+      rt.bossQueue = c.team.map(function (it) { return spawnEnemyFromSpec(it.id, it.lv, true, false, 'contractor'); });
       rt.trainerSlots = c.team.map(function (_, i) { return i === 0 ? 'active' : 'alive'; });
       rt.trainerIndex = 0;
       rt.enemy = rt.bossQueue.shift();
+      if (rt.enemy && Astral.markCodexSeen) Astral.markCodexSeen(rt.enemy.speciesId);
       rt.manualLockEnemy = null;
       rt.enemyLagHp = 100;
       resetAtbState(true, true);
@@ -685,6 +705,7 @@
       rt.trainerSlots = [];
       rt.trainerIndex = 0;
       rt.enemy = spawnEnemyFromSpec(pick.id, lv, false, false);
+      if (rt.enemy && Astral.markCodexSeen) Astral.markCodexSeen(rt.enemy.speciesId);
       rt.manualLockEnemy = null;
       rt.enemyLagHp = 100;
       resetAtbState(true, true);
@@ -1027,6 +1048,7 @@
           rt.trainerSlots[rt.trainerIndex] = 'active';
         }
         rt.enemy = rt.bossQueue.shift();
+        if (rt.enemy && Astral.markCodexSeen) Astral.markCodexSeen(rt.enemy.speciesId);
         rt.manualLockEnemy = null;
         rt.enemyLagHp = 100;
         resetAtbState(false, true);
@@ -1138,8 +1160,12 @@
         const z = ch.zones[Math.floor(Math.random() * ch.zones.length)];
         if (z && z.spawns && z.spawns.length) {
           const spId = pickWeighted(z.spawns).id;
+          if (Astral.markCodexSeen) Astral.markCodexSeen(spId);
           const baseRate = (Astral.CONFIG && Astral.CONFIG.SHINY_BASE_RATE) || (1 / 2048);
-          const offShiny = Math.random() < (baseRate * (Astral.isBuffActive('macaron') ? 2.5 : 1));
+          const offShinyRate = Astral.getWildShinyRate
+            ? Astral.getWildShinyRate(spId, ch.worldId || 'w01_azure')
+            : (baseRate * (Astral.isBuffActive('macaron') ? 2.5 : 1));
+          const offShiny = Math.random() < offShinyRate;
           if (Math.random() < Astral.calcCaptureRate(spId, offShiny)) {
             const r = Astral.tryCaptureAndAdd(spId, z.minLv, offShiny, true);
             if (r.added) catches += 1;
@@ -1337,6 +1363,7 @@
     resetAtbState(true, true);
     rt.captureState = null;
     rt.enemy = spawnRaidBoss(rs.config);
+    if (rt.enemy && Astral.markCodexSeen) Astral.markCodexSeen(rt.enemy.speciesId);
     rt.enemyLagHp = 100;
     if (Astral.Stage && Astral.Stage.emitRaidSendOutBursts) Astral.Stage.emitRaidSendOutBursts();
     rt.phase = 'raid_intro';
@@ -1407,6 +1434,7 @@
     healRaidTeam();
     ensureRaidAllyMaps(rs);
     rt.enemy = spawnRaidBoss(liveCfg);
+    if (rt.enemy && Astral.markCodexSeen) Astral.markCodexSeen(rt.enemy.speciesId);
     rt.enemyLagHp = 100;
     resetAtbState(true, true);
     if (Astral.Stage && Astral.Stage.emitRaidSendOutBursts) Astral.Stage.emitRaidSendOutBursts();

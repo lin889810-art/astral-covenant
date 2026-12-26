@@ -1567,6 +1567,37 @@
   Astral.renderKeepsakesPane = function () {
     const pane = document.getElementById('col-pane-keepsakes');
     if (!pane) return;
+    const charms = Astral.STARLIGHT_CHARMS || [];
+    let charmOwned = 0;
+    let charmOpen = 0;
+    const charmCards = charms.map(function (c) {
+      if (!c.unlocked) {
+        return '<div class="charm-keepsake-card is-upcoming">' +
+          '<div class="ckc-ico-wrap"><img src="' + c.icon + '" alt="" /></div>' +
+          '<div class="ckc-body">' +
+            '<div class="ckc-top"><strong>' + c.name + '</strong><span class="ckc-badge">待开放</span></div>' +
+            '<small>' + c.worldLabel + '</small>' +
+          '</div>' +
+        '</div>';
+      }
+      charmOpen += 1;
+      const owned = Astral.hasStarlightCharm ? Astral.hasStarlightCharm(c.worldId) : false;
+      if (owned) charmOwned += 1;
+      const prog = Astral.getWorldCodexProgress ? Astral.getWorldCodexProgress(c.worldId) : { caught: 0, total: 0 };
+      const pct = prog.total > 0 ? Math.min(100, Math.round((prog.caught / prog.total) * 100)) : 0;
+      return '<div class="charm-keepsake-card ' + (owned ? 'is-obtained' : 'is-locked') + '" style="--charm-accent:' + (c.accent || '#5ce6ff') + '">' +
+        '<div class="ckc-ico-wrap"><img src="' + c.icon + '" alt="' + c.name + '" /></div>' +
+        '<div class="ckc-body">' +
+          '<div class="ckc-top">' +
+            '<strong>' + c.name + '</strong>' +
+            '<span class="ckc-badge' + (owned ? ' is-live' : '') + '">' + (owned ? '生效中' : (prog.caught + '/' + prog.total)) + '</span>' +
+          '</div>' +
+          '<small>' + (owned ? c.effectText : ('集齐 ' + c.worldLabel + ' 图鉴解锁')) + '</small>' +
+          (owned ? '' : ('<div class="ckc-progress"><i style="width:' + pct + '%"></i></div>')) +
+        '</div>' +
+      '</div>';
+    }).join('');
+
     const ids = Astral.MAIN_CRYSTAL_IDS || [];
     const w2Ids = (Astral.WORLD_CRYSTAL_IDS && Astral.WORLD_CRYSTAL_IDS.w02_shinobi) || [];
     const crystalItems = ids.map(function (cid) {
@@ -1587,17 +1618,18 @@
         '<small>' + (owned ? '✦ W-02 绯月忍都 · 已收藏' : 'W-02 征服对应地域后收录') + '</small>' +
       '</div>';
     }).join('');
-    const placeholders =
-      '<div class="keepsake-card placeholder"><img src="art/icons/ico_chest.png" alt="" /><strong>航路纪念章</strong><small>后续版本拓展</small></div>' +
-      '<div class="keepsake-card placeholder"><img src="art/icons/ico_stargate.png" alt="" /><strong>异界星石</strong><small>后续版本拓展</small></div>' +
-      '<div class="keepsake-card placeholder"><img src="art/icons/ico_evt_yuanshen_raid.png" alt="" /><strong>神域遗物</strong><small>后续版本拓展</small></div>';
 
     pane.innerHTML =
-      '<div class="col-section-intro">' +
-        '<span>收藏星海旅程中的地域结晶与限定纪念藏品</span>' +
-        '<span>总结晶 ' + (Astral.getTotalCrystalCount ? Astral.getTotalCrystalCount() : Astral.getCrystalCount()) + ' / ' + (ids.length + w2Ids.length) + '</span>' +
+      '<div class="keepsake-section-head">' +
+        '<strong>✦ 星辉御守</strong>' +
+        '<span>已获 ' + charmOwned + ' / ' + charmOpen + '</span>' +
       '</div>' +
-      '<div class="keepsakes-grid">' + crystalItems + placeholders + '</div>';
+      '<div class="charms-grid">' + charmCards + '</div>' +
+      '<div class="keepsake-section-head" style="margin-top:14px;">' +
+        '<strong>◈ 世界结晶</strong>' +
+        '<span>已获 ' + (Astral.getTotalCrystalCount ? Astral.getTotalCrystalCount() : Astral.getCrystalCount()) + ' / ' + (ids.length + w2Ids.length) + '</span>' +
+      '</div>' +
+      '<div class="keepsakes-grid">' + crystalItems + '</div>';
   };
 
   Astral.renderCodexView = function () {
@@ -1638,8 +1670,9 @@
     const container = document.getElementById('codex-regions');
     container.innerHTML = Astral.MULTIVERSE_WORLDS.map(function (w) {
       const collapsed = !!Astral.runtime.codexCollapsed[w.id];
-      const list = Astral.MONSTER_DB.filter(function (sp) {
-        if (sp.world !== w.id) return false;
+      const worldTotalAll = Astral.MONSTER_DB.filter(function (sp) { return sp.world === w.id; });
+      const worldLitAll = worldTotalAll.filter(function (sp) { return !!Astral.state.pokedex[sp.id]; }).length;
+      const list = worldTotalAll.filter(function (sp) {
         if (onlyOwned && !Astral.state.pokedex[sp.id]) return false;
         if (tf !== 'all' && sp.types.indexOf(tf) < 0) return false;
         if (q && sp.name.toLowerCase().indexOf(q) < 0 && String(sp.id).indexOf(q) < 0) return false;
@@ -1649,17 +1682,26 @@
         ? '<div class="small-muted" style="padding:16px;text-align:center;">' + w.desc + '</div>'
         : '<div class="codex-grid">' + list.map(function (sp) {
             const caught = !!Astral.state.pokedex[sp.id];
-            return '<div class="codex-card rarity-' + (sp.rarity || 1) + (caught ? '' : ' uncaught') + '" data-codex-id="' + sp.id + '">' +
+            const seen = !!(Astral.state.pokedexSeen && Astral.state.pokedexSeen[sp.id]);
+            const cardCls = caught
+              ? ('codex-card rarity-' + (sp.rarity || 1) + ' is-caught')
+              : (seen ? 'codex-card is-seen' : 'codex-card uncaught');
+            const label = (caught || seen) ? sp.name : '???';
+            const badge = caught
+              ? '<img class="codex-lit-mark" src="art/icons/ico_grimoire.png" alt="已点亮" />'
+              : (seen ? '<span class="codex-seen-tag">已遇见</span>' : '');
+            return '<div class="' + cardCls + '" data-codex-id="' + sp.id + '" data-codex-viewable="' + ((caught || seen) ? '1' : '0') + '">' +
               '<span class="cid">No.' + String(sp.id).padStart(3, '0') + '</span>' +
-              '<img src="' + Astral.getSpriteUrl(sp.id, false) + '" alt="" />' +
-              '<strong>' + (caught ? sp.name : '???') + '</strong>' +
+              badge +
+              '<img class="codex-sprite" src="' + Astral.getSpriteUrl(sp.id, false) + '" alt="" />' +
+              '<strong>' + label + '</strong>' +
             '</div>';
           }).join('') + '</div>');
 
       return '<div class="codex-region-box">' +
         '<button class="codex-region-head" data-fold-world="' + w.id + '">' +
           '<span>' + (collapsed ? '▸ ' : '▾ ') + w.code + ' ' + w.name + '</span>' +
-          '<small>' + w.enName + '</small>' +
+          '<small>' + (w.unlocked ? ('已点亮 ' + worldLitAll + ' / ' + worldTotalAll.length) : w.enName) + '</small>' +
         '</button>' +
         gridHtml +
       '</div>';
@@ -1674,7 +1716,12 @@
     });
     container.querySelectorAll('[data-codex-id]').forEach(function (c) {
       c.addEventListener('click', function () {
-        Astral.openCodexDetail(parseInt(c.getAttribute('data-codex-id'), 10), false);
+        const sid = parseInt(c.getAttribute('data-codex-id'), 10);
+        if (c.getAttribute('data-codex-viewable') !== '1') {
+          if (Astral.toast) Astral.toast('尚未遇见该少女，遇见后可查看图鉴信息', 'info');
+          return;
+        }
+        Astral.openCodexDetail(sid, false);
       });
     });
   };
@@ -1752,9 +1799,11 @@
     return { zones: zones, maxPct: maxPct, evoFrom: evoFrom, specials: specials };
   }
 
-  function getCodexDescription(sp, caught, locInfo) {
+  function getCodexDescription(sp, caught, seen, locInfo) {
     if (!caught) {
-      return '尚未在星海航路中缔结过契约，继续探索对应海域即可解锁完整档案。';
+      return seen
+        ? '已记录目击档案，缔结契约后点亮图鉴。'
+        : '尚未缔结过契约，持有后点亮图鉴。';
     }
     if (CODEX_LORE[sp.id]) return CODEX_LORE[sp.id];
     const pType = Astral.TYPES[(sp.types && sp.types[0]) || 'normal'] || Astral.TYPES.normal;
@@ -1784,9 +1833,12 @@
     return matches[0];
   }
 
-  Astral.openCodexDetail = function (speciesId, previewShiny) {
+  Astral.openCodexDetail = function (speciesId, previewShiny, opts) {
+    opts = opts || {};
     const sp = Astral.getSpecies(speciesId);
     const caught = !!Astral.state.pokedex[speciesId];
+    const seen = !!(Astral.state.pokedexSeen && Astral.state.pokedexSeen[speciesId]);
+    const canViewInfo = caught || seen || !!opts.fromRegion;
     const isShiny = !!previewShiny;
 
     Astral.runtime.codexStatMode = Astral.runtime.codexStatMode || 'base';
@@ -1812,7 +1864,7 @@
     const worldCaught = worldList.filter(function (x) { return !!Astral.state.pokedex[x.id]; }).length;
 
     const locInfo = getSpeciesObtainLocations(speciesId);
-    const loreText = getCodexDescription(sp, caught, locInfo);
+    const loreText = getCodexDescription(sp, caught, seen, locInfo);
     const moves = Astral.getAllLearnableMoves(sp);
     const family = Astral.getFamilyChain(sp.familyId);
 
@@ -1888,16 +1940,18 @@
     // 进化链
     const evoFlowHtml = family.map(function (fm, idx) {
       const fmCaught = !!Astral.state.pokedex[fm.id];
+      const fmSeen = !!(Astral.state.pokedexSeen && Astral.state.pokedexSeen[fm.id]);
+      const fmViewable = fmCaught || fmSeen || !!opts.fromRegion;
       const isCur = fm.id === sp.id;
-      const cls = 'cdex-evo-card' + (isCur ? ' is-current' : ' is-clickable') + (!fmCaught ? ' is-uncaught' : '');
+      const cls = 'cdex-evo-card' + (isCur ? ' is-current' : ' is-clickable') + (fmCaught ? '' : (fmSeen ? ' is-seen' : ' is-uncaught'));
       const tag = isCur ? 'div' : 'button';
-      const jumpAttr = isCur ? '' : (' type="button" data-cdex-jump="' + fm.id + '"');
+      const jumpAttr = isCur ? '' : (' type="button" data-cdex-jump="' + fm.id + '" data-cdex-jump-ok="' + (fmViewable ? '1' : '0') + '"');
       const conn = idx < family.length - 1
         ? ('<div class="prof-fam-conn"><span class="prof-fam-req">Lv.' + (fm.evolveReq || '?') + '</span><span class="prof-fam-arrow">→</span></div>')
         : '';
       return '<' + tag + ' class="' + cls + '"' + jumpAttr + '>' +
         '<img class="cdex-evo-sprite" src="' + Astral.getSpriteUrl(fm.id, isShiny) + '" alt="" />' +
-        '<span class="cdex-evo-name">' + (fmCaught ? fm.name : '???') + '</span>' +
+        '<span class="cdex-evo-name">' + (fmViewable ? fm.name : '???') + '</span>' +
       '</' + tag + '>' + conn;
     }).join('');
 
@@ -1951,10 +2005,17 @@
       card.style.setProperty('--cdex-accent-bg', primaryType.bg);
     }
 
+    const portraitFilter = caught ? '' : (seen || opts.fromRegion ? 'filter:grayscale(0.55) brightness(0.88);' : 'filter:brightness(0.18);');
+    const stateBadgeHtml = caught
+      ? ''
+      : ('<span class="cdex-state-pill' + (seen ? ' is-seen' : '') + '">' + (seen ? '已遇见 · 未点亮' : '未点亮') + '</span>');
     const body = document.getElementById('codex-detail-body');
     body.innerHTML =
       '<div class="cdex-header">' +
-        '<h3 class="cdex-name' + (isShiny ? ' is-shiny' : '') + '">' + (caught ? sp.name : '???') + '</h3>' +
+        '<div class="cdex-name-group">' +
+          '<h3 class="cdex-name' + (isShiny ? ' is-shiny' : '') + '">' + (canViewInfo ? sp.name : '???') + '</h3>' +
+          stateBadgeHtml +
+        '</div>' +
         '<div class="cdex-header-right">' +
           '<span class="cdex-no">' + noText + '</span>' +
           '<span class="cdex-region-prog">' + worldName + ' <strong>' + worldCaught + '/' + worldList.length + '</strong></span>' +
@@ -1963,10 +2024,10 @@
       '</div>' +
       '<div class="cdex-scroll-body">' +
         '<div class="cdex-hero">' +
-          '<div class="cdex-portrait' + (caught ? ' is-zoomable' : '') + (isShiny ? ' is-shiny' : '') + '" id="btn-cdex-portrait-zoom" title="' + (caught ? '点击查看角色整体高清大图' : '尚未收录该少女') + '">' +
+          '<div class="cdex-portrait' + (caught ? ' is-zoomable' : '') + (isShiny ? ' is-shiny' : '') + '" id="btn-cdex-portrait-zoom" title="' + (caught ? '点击查看角色整体高清大图' : '未点亮图鉴，持有后可查看高清大图') + '">' +
             (caught ? '<img class="cdex-caught-mark" src="art/icons/ico_grimoire.png" alt="" />' : '') +
             (caught ? '<span class="portrait-zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></span>' : '') +
-            '<img class="cdex-portrait-img" src="' + Astral.getSpriteUrl(sp.id, isShiny) + '" alt="" style="' + (caught ? '' : 'filter:brightness(0.18);') + '" />' +
+            '<img class="cdex-portrait-img" src="' + Astral.getSpriteUrl(sp.id, isShiny) + '" alt="" style="' + portraitFilter + '" />' +
             '<button type="button" class="cdex-shiny-btn' + (isShiny ? ' is-shiny' : '') + '" id="btn-toggle-dex-shiny" title="切换常规 / ★星辉闪光预览">' + sparkleSvg + '</button>' +
           '</div>' +
           '<div class="cdex-meta">' +
@@ -2015,13 +2076,13 @@
     });
     document.getElementById('btn-toggle-dex-shiny').addEventListener('click', function (e) {
       e.stopPropagation();
-      Astral.openCodexDetail(speciesId, !isShiny);
+      Astral.openCodexDetail(speciesId, !isShiny, opts);
     });
     const cdexZoomEl = document.getElementById('btn-cdex-portrait-zoom');
     if (cdexZoomEl) {
       cdexZoomEl.addEventListener('click', function () {
         if (!caught) {
-          Astral.toast('尚未收录该少女，缔结契约后即可查看高清大图', 'info');
+          Astral.toast('未点亮图鉴，持有后即可查看高清大图', 'info');
           return;
         }
         if (Astral.openHdPortraitModal) Astral.openHdPortraitModal(sp.id, !!isShiny, { canToggleShiny: true });
@@ -2029,20 +2090,24 @@
     }
     document.getElementById('btn-cdex-moves-toggle').addEventListener('click', function () {
       Astral.runtime.codexMovesOpen = !Astral.runtime.codexMovesOpen;
-      Astral.openCodexDetail(speciesId, isShiny);
+      Astral.openCodexDetail(speciesId, isShiny, opts);
     });
     document.getElementById('btn-cdex-stat-mode').addEventListener('click', function () {
       Astral.runtime.codexStatMode = (Astral.runtime.codexStatMode === 'lv50') ? 'base' : 'lv50';
-      Astral.openCodexDetail(speciesId, isShiny);
+      Astral.openCodexDetail(speciesId, isShiny, opts);
     });
     document.getElementById('btn-cdex-loc-toggle').addEventListener('click', function () {
       Astral.runtime.codexLocOpen = !Astral.runtime.codexLocOpen;
-      Astral.openCodexDetail(speciesId, isShiny);
+      Astral.openCodexDetail(speciesId, isShiny, opts);
     });
     body.querySelectorAll('[data-cdex-jump]').forEach(function (el) {
       el.addEventListener('click', function () {
+        if (el.getAttribute('data-cdex-jump-ok') !== '1') {
+          if (Astral.toast) Astral.toast('尚未遇见该形态，遇见后可查看图鉴信息', 'info');
+          return;
+        }
         const nextId = parseInt(el.getAttribute('data-cdex-jump'), 10);
-        if (nextId) Astral.openCodexDetail(nextId, isShiny);
+        if (nextId) Astral.openCodexDetail(nextId, isShiny, opts);
       });
     });
     const ownBtn = document.getElementById('btn-cdex-open-owned');
@@ -2402,10 +2467,10 @@
   let academyIdx = 0, selectedStarter = 1;
 
   const STARTER_BLURBS = {
-    1:  '稳健火钢先锋 · 物攻特攻双修，前期泛用性极佳',
-    4:  '高速水飞突袭 · 机动灵巧，克制火/地面系敌人',
-    7:  '极速雷暗爆发 · 高速先手收割，输出节奏凌厉',
-    10: '重装钢火炮击 · 防御厚实，克制首关钢系之外多面手'
+    1:  '稳健火系先锋 · 进化解锁钢系武装，双攻均衡泛用性强',
+    4:  '高速水系突袭 · 进化解锁飞行机动，压制火/岩/地面系',
+    7:  '极速电系爆发 · 进化解锁恶系突刺，先手收割节奏凌厉',
+    10: '重装钢系先锋 · 进化解锁火系炮击，防线扎实容错极高'
   };
 
   function renderStarterSelection() {
@@ -2692,7 +2757,9 @@
     });
     onDbg('dbg-dex', function () {
       Astral.MONSTER_DB.forEach(function (sp) { Astral.markCodexCaught(sp.id, false, true); });
-      Astral.saveGame(); if (Astral.runtime.activeTab === 'codex') Astral.renderCodexView();
+      if (Astral.syncStarlightCharms) Astral.syncStarlightCharms(false);
+      Astral.saveGame();
+      if (Astral.runtime.activeTab === 'codex') Astral.renderCodexView();
     });
     onDbg('dbg-offline', function () {
       const md = document.getElementById('modal-debug'); if (md) md.classList.add('hidden');

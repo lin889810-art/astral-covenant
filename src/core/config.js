@@ -212,6 +212,35 @@
     { id: 'title_yuanshen',      name: '远神缔约者', rarity: '神域', condKey: 'caught_9001', condText: '收录异界古神「远神」',     reward: { coins: 50000, text: '星币 +50,000' } }
   ];
 
+  // 分世界「星辉御守」珍藏（集齐对应世界全图鉴解锁，仅对该世界野生非神话遭遇闪光概率 ×2）
+  Astral.STARLIGHT_CHARMS = [
+    {
+      id: 'charm_w01_azure', worldId: 'w01_azure', name: '碧蓝御守', worldLabel: 'W-01 苍蓝星海',
+      icon: 'art/icons/ico_charm_azure.png', accent: '#5ce6ff',
+      effectText: 'W-01 野生闪光率 ×2（神话除外）', unlocked: true
+    },
+    {
+      id: 'charm_w02_shinobi', worldId: 'w02_shinobi', name: '绯月御守', worldLabel: 'W-02 绯月忍都',
+      icon: 'art/icons/ico_charm_crimson.png', accent: '#ff5c98',
+      effectText: 'W-02 野生闪光率 ×2（神话除外）', unlocked: true
+    },
+    {
+      id: 'charm_w03_clockwork', worldId: 'w03_clockwork', name: '齿轮御守', worldLabel: 'W-03 蒸汽齿轮界',
+      icon: 'art/icons/ico_charm_locked.png', accent: '#f4b56a',
+      effectText: 'W-03 野生闪光率 ×2（神话除外）', unlocked: false
+    },
+    {
+      id: 'charm_w04_skysea', worldId: 'w04_skysea', name: '云海御守', worldLabel: 'W-04 浮空云海界',
+      icon: 'art/icons/ico_charm_locked.png', accent: '#8be9fd',
+      effectText: 'W-04 野生闪光率 ×2（神话除外）', unlocked: false
+    },
+    {
+      id: 'charm_w05_cyber', worldId: 'w05_cyber', name: '灵脉御守', worldLabel: 'W-05 赛博灵脉界',
+      icon: 'art/icons/ico_charm_locked.png', accent: '#c084fc',
+      effectText: 'W-05 野生闪光率 ×2（神话除外）', unlocked: false
+    }
+  ];
+
   // 可拓展星海活动注册表（后续新增真实活动只需在此追加配置并挂载 onAction 回调）
   Astral.EVENTS_REGISTRY = [
     {

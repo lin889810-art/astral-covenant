@@ -426,7 +426,7 @@
     body.querySelectorAll('[data-eco-codex-id]').forEach(function (card) {
       card.addEventListener('click', function () {
         const sid = parseInt(card.getAttribute('data-eco-codex-id'), 10);
-        if (sid && Astral.openCodexDetail) Astral.openCodexDetail(sid, false);
+        if (sid && Astral.openCodexDetail) Astral.openCodexDetail(sid, false, { fromRegion: true });
       });
     });
     body.querySelectorAll('[data-select-zone]').forEach(function (btn) {

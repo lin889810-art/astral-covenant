@@ -87,6 +87,7 @@
       eliteDefeated: {},
       claimedTitles: {},
       claimedEvents: {},
+      starlightCharms: {},
       regionProgress: {},
       stepsSinceLastHeal: 0,
       loopQueue: [],
@@ -94,6 +95,7 @@
       archive: [],
       nextUid: 1,
       pokedex: {},
+      pokedexSeen: {},
       pokedexShiny: {},
       pokedexCounts: {},
       elixirs: { elixir_s: 2, elixir_m: 0, elixir_l: 0 },
@@ -163,7 +165,13 @@
       if (!Astral.state.eliteDefeated || typeof Astral.state.eliteDefeated !== 'object') Astral.state.eliteDefeated = {};
       if (!Astral.state.claimedTitles || typeof Astral.state.claimedTitles !== 'object') Astral.state.claimedTitles = {};
       if (!Astral.state.claimedEvents || typeof Astral.state.claimedEvents !== 'object') Astral.state.claimedEvents = {};
+      if (!Astral.state.starlightCharms || typeof Astral.state.starlightCharms !== 'object') Astral.state.starlightCharms = {};
       if (typeof Astral.state.stepsSinceLastHeal !== 'number' || isNaN(Astral.state.stepsSinceLastHeal) || Astral.state.stepsSinceLastHeal < 0) Astral.state.stepsSinceLastHeal = 0;
+      if (!Astral.state.pokedex || typeof Astral.state.pokedex !== 'object') Astral.state.pokedex = {};
+      if (!Astral.state.pokedexSeen || typeof Astral.state.pokedexSeen !== 'object') Astral.state.pokedexSeen = {};
+      Object.keys(Astral.state.pokedex).forEach(function (id) {
+        if (Astral.state.pokedex[id]) Astral.state.pokedexSeen[id] = true;
+      });
       if (!Astral.state.pokedexCounts || typeof Astral.state.pokedexCounts !== 'object') Astral.state.pokedexCounts = {};
       if (!Astral.state.activePoolKey) Astral.state.activePoolKey = 'linked';
       if (!Astral.state.linkedWorlds || typeof Astral.state.linkedWorlds !== 'object') Astral.state.linkedWorlds = { w01_azure: true };
@@ -203,6 +211,7 @@
       if (Astral.state.currentChapterId === 'sp_mirror_sanctum') {
         Astral.state.currentChapterId = 'ch_end_sea';
       }
+      Astral.syncStarlightCharms(true);
       Astral.reconcileDormActors();
       return true;
     } catch (e) {
@@ -918,9 +927,88 @@
     return Astral.state.dorm.slots.some(function (s) { return s.uid === uid; });
   };
 
+  Astral.getCharmByWorld = function (worldId) {
+    return (Astral.STARLIGHT_CHARMS || []).find(function (c) { return c.worldId === worldId; }) || null;
+  };
+
+  Astral.getWorldCodexProgress = function (worldId) {
+    if (!worldId || worldId === 'otherworld') return { caught: 0, total: 0, complete: false };
+    let total = 0;
+    let caught = 0;
+    (Astral.MONSTER_DB || []).forEach(function (sp) {
+      if (sp && sp.world === worldId) {
+        total += 1;
+        if (Astral.state.pokedex && Astral.state.pokedex[sp.id]) caught += 1;
+      }
+    });
+    return { caught: caught, total: total, complete: total > 0 && caught >= total };
+  };
+
+  Astral.hasStarlightCharm = function (worldId) {
+    if (!worldId || worldId === 'otherworld') return false;
+    if (Astral.state.starlightCharms && Astral.state.starlightCharms[worldId]) return true;
+    return Astral.getWorldCodexProgress(worldId).complete;
+  };
+
+  Astral.checkAndGrantStarlightCharm = function (worldId, silent) {
+    if (!worldId || worldId === 'otherworld') return false;
+    const charm = Astral.getCharmByWorld(worldId);
+    if (!charm || !charm.unlocked) return false;
+    if (!Astral.state.starlightCharms || typeof Astral.state.starlightCharms !== 'object') {
+      Astral.state.starlightCharms = {};
+    }
+    if (Astral.state.starlightCharms[worldId]) return false;
+    const prog = Astral.getWorldCodexProgress(worldId);
+    if (!prog.complete) return false;
+    Astral.state.starlightCharms[worldId] = true;
+    Astral.saveGame();
+    if (!silent) {
+      Astral.pushLog('集齐【' + charm.worldLabel + '】全图鉴，获得珍藏「' + charm.name + '」！', 'loot');
+      if (Astral.toast) Astral.toast('✦ 获得珍藏【' + charm.name + '】！', 'ok');
+    }
+    return true;
+  };
+
+  Astral.syncStarlightCharms = function (silent) {
+    let granted = 0;
+    (Astral.STARLIGHT_CHARMS || []).forEach(function (charm) {
+      if (charm && charm.unlocked && Astral.checkAndGrantStarlightCharm(charm.worldId, silent)) {
+        granted += 1;
+      }
+    });
+    return granted;
+  };
+
+  // 计算野生遭遇闪光概率：对应世界星辉御守对非神话野生遭遇翻倍（神话除外）
+  Astral.getWildShinyRate = function (speciesId, worldIdOverride) {
+    const baseRate = (Astral.CONFIG && Astral.CONFIG.SHINY_BASE_RATE) || (1 / 2048);
+    let rate = baseRate;
+    if (Astral.isBuffActive && Astral.isBuffActive('macaron')) rate *= 2.5;
+    const sp = speciesId ? Astral.getSpecies(speciesId) : null;
+    const isMythic = !!(sp && (sp.rarity || 1) >= 6);
+    const wid = worldIdOverride || (sp && sp.world) || (Astral.getCurrentWorldId ? Astral.getCurrentWorldId() : 'w01_azure');
+    if (!isMythic && wid && wid !== 'otherworld' && Astral.hasStarlightCharm(wid)) {
+      rate *= 2;
+    }
+    return rate;
+  };
+
+  // 仅记录遭遇/目击（不点亮图鉴、不计入全图鉴与星辉御守）
+  Astral.markCodexSeen = function (speciesId) {
+    if (!speciesId) return false;
+    if (!Astral.state.pokedexSeen || typeof Astral.state.pokedexSeen !== 'object') {
+      Astral.state.pokedexSeen = {};
+    }
+    if (Astral.state.pokedexSeen[speciesId]) return false;
+    Astral.state.pokedexSeen[speciesId] = true;
+    return true;
+  };
+
   Astral.markCodexCaught = function (speciesId, isShiny, silent) {
     const wasCaught = !!Astral.state.pokedex[speciesId];
     Astral.state.pokedex[speciesId] = true;
+    Astral.state.pokedexSeen = Astral.state.pokedexSeen || {};
+    Astral.state.pokedexSeen[speciesId] = true;
     Astral.state.pokedexCounts = Astral.state.pokedexCounts || {};
     Astral.state.pokedexCounts[speciesId] = (Astral.state.pokedexCounts[speciesId] || 0) + 1;
     if (isShiny) Astral.state.pokedexShiny[speciesId] = true;
@@ -930,6 +1018,12 @@
         Astral.showNewCodexPopup(speciesId, isShiny);
       } else {
         Astral.pushLog('图鉴新收录：' + (isShiny ? '星辉 · ' : '') + Astral.getSpecies(speciesId).name, 'contract');
+      }
+    }
+    if (!wasCaught && Astral.getSpecies) {
+      const sp = Astral.getSpecies(speciesId);
+      if (sp && sp.world && sp.world !== 'otherworld') {
+        Astral.checkAndGrantStarlightCharm(sp.world, silent);
       }
     }
     return !wasCaught;
