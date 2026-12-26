@@ -62,6 +62,7 @@
 
   function createDefaultState() {
     return {
+      saveVersion: (Astral.CONFIG && Astral.CONFIG.SAVE_VERSION) || 3,
       started: false,
       contractor: { name: '星海旅人', gender: 'male', avatarId: '', appearanceId: '', frameId: 'frame_astral_gold', titleId: 'title_contractor' },
       coins: 3000,
@@ -135,11 +136,21 @@
 
   Astral.loadGame = function () {
     try {
+      const legacyKeys = (Astral.CONFIG && Astral.CONFIG.LEGACY_SAVE_KEYS) || [];
+      legacyKeys.forEach(function (k) {
+        if (k && k !== SAVE_KEY) { try { localStorage.removeItem(k); } catch (e) {} }
+      });
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return false;
       const data = JSON.parse(raw);
+      const minVer = (Astral.CONFIG && Astral.CONFIG.SAVE_VERSION) || 3;
+      if ((data.saveVersion || 0) < minVer) {
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+        return false;
+      }
       const base = createDefaultState();
       Astral.state = Object.assign(base, data);
+      Astral.state.saveVersion = minVer;
       Astral.state.contractor = Object.assign(base.contractor, data.contractor || {});
       Astral.ensureContractorCosmetics();
       Astral.state.elixirs = Object.assign(base.elixirs, data.elixirs || {});
@@ -204,6 +215,10 @@
       const parsed = JSON.parse(jsonText);
       if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.team)) {
         return { ok: false, msg: '存档格式无效' };
+      }
+      const minVer = (Astral.CONFIG && Astral.CONFIG.SAVE_VERSION) || 3;
+      if ((parsed.saveVersion || 0) < minVer) {
+        return { ok: false, msg: '该存档为旧版本数据，本次大更新已重置档位，请重新启航' };
       }
       localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
       isWiping = true;

@@ -1178,6 +1178,20 @@
       idleSeq: [0,1,2,1,0,3, 0,1,2,1, 9,10,11,11,12, 0,1,2,1, 13,14,15, 0,3],
       idleFps: 4.8, stageSize: 104
     },
+    149: {
+      normal: 'art/sprites/observer_zero_idle.gif', shiny: 'art/sprites/observer_zero_idle_shiny.gif',
+      sheet: 'art/sprites/observer_zero_sheet.png', shinySheet: 'art/sprites/observer_zero_sheet_shiny.png',
+      frameSize: 160, frameCount: 16,
+      idleSeq: [0,1,2,1,0,3, 0,1,2,1, 9,10,11,11,12, 0,1,2,1, 13,14,15, 0,3],
+      idleFps: 4.8, stageSize: 108
+    },
+    150: {
+      normal: 'art/sprites/fantasque_idle.gif', shiny: 'art/sprites/fantasque_idle_shiny.gif',
+      sheet: 'art/sprites/fantasque_sheet.png', shinySheet: 'art/sprites/fantasque_sheet_shiny.png',
+      frameSize: 160, frameCount: 16,
+      idleSeq: [0,1,2,1,0,3, 0,1,2,1, 9,10,11,11,12, 0,1,2,1, 13,14,15, 0,3],
+      idleFps: 4.8, stageSize: 108
+    },
     9001: {
       normal: 'art/sprites/yuanshen_idle.gif', shiny: 'art/sprites/yuanshen_idle_shiny.gif',
       sheet: 'art/sprites/yuanshen_sheet.png', shinySheet: 'art/sprites/yuanshen_sheet_shiny.png',
@@ -1201,7 +1215,7 @@
 
   // 512×512 全身高清透明大图注册表（点击信息卡或图鉴头像查看；闪光/无大图角色自动回退放大像素动态图）
   Astral.HD_PORTRAITS = {};
-  for (let _pid = 4; _pid <= 148; _pid++) Astral.HD_PORTRAITS[_pid] = 'art/portraits/p_' + _pid + '.png';
+  for (let _pid = 4; _pid <= 150; _pid++) Astral.HD_PORTRAITS[_pid] = 'art/portraits/p_' + _pid + '.png';
   Astral.HD_PORTRAITS[9001] = 'art/portraits/p_9001.png';
   Astral.HD_PORTRAITS[9002] = 'art/portraits/p_9002.png';
 
@@ -1475,7 +1489,7 @@
     [147,'乌尔里希·冯·胡滕',               ['dark','steel'],      'ironblood', 5, [104,126,104,100,90,82], null, null, 147,'slow',        294],
     [148,'苏维埃同盟',                     ['ice','steel'],       'northern',  5, [116,118,112,112,96,61], null, null, 148,'slow',        300],
     [149,'观察者·零',                      ['psychic','water'],   'law',       6, [116,96,104,142,122,100],null, null, 149,'slow',        310],
-    [150,'花园',                           ['dragon','fire'],     'law',       6, [110,126,96,138,100,110],null, null, 150,'slow',        310]
+    [150,'空想',                           ['dragon','fire'],     'law',       6, [110,126,96,138,100,110],null, null, 150,'slow',        310]
   ];
 
   const EXTRA = [];
@@ -1903,9 +1917,9 @@
           spawns: [{id:147,weight:22},{id:148,weight:22},{id:149,weight:28},{id:150,weight:28}] }
       ],
       trialBoss: {
-        name: '法则少女 · 观察者·零 & 花园', roleLabel: '法则终极试炼',
+        name: '法则少女 · 观察者·零 & 空想', roleLabel: '法则终极试炼',
         quote: '八大结晶已然共鸣，契约师……让我们见证你的万象之道。', paletteKey: 'law',
-        waves: [{ name: '法则少女 · 观察者·零 & 花园', quote: '八大结晶已然共鸣，契约师……让我们见证你的万象之道。', team: [{id:148,lv:94},{id:149,lv:97},{id:150,lv:100}] }]
+        waves: [{ name: '法则少女 · 观察者·零 & 空想', quote: '八大结晶已然共鸣，契约师……让我们见证你的万象之道。', team: [{id:148,lv:94},{id:149,lv:97},{id:150,lv:100}] }]
       }
     }
   ];

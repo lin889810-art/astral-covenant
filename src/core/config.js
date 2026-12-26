@@ -5,7 +5,9 @@
   const Astral = (window.Astral = window.Astral || {});
 
   Astral.CONFIG = {
-    SAVE_KEY: 'astral_covenant_v2',
+    SAVE_KEY: 'astral_covenant_v3',
+    SAVE_VERSION: 3,
+    LEGACY_SAVE_KEYS: ['astral_covenant_v1', 'astral_covenant_v2'],
     OFFLINE_MAX_SEC: 8 * 3600,
     DORM_CRYSTAL_STEPS: 25,
     MAX_TEAM_SIZE: 6,
